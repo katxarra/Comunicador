@@ -25,14 +25,14 @@ object DefaultBoards {
             id = "home",
             title = "Inicio",
             buttons = listOf(
-                CommunicationButton("people", "Personas", "Personas", "👤", "people"),
-                CommunicationButton("food", "Comida", "Comida", "🍎", "food"),
-                CommunicationButton("places", "Lugares", "Lugares", "🏠", "places"),
-                CommunicationButton("actions", "Acciones", "Acciones", "🏃", "actions"),
-                CommunicationButton("emotions", "Emociones", "Emociones", "😊", "emotions"),
-                CommunicationButton("needs", "Necesidades", "Necesidades", "🚽", "needs"),
-                CommunicationButton("phrases", "Frases", "Frases", "💬", "phrases"),
-                CommunicationButton("pronouns", "Personas gramaticales", "Personas gramaticales", "🗣️", "pronouns"),
+                CommunicationButton("people", "Personas", "Personas", "👤", targetBoardId = "people"),
+                CommunicationButton("food", "Comida", "Comida", "🍎", targetBoardId = "food"),
+                CommunicationButton("places", "Lugares", "Lugares", "🏠", targetBoardId = "places"),
+                CommunicationButton("actions", "Acciones", "Acciones", "🏃", targetBoardId = "actions"),
+                CommunicationButton("emotions", "Emociones", "Emociones", "😊", targetBoardId = "emotions"),
+                CommunicationButton("needs", "Necesidades", "Necesidades", "🚽", targetBoardId = "needs"),
+                CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases"),
+                CommunicationButton("pronouns", "Personas gramaticales", "Personas gramaticales", "🗣️", targetBoardId = "pronouns"),
                 CommunicationButton("want", "Quiero", icon = "🙋"),
                 CommunicationButton("help", "Ayuda", icon = "🆘")
             )
@@ -60,9 +60,9 @@ object DefaultBoards {
         CommunicationBoard(
             id = "food", title = "Comida", parentBoardId = "home",
             buttons = listOf(
-                CommunicationButton("fruit", "Fruta", "Fruta", "🍓", "fruit"),
+                CommunicationButton("fruit", "Fruta", "Fruta", "🍓", targetBoardId = "fruit"),
                 CommunicationButton("meal", "Comida", icon = "🍽️"),
-                CommunicationButton("drinks", "Bebidas", "Bebidas", "🥤", "drinks")
+                CommunicationButton("drinks", "Bebidas", "Bebidas", "🥤", targetBoardId = "drinks")
             )
         ),
         CommunicationBoard(
