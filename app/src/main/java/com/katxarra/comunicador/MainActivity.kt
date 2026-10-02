@@ -53,6 +53,7 @@ fun CommunicatorScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf(false) }
+    var pinPurpose by remember { mutableStateOf("edit") }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
 
     val boardId = navigation.last()
@@ -84,7 +85,7 @@ fun CommunicatorScreen(
             onSubmit = { pin ->
                 if (securitySettingsStore.verifyPin(pin)) {
                     showPinDialog = false
-                    editing = true
+                    if (pinPurpose == "settings") showSettings = true else editing = true
                 } else {
                     pinError = true
                 }
@@ -147,7 +148,15 @@ fun CommunicatorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Button(onClick = { showSettings = true }) { Text("⚙️ Ajustes") }
+                Button(onClick = {
+                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
+                        pinPurpose = "settings"
+                        pinError = false
+                        showPinDialog = true
+                    } else {
+                        showSettings = true
+                    }
+                }) { Text("⚙️ Ajustes") }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = {
                     if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
