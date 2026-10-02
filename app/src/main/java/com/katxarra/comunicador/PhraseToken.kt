@@ -1,12 +1,7 @@
 package com.katxarra.comunicador
 
 enum class WordType {
-    WORD,
-    VERB,
-    PRONOUN,
-    NOUN,
-    ADJECTIVE,
-    PHRASE
+    WORD, VERB, PRONOUN, NOUN, ADJECTIVE, PHRASE
 }
 
 data class PhraseToken(
@@ -27,14 +22,13 @@ object PhraseBuilder {
         val number = subject?.number ?: 1
 
         return tokens.joinToString(" ") { token ->
-            if (token.type == WordType.VERB) {
-                GrammarEngine.apply(
+            when (token.type) {
+                WordType.VERB -> GrammarEngine.apply(
                     token.lemma,
                     GrammarMode.SIMPLE_SPANISH,
                     GrammarContext(person = person, number = number)
                 )
-            } else {
-                token.text
+                else -> token.text
             }
         }
     }
