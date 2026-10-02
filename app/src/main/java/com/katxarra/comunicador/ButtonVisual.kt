@@ -29,7 +29,7 @@ fun ButtonVisual(
         VisualType.EMOJI -> Text(button.icon, modifier = modifier, fontSize = 42.sp)
         VisualType.PHOTO -> PhotoVisual(button.visualRef, button.icon, modifier)
         VisualType.PICTOGRAM -> {
-            val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
+            val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }\n                ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
             if (option != null) {
                 DrawPictogram(option.category, modifier)
             } else {
