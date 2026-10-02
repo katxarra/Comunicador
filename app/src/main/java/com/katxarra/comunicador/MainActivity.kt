@@ -50,7 +50,8 @@ fun CommunicatorScreen(
     var showSettings by remember { mutableStateOf(false) }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
 
-    val boardId = navigation.last()\n    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
+    val boardId = navigation.last()
+    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
@@ -147,12 +148,38 @@ fun CommunicatorScreen(
                             if (button.targetBoardId != null) {
                                 navigation = navigation + button.targetBoardId
                             } else {
-                                val word = if (grammarEnabled) {
-                                    GrammarEngine.apply(button.speech, GrammarMode.SIMPLE_SPANISH)
+                                val pronounContext = mapOf(
+                                    "pronoun_i" to (1 to 1),
+                                    "pronoun_you" to (2 to 1),
+                                    "pronoun_he" to (3 to 1),
+                                    "pronoun_she" to (3 to 1),
+                                    "pronoun_we" to (1 to 2),
+                                    "pronoun_you_plural" to (2 to 2),
+                                    "pronoun_they" to (3 to 2)
+                                )[button.id]
+
+                                if (pronounContext != null) {
+                                    phraseTokens = phraseTokens.filterNot { it.type == WordType.PRONOUN } +
+                                        PhraseToken(
+                                            id = button.id,
+                                            text = button.speech,
+                                            type = WordType.PRONOUN,
+                                            person = pronounContext.first,
+                                            number = pronounContext.second
+                                        )
                                 } else {
-                                    button.speech
+                                    val type = if (button.id in setOf("want_action", "eat", "drink_action", "go", "sleep_action")) {
+                                        WordType.VERB
+                                    } else {
+                                        WordType.WORD
+                                    }
+                                    phraseTokens = phraseTokens + PhraseToken(
+                                        id = button.id,
+                                        text = button.speech,
+                                        lemma = button.speech,
+                                        type = type
+                                    )
                                 }
-                                phrase = if (phrase.isBlank()) word else phrase + " " + word
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
