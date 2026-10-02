@@ -23,15 +23,17 @@ import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
+    private lateinit var boardStore: BoardStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechManager = SpeechManager(this)
+        boardStore = BoardStore(this)
 
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    CommunicatorScreen(speechManager)
+                    CommunicatorScreen(speechManager, boardStore)
                 }
             }
         }
@@ -44,12 +46,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun CommunicatorScreen(speechManager: SpeechManager) {
+fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
     var phrase by remember { mutableStateOf("") }
     var boardId by remember { mutableStateOf("home") }
+    var boards by remember { mutableStateOf(boardStore.load()) }
+    var editing by remember { mutableStateOf(false) }
+    val board = boards.firstOrNull { it.id == boardId } ?: boards.first()
     val board = DefaultBoards.byId(boardId)
 
-    Column(
+        Column(
         modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -71,11 +76,11 @@ fun CommunicatorScreen(speechManager: SpeechManager) {
             }
 
             Button(
-                onClick = { speechManager.speak(phrase) },
+                onClick = { if (editing) editing = false else speechManager.speak(phrase) },
                 enabled = phrase.isNotBlank(),
                 modifier = Modifier.weight(1f)
             ) {
-                Text("🔊 Hablar")
+                Text(if (editing) "✓ Listo" else "🔊 Hablar")
             }
         }
 
