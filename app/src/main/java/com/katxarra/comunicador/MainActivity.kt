@@ -3,11 +3,16 @@ package com.katxarra.comunicador
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -115,38 +120,39 @@ fun CommunicatorScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.fillMaxSize().background(Color(0xFF171717)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = if (editing) "Editar: " + board.title
-            else phrase.ifBlank { board.title },
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
-            modifier = Modifier.fillMaxWidth()
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (editing) "Editar: " + board.title else phrase.ifBlank { board.title },
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp),
+                    modifier = Modifier.weight(1f),
+                    color = Color.Black
+                )
+                Text("🔊", fontSize = 28.sp)
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Button(onClick = { goHome() }, modifier = Modifier.weight(1f)) {
-                Text("🏠 Inicio")
-            }
-            Button(
-                onClick = { if (editing) editing = false else goBack() },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(if (editing) "✓ Listo" else "← Atrás")
-            }
-            Button(
-                onClick = {
-                    if (editing) editing = false else speechManager.speak(phrase)
-                },
+            SmallTopButton("⌂ Inicio", onClick = { goHome() })
+            SmallTopButton(if (editing) "✓ Listo" else "← Atrás", onClick = { if (editing) editing = false else goBack() })
+            SmallTopButton(
+                if (editing) "✓ Listo" else "🔊 Hablar",
                 enabled = editing || phrase.isNotBlank(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(if (editing) "✓ Listo" else "🔊 Hablar")
-            }
+                onClick = { if (editing) editing = false else speechManager.speak(phrase) }
+            )
         }
 
         if (editing) {
@@ -156,7 +162,7 @@ fun CommunicatorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Button(onClick = {
+                TextButton(onClick = {
                     if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
                         pinPurpose = "settings"
                         pinError = false
@@ -164,32 +170,26 @@ fun CommunicatorScreen(
                     } else {
                         showSettings = true
                     }
-                }) { Text("⚙️ Ajustes") }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = {
+                }) { Text("⚙️", color = Color.White, fontSize = 22.sp) }
+                TextButton(onClick = {
                     if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
                         pinError = false
                         showPinDialog = true
                     } else {
                         editing = true
                     }
-                }) { Text("✏️ Editar") }
+                }) { Text("✏️", color = Color.White, fontSize = 22.sp) }
             }
-
-            Text(
-                text = "Gramática: " + if (grammarEnabled) "Activada" else "Desactivada",
-                style = MaterialTheme.typography.bodyMedium
-            )
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(board.buttons, key = { it.id }) { button ->
-                    Button(
-                        onClick = {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable {
                             if (button.targetBoardId != null) {
                                 navigation = navigation + button.targetBoardId
                             } else {
@@ -213,11 +213,12 @@ fun CommunicatorScreen(
                                             number = pronounContext.second
                                         )
                                 } else {
-                                    val type = if (button.id in setOf("want_action", "eat", "drink_action", "go", "sleep_action")) {
-                                        WordType.VERB
-                                    } else {
-                                        WordType.WORD
-                                    }
+                                    val type = if (button.id in setOf(
+                                        "want_action", "eat", "drink_action", "go", "sleep_action",
+                                        "have_action", "make_action", "need_action", "can_action",
+                                        "see_action", "stop"
+                                    )) WordType.VERB else WordType.WORD
+
                                     phraseTokens = phraseTokens + PhraseToken(
                                         id = button.id,
                                         text = button.speech,
@@ -227,9 +228,17 @@ fun CommunicatorScreen(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        color = buttonColor(button),
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text(button.icon + "\n" + button.label, fontSize = 17.sp)
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            ButtonVisual(button = button, modifier = Modifier.size(52.dp))
+                            Text(button.label, fontSize = 14.sp, color = Color.Black, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -377,4 +386,31 @@ fun PinDialog(
             Button(onClick = onDismiss) { Text("Cancelar") }
         }
     )
+}
+
+
+@Composable
+private fun SmallTopButton(
+    text: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick, enabled = enabled) {
+        Text(text, color = Color.White, fontSize = 14.sp)
+    }
+}
+
+private fun buttonColor(button: CommunicationButton): Color = when {
+    button.id.startsWith("pronoun_") -> Color(0xFFFFE46B)
+    button.id in setOf(
+        "want_action", "have_action", "make_action", "go", "eat",
+        "drink_action", "need_action", "can_action", "see_action", "stop"
+    ) -> Color(0xFFF2A6E8)
+    button.id in setOf(
+        "yes", "no", "more", "less", "here", "there",
+        "happy", "sad", "angry", "tired"
+    ) -> Color(0xFF91D5F5)
+    button.id in setOf("home_place", "school", "bathroom", "water") -> Color(0xFF9BE77D)
+    button.id in setOf("apple", "food") -> Color(0xFFFFC56B)
+    else -> Color(0xFFF2E7D5)
 }
