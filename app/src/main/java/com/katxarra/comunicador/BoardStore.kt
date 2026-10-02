@@ -62,4 +62,9 @@ class BoardStore(context: Context) {
         }
         prefs.edit().putString(key, array.toString()).apply()
     }
+
+    /** Restaura los tableros originales de fábrica descartando los cambios guardados. */
+    fun reset() {
+        prefs.edit().remove(key).apply()
+    }
 }

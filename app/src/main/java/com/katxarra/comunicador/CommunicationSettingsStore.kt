@@ -10,4 +10,7 @@ class CommunicationSettingsStore(context: Context) {
 
     fun speechRate(): Float = prefs.getFloat("speech_rate", 0.9f).coerceIn(0.5f, 1.5f)
     fun setSpeechRate(value: Float) = prefs.edit().putFloat("speech_rate", value.coerceIn(0.5f, 1.5f)).apply()
+
+    fun volume(): Float = prefs.getFloat("volume", 1f).coerceIn(0f, 1f)
+    fun setVolume(value: Float) = prefs.edit().putFloat("volume", value.coerceIn(0f, 1f)).apply()
 }

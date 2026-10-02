@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -13,7 +14,9 @@ fun VisualSettings(
     columns: Int,
     onColumnsChanged: (Int) -> Unit,
     speechRate: Float,
-    onSpeechRateChanged: (Float) -> Unit
+    onSpeechRateChanged: (Float) -> Unit,
+    volume: Float,
+    onVolumeChanged: (Float) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Diseño del tablero")
@@ -37,5 +40,14 @@ fun VisualSettings(
                 Text("Más rápida")
             }
         }
+
+        Text("Volumen de voz: " + (volume * 100).toInt() + "%")
+
+        Slider(
+            value = volume,
+            onValueChange = onVolumeChanged,
+            valueRange = 0f..1f,
+            steps = 9
+        )
     }
 }

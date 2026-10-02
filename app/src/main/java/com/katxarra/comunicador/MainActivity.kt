@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -62,13 +64,16 @@ fun CommunicatorScreen(
     var showPinDialog by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf(false) }
     var pinPurpose by remember { mutableStateOf("edit") }
+    var showSpeechWarning by remember { mutableStateOf(false) }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
+    var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
+    LaunchedEffect(volume) { speechManager.setVolume(volume) }
 
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
@@ -90,6 +95,14 @@ fun CommunicatorScreen(
         else phraseTokens = emptyList()
     }
 
+    fun restoreBoards() {
+        boardStore.reset()
+        boards = boardStore.load()
+        navigation = listOf("home")
+        phraseTokens = emptyList()
+        editing = false
+    }
+
     if (showPinDialog) {
         PinDialog(
             error = pinError,
@@ -105,6 +118,19 @@ fun CommunicatorScreen(
         )
     }
 
+    if (showSpeechWarning) {
+        AlertDialog(
+            onDismissRequest = { showSpeechWarning = false },
+            title = { Text("🔇 Voz no disponible") },
+            text = {
+                Text("No se ha detectado un motor de voz listo en este dispositivo. Abre Ajustes de Android → Sistema → Idiomas e introducción → Salida de texto a voz, instala una voz en español y selecciónala como motor predeterminado.")
+            },
+            confirmButton = {
+                Button(onClick = { showSpeechWarning = false }) { Text("Entendido") }
+            }
+        )
+    }
+
     if (showSettings) {
         SettingsScreen(
             grammarEnabled = grammarEnabled,
@@ -114,6 +140,13 @@ fun CommunicatorScreen(
             },
             securitySettingsStore = securitySettingsStore,
             communicationSettingsStore = communicationSettingsStore,
+            volume = volume,
+            onVolumeChanged = {
+                volume = it
+                communicationSettingsStore.setVolume(it)
+                speechManager.setVolume(it, applyToStream = true)
+            },
+            onRestoreBoards = ::restoreBoards,
             onBack = { showSettings = false }
         )
         return
@@ -151,7 +184,15 @@ fun CommunicatorScreen(
             SmallTopButton(
                 if (editing) "✓ Listo" else "🔊 Hablar",
                 enabled = editing || phrase.isNotBlank(),
-                onClick = { if (editing) editing = false else speechManager.speak(phrase) }
+                onClick = {
+                    if (editing) {
+                        editing = false
+                    } else if (!speechManager.isReady()) {
+                        showSpeechWarning = true
+                    } else {
+                        speechManager.speak(phrase)
+                    }
+                }
             )
         }
 
@@ -252,10 +293,16 @@ fun SettingsScreen(
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
     communicationSettingsStore: CommunicationSettingsStore,
+    volume: Float,
+    onVolumeChanged: (Float) -> Unit,
+    onRestoreBoards: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Text("⚙️ Ajustes", style = MaterialTheme.typography.headlineMedium)
@@ -297,7 +344,9 @@ fun SettingsScreen(
             onSpeechRateChanged = {
                 voiceRate = it
                 communicationSettingsStore.setSpeechRate(it)
-            }
+            },
+            volume = volume,
+            onVolumeChanged = onVolumeChanged
         )
 
         HorizontalDivider()
@@ -343,6 +392,36 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Guardar PIN")
+        }
+
+        HorizontalDivider()
+
+        var showRestoreConfirm by remember { mutableStateOf(false) }
+
+        Button(
+            onClick = { showRestoreConfirm = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("♻️ Restaurar tableros originales")
+        }
+
+        if (showRestoreConfirm) {
+            AlertDialog(
+                onDismissRequest = { showRestoreConfirm = false },
+                title = { Text("Restaurar tableros") },
+                text = {
+                    Text("Se descartarán todos los cambios y se recuperarán los tableros de fábrica. Esta acción no se puede deshacer.")
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        onRestoreBoards()
+                        showRestoreConfirm = false
+                    }) { Text("Restaurar") }
+                },
+                dismissButton = {
+                    Button(onClick = { showRestoreConfirm = false }) { Text("Cancelar") }
+                }
+            )
         }
 
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
