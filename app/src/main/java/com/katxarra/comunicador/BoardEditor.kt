@@ -152,6 +152,19 @@ private fun EditButtonDialog(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                } else if (visualType == VisualType.PICTOGRAM) {
+                    Text("Pictograma")
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PictogramLibrary.options.forEach { option ->
+                            Button(
+                                onClick = { visualRef = option.id },
+                                enabled = visualRef != option.id,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("🖼️ " + option.label)
+                            }
+                        }
+                    }
                 } else {
                     OutlinedTextField(
                         value = visualRef,
@@ -160,10 +173,6 @@ private fun EditButtonDialog(
                         placeholder = { Text("Nombre del pictograma/recurso") },
                         singleLine = true
                     )
-                }
-
-                if (visualType == VisualType.PICTOGRAM) {
-                    Text("La biblioteca de pictogramas se conectará después. De momento se usa la referencia como respaldo.")
                 }
 
                 OutlinedTextField(
