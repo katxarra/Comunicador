@@ -1,10 +1,14 @@
 package com.katxarra.comunicador
 
+enum class VisualType { EMOJI, PICTOGRAM, PHOTO }
+
 data class CommunicationButton(
     val id: String,
     val label: String,
     val speech: String = label,
     val icon: String = "💬",
+    val visualType: VisualType = VisualType.EMOJI,
+    val visualRef: String? = null,
     val targetBoardId: String? = null
 )
 
