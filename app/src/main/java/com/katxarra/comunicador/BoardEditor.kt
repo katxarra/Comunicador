@@ -1,5 +1,8 @@
 package com.katxarra.comunicador
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -81,6 +84,19 @@ private fun EditButtonDialog(
     var visualType by remember(button.id) { mutableStateOf(button.visualType) }
     var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
 
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                androidx.compose.ui.platform.LocalContext.current.contentResolver.takePersistableUriPermission(uri, flags)
+            }
+            visualType = VisualType.PHOTO
+            visualRef = uri.toString()
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Editar botón") },
@@ -117,18 +133,34 @@ private fun EditButtonDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = visualRef,
-                    onValueChange = { visualRef = it },
-                    label = { Text("Referencia de imagen") },
-                    placeholder = { Text("Ruta/recurso de imagen") },
-                    singleLine = true
-                )
-
                 if (visualType == VisualType.PHOTO) {
-                    Text("Aquí conectaremos el selector de fotos de la galería.")
-                } else if (visualType == VisualType.PICTOGRAM) {
-                    Text("Aquí conectaremos la biblioteca de pictogramas.")
+                    Button(
+                        onClick = {
+                            photoPicker.launch(arrayOf("image/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (visualRef.isBlank()) "📷 Elegir foto" else "📷 Cambiar foto")
+                    }
+
+                    if (visualRef.isNotBlank()) {
+                        Text(
+                            "Foto seleccionada correctamente.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = visualRef,
+                        onValueChange = { visualRef = it },
+                        label = { Text("Referencia de imagen") },
+                        placeholder = { Text("Nombre del pictograma/recurso") },
+                        singleLine = true
+                    )
+                }
+
+                if (visualType == VisualType.PICTOGRAM) {
+                    Text("La biblioteca de pictogramas se conectará después. De momento se usa la referencia como respaldo.")
                 }
 
                 OutlinedTextField(
