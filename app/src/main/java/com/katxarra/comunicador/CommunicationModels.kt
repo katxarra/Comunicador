@@ -28,8 +28,21 @@ object DefaultBoards {
                 CommunicationButton("emotions", "Emociones", "Emociones", "😊", "emotions"),
                 CommunicationButton("needs", "Necesidades", "Necesidades", "🚽", "needs"),
                 CommunicationButton("phrases", "Frases", "Frases", "💬", "phrases"),
+                CommunicationButton("pronouns", "Personas gramaticales", "Personas gramaticales", "🗣️", "pronouns"),
                 CommunicationButton("want", "Quiero", icon = "🙋"),
                 CommunicationButton("help", "Ayuda", icon = "🆘")
+            )
+        ),
+        CommunicationBoard(
+            id = "pronouns", title = "Personas gramaticales", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("pronoun_i", "Yo", "yo", "👤"),
+                CommunicationButton("pronoun_you", "Tú", "tú", "👉"),
+                CommunicationButton("pronoun_he", "Él", "él", "👦"),
+                CommunicationButton("pronoun_she", "Ella", "ella", "👧"),
+                CommunicationButton("pronoun_we", "Nosotros", "nosotros", "👥"),
+                CommunicationButton("pronoun_you_plural", "Vosotros", "vosotros", "👥"),
+                CommunicationButton("pronoun_they", "Ellos", "ellos", "👥")
             )
         ),
         CommunicationBoard(
