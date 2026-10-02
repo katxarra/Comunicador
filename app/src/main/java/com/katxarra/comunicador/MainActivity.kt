@@ -21,13 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-data class CommunicationButton(
-    val label: String,
-    val speech: String = label
-)
-
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechManager = SpeechManager(this)
@@ -50,28 +46,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CommunicatorScreen(speechManager: SpeechManager) {
     var phrase by remember { mutableStateOf("") }
-
-    val buttons = listOf(
-        CommunicationButton("Quiero"),
-        CommunicationButton("Comer"),
-        CommunicationButton("Beber"),
-        CommunicationButton("Baño"),
-        CommunicationButton("Dormir"),
-        CommunicationButton("Mamá"),
-        CommunicationButton("Papá"),
-        CommunicationButton("Feliz"),
-        CommunicationButton("Triste"),
-        CommunicationButton("Ayuda")
-    )
+    var boardId by remember { mutableStateOf("home") }
+    val board = DefaultBoards.byId(boardId)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = if (phrase.isBlank()) "Selecciona una palabra" else phrase,
+            text = phrase.ifBlank { board.title },
             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
             modifier = Modifier.fillMaxWidth()
         )
@@ -81,14 +64,15 @@ fun CommunicatorScreen(speechManager: SpeechManager) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = { phrase = "" },
+                onClick = { if (boardId != "home") boardId = "home" else phrase = "" },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Borrar")
+                Text(if (boardId == "home") "Borrar" else "← Inicio")
             }
 
             Button(
                 onClick = { speechManager.speak(phrase) },
+                enabled = phrase.isNotBlank(),
                 modifier = Modifier.weight(1f)
             ) {
                 Text("🔊 Hablar")
@@ -101,17 +85,25 @@ fun CommunicatorScreen(speechManager: SpeechManager) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(buttons) { button ->
+            items(board.buttons, key = { it.id }) { button ->
                 Button(
                     onClick = {
-                        phrase = if (phrase.isBlank()) {
-                            button.speech
+                        if (button.targetBoardId != null) {
+                            boardId = button.targetBoardId
                         } else {
-                            phrase + " " + button.speech
+                            phrase = if (phrase.isBlank()) {
+                                button.speech
+                            } else {
+                                phrase + " " + button.speech
+                            }
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(button.label)
+                    Text(
+                        text = button.icon + "\n" + button.label,
+                        fontSize = 17.sp
+                    )
                 }
             }
         }
