@@ -117,3 +117,38 @@ La aplicación deberá separar:
 Las grabaciones de voz deberán tratarse como datos sensibles. El proyecto deberá contemplar consentimiento explícito, almacenamiento seguro, eliminación de muestras y transparencia sobre si el procesamiento se realiza localmente o mediante un servicio externo.
 
 **Idea reservada para implementación futura:** voz neural personalizada creada a partir de referencias combinadas del padre y de la madre, generando una tercera voz propia para el niño o la niña.
+
+
+## Pictograma obligatorio por palabra
+
+Cada palabra o concepto comunicativo deberá tener siempre un **apoyo visual/pictograma** asociado. No queremos un tablero compuesto únicamente por texto.
+
+### Regla de diseño
+
+- Cada botón comunicativo debe mostrar:
+  - pictograma/dibujo
+  - nombre escrito
+  - texto que se pronuncia
+- Los emojis que utilizamos actualmente son **provisionales** para el prototipo.
+- La arquitectura debe permitir sustituirlos por imágenes/pictogramas reales.
+- Al crear un botón nuevo, el editor deberá pedir o seleccionar un pictograma.
+- Debe existir una opción para buscar/seleccionar un símbolo alternativo.
+- El mismo concepto podrá tener diferentes pictogramas según el perfil o preferencias.
+- Los pictogramas deberán poder funcionar sin conexión cuando estén instalados localmente.
+
+### Evolución prevista
+
+El modelo de botón deberá poder evolucionar de un simple emoji a una referencia de recurso visual, por ejemplo:
+
+```
+CommunicationButton
+├── label
+├── speech
+├── pictogram
+│   ├── type
+│   ├── resourceId / localPath
+│   └── fallback
+└── targetBoardId
+```
+
+Esto permitirá empezar con emojis durante el desarrollo y posteriormente incorporar una biblioteca propia de pictogramas, fotografías o símbolos autorizados sin cambiar la lógica de comunicación.
