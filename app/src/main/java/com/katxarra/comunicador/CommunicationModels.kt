@@ -11,6 +11,7 @@ data class CommunicationButton(
 data class CommunicationBoard(
     val id: String,
     val title: String,
+    val parentBoardId: String? = null,
     val buttons: List<CommunicationButton>
 )
 
@@ -20,29 +21,94 @@ object DefaultBoards {
             id = "home",
             title = "Inicio",
             buttons = listOf(
+                CommunicationButton("people", "Personas", "Personas", "👤", "people"),
+                CommunicationButton("food", "Comida", "Comida", "🍎", "food"),
+                CommunicationButton("places", "Lugares", "Lugares", "🏠", "places"),
+                CommunicationButton("actions", "Acciones", "Acciones", "🏃", "actions"),
+                CommunicationButton("emotions", "Emociones", "Emociones", "😊", "emotions"),
+                CommunicationButton("needs", "Necesidades", "Necesidades", "🚽", "needs"),
+                CommunicationButton("phrases", "Frases", "Frases", "💬", "phrases"),
                 CommunicationButton("want", "Quiero", icon = "🙋"),
-                CommunicationButton("food", "Comida", icon = "🍎", targetBoardId = "food"),
-                CommunicationButton("drink", "Bebida", icon = "🥤"),
-                CommunicationButton("bathroom", "Baño", icon = "🚽"),
-                CommunicationButton("sleep", "Dormir", icon = "🛏️"),
-                CommunicationButton("family", "Familia", icon = "👨‍👩‍👧"),
-                CommunicationButton("happy", "Feliz", icon = "😊"),
-                CommunicationButton("sad", "Triste", icon = "😢"),
                 CommunicationButton("help", "Ayuda", icon = "🆘")
             )
         ),
         CommunicationBoard(
-            id = "food",
-            title = "Comida",
+            id = "people", title = "Personas", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("mother", "Mamá", icon = "👩"),
+                CommunicationButton("father", "Papá", icon = "👨"),
+                CommunicationButton("friends", "Amigos", icon = "👥")
+            )
+        ),
+        CommunicationBoard(
+            id = "food", title = "Comida", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("fruit", "Fruta", "Fruta", "🍓", "fruit"),
+                CommunicationButton("meal", "Comida", icon = "🍽️"),
+                CommunicationButton("drinks", "Bebidas", "Bebidas", "🥤", "drinks")
+            )
+        ),
+        CommunicationBoard(
+            id = "fruit", title = "Fruta", parentBoardId = "food",
             buttons = listOf(
                 CommunicationButton("apple", "Manzana", icon = "🍎"),
                 CommunicationButton("banana", "Plátano", icon = "🍌"),
-                CommunicationButton("bread", "Pan", icon = "🍞"),
-                CommunicationButton("pizza", "Pizza", icon = "🍕"),
-                CommunicationButton("rice", "Arroz", icon = "🍚"),
-                CommunicationButton("meat", "Carne", icon = "🥩"),
-                CommunicationButton("pasta", "Pasta", icon = "🍝"),
-                CommunicationButton("sandwich", "Sándwich", icon = "🥪")
+                CommunicationButton("orange", "Naranja", icon = "🍊"),
+                CommunicationButton("strawberry", "Fresa", icon = "🍓"),
+                CommunicationButton("watermelon", "Sandía", icon = "🍉")
+            )
+        ),
+        CommunicationBoard(
+            id = "drinks", title = "Bebidas", parentBoardId = "food",
+            buttons = listOf(
+                CommunicationButton("water", "Agua", icon = "💧"),
+                CommunicationButton("milk", "Leche", icon = "🥛"),
+                CommunicationButton("juice", "Zumo", icon = "🧃")
+            )
+        ),
+        CommunicationBoard(
+            id = "places", title = "Lugares", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("home_place", "Casa", icon = "🏠"),
+                CommunicationButton("school", "Colegio", icon = "🏫"),
+                CommunicationButton("park", "Parque", icon = "🌳")
+            )
+        ),
+        CommunicationBoard(
+            id = "actions", title = "Acciones", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("want_action", "Querer", speech = "querer", icon = "🙋"),
+                CommunicationButton("eat", "Comer", speech = "comer", icon = "🍽️"),
+                CommunicationButton("drink_action", "Beber", speech = "beber", icon = "🥤"),
+                CommunicationButton("go", "Ir", speech = "ir", icon = "🚶"),
+                CommunicationButton("sleep_action", "Dormir", speech = "dormir", icon = "😴")
+            )
+        ),
+        CommunicationBoard(
+            id = "emotions", title = "Emociones", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("happy", "Feliz", icon = "😊"),
+                CommunicationButton("sad", "Triste", icon = "😢"),
+                CommunicationButton("angry", "Enfadado", icon = "😠"),
+                CommunicationButton("tired", "Cansado", icon = "😴")
+            )
+        ),
+        CommunicationBoard(
+            id = "needs", title = "Necesidades", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("bathroom", "Baño", icon = "🚽"),
+                CommunicationButton("help", "Ayuda", icon = "🆘"),
+                CommunicationButton("pain", "Dolor", icon = "🤕"),
+                CommunicationButton("water_need", "Agua", icon = "💧")
+            )
+        ),
+        CommunicationBoard(
+            id = "phrases", title = "Frases", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("please", "Por favor", icon = "🙏"),
+                CommunicationButton("thanks", "Gracias", icon = "❤️"),
+                CommunicationButton("yes", "Sí", icon = "👍"),
+                CommunicationButton("no", "No", icon = "👎")
             )
         )
     )
