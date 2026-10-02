@@ -24,6 +24,8 @@ class BoardStore(context: Context) {
                                 label = item.getString("label"),
                                 speech = item.optString("speech", item.getString("label")),
                                 icon = item.optString("icon", "💬"),
+                                visualType = runCatching { VisualType.valueOf(item.optString("visualType", "EMOJI")) }.getOrDefault(VisualType.EMOJI),
+                                visualRef = item.optString("visualRef").ifBlank { null },
                                 targetBoardId = item.optString("targetBoardId").ifBlank { null }
                             ))
                         }
@@ -44,6 +46,8 @@ class BoardStore(context: Context) {
                     .put("label", button.label)
                     .put("speech", button.speech)
                     .put("icon", button.icon)
+                    .put("visualType", button.visualType.name)
+                    .put("visualRef", button.visualRef ?: "")
                     .put("targetBoardId", button.targetBoardId ?: ""))
             }
             array.put(JSONObject()
