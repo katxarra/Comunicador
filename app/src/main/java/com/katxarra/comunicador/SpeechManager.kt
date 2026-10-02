@@ -16,7 +16,11 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    fun setSpeechRate(rate: Float) {\n        if (ready) textToSpeech.setSpeechRate(rate.coerceIn(0.5f, 1.5f))\n    }\n\n    fun speak(text: String) {
+    fun setSpeechRate(rate: Float) {
+        if (ready) textToSpeech.setSpeechRate(rate.coerceIn(0.5f, 1.5f))
+    }
+
+    fun speak(text: String) {
         if (ready && text.isNotBlank()) {
             textToSpeech.speak(
                 text.trim(),

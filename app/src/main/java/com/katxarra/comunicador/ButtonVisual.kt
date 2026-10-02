@@ -92,7 +92,7 @@ private fun DrawPictogram(category: String, modifier: Modifier) {
                 drawCircle(dark,s*.27f,Offset(cx,cy))
                 drawCircle(Color.White,s*.035f,Offset(cx-s*.1f,cy-s*.06f))
                 drawCircle(Color.White,s*.035f,Offset(cx+s*.1f,cy-s*.06f))
-                drawArc(dark,Offset(cx-s*.12f,cy),Size(s*.24f,s*.18f),20f,140f,false,style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                drawArc(dark,20f,140f,false,Offset(cx-s*.12f,cy),Size(s*.24f,s*.18f),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
             }
             category.contains("acciones") || category.contains("verbos") -> {
                 drawCircle(dark,s*.1f,Offset(cx,cy-s*.22f))

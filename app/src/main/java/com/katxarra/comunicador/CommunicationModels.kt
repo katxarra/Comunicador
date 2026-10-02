@@ -63,7 +63,7 @@ object DefaultBoards {
                 CommunicationButton("help", "Ayuda", "ayuda", "🆘"),
                 CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases")
             )
-        )        ),
+        ),
         CommunicationBoard(
             id = "pronouns", title = "Personas gramaticales", parentBoardId = "home",
             buttons = listOf(
