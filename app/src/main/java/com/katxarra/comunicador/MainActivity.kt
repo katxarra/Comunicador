@@ -15,8 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
@@ -91,8 +95,11 @@ fun CommunicatorScreen(
     }
 
     fun goBack() {
-        if (navigation.size > 1) navigation = navigation.dropLast(1)
-        else phraseTokens = emptyList()
+        if (navigation.size > 1) {
+            navigation = navigation.dropLast(1)
+        } else if (phraseTokens.isNotEmpty()) {
+            phraseTokens = phraseTokens.dropLast(1)
+        }
     }
 
     fun restoreBoards() {
@@ -139,7 +146,16 @@ fun CommunicatorScreen(
                 grammarSettingsStore.setGrammarEnabled(it)
             },
             securitySettingsStore = securitySettingsStore,
-            communicationSettingsStore = communicationSettingsStore,
+            columns = columns,
+            onColumnsChanged = {
+                columns = it
+                communicationSettingsStore.setColumns(it)
+            },
+            speechRate = speechRate,
+            onSpeechRateChanged = {
+                speechRate = it
+                communicationSettingsStore.setSpeechRate(it)
+            },
             volume = volume,
             onVolumeChanged = {
                 volume = it
@@ -171,7 +187,11 @@ fun CommunicatorScreen(
                     modifier = Modifier.weight(1f),
                     color = Color.Black
                 )
-                Text("🔊", fontSize = 28.sp)
+                if (!editing && phraseTokens.isNotEmpty()) {
+                    TextButton(onClick = { phraseTokens = emptyList() }) {
+                        Text("Borrar", color = Color.Black)
+                    }
+                }
             }
         }
 
@@ -180,24 +200,37 @@ fun CommunicatorScreen(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             SmallTopButton("⌂ Inicio", onClick = { goHome() })
-            SmallTopButton(if (editing) "✓ Listo" else "← Atrás", onClick = { if (editing) editing = false else goBack() })
             SmallTopButton(
-                if (editing) "✓ Listo" else "🔊 Hablar",
-                enabled = editing || phrase.isNotBlank(),
-                onClick = {
-                    if (editing) {
-                        editing = false
-                    } else if (!speechManager.isReady()) {
-                        showSpeechWarning = true
-                    } else {
-                        speechManager.speak(phrase)
-                    }
-                }
+                text = when {
+                    editing -> "✓ Listo"
+                    navigation.size > 1 -> "← Atrás"
+                    phraseTokens.isNotEmpty() -> "⌫ Deshacer"
+                    else -> "← Atrás"
+                },
+                enabled = editing || navigation.size > 1 || phraseTokens.isNotEmpty(),
+                onClick = { if (editing) editing = false else goBack() }
             )
+            if (!editing) {
+                SmallTopButton(
+                    text = "🔊 Hablar",
+                    enabled = phrase.isNotBlank(),
+                    onClick = {
+                        if (!speechManager.isReady()) {
+                            showSpeechWarning = true
+                        } else {
+                            speechManager.speak(phrase)
+                        }
+                    }
+                )
+            }
         }
 
         if (editing) {
-            BoardEditor(board = board, onBoardChanged = ::updateBoard)
+            BoardEditor(
+                board = board,
+                onBoardChanged = ::updateBoard,
+                modifier = Modifier.weight(1f)
+            )
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -230,7 +263,7 @@ fun CommunicatorScreen(
             ) {
                 items(board.buttons, key = { it.id }) { button ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clickable {
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
                             if (button.targetBoardId != null) {
                                 navigation = navigation + button.targetBoardId
                             } else {
@@ -292,7 +325,10 @@ fun SettingsScreen(
     grammarEnabled: Boolean,
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
-    communicationSettingsStore: CommunicationSettingsStore,
+    columns: Int,
+    onColumnsChanged: (Int) -> Unit,
+    speechRate: Float,
+    onSpeechRateChanged: (Float) -> Unit,
     volume: Float,
     onVolumeChanged: (Float) -> Unit,
     onRestoreBoards: () -> Unit,
@@ -331,20 +367,11 @@ fun SettingsScreen(
 
         HorizontalDivider()
 
-        var boardColumns by remember { mutableStateOf(communicationSettingsStore.columns()) }
-        var voiceRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
-
         VisualSettings(
-            columns = boardColumns,
-            onColumnsChanged = {
-                boardColumns = it
-                communicationSettingsStore.setColumns(it)
-            },
-            speechRate = voiceRate,
-            onSpeechRateChanged = {
-                voiceRate = it
-                communicationSettingsStore.setSpeechRate(it)
-            },
+            columns = columns,
+            onColumnsChanged = onColumnsChanged,
+            speechRate = speechRate,
+            onSpeechRateChanged = onSpeechRateChanged,
             volume = volume,
             onVolumeChanged = onVolumeChanged
         )
@@ -379,6 +406,8 @@ fun SettingsScreen(
             label = { Text("PIN de adulto") },
             supportingText = { Text("Mínimo 4 dígitos") },
             singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             enabled = lockEnabled,
             modifier = Modifier.fillMaxWidth()
         )
@@ -451,7 +480,9 @@ fun PinDialog(
                         if (value.length <= 8 && value.all { it.isDigit() }) pin = value
                     },
                     label = { Text("PIN") },
-                    singleLine = true
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                 )
                 if (error) Text("PIN incorrecto.")
             }
@@ -475,7 +506,7 @@ private fun SmallTopButton(
     onClick: () -> Unit
 ) {
     TextButton(onClick = onClick, enabled = enabled) {
-        Text(text, color = Color.White, fontSize = 14.sp)
+        Text(text, color = if (enabled) Color.White else Color.Gray, fontSize = 14.sp)
     }
 }
 

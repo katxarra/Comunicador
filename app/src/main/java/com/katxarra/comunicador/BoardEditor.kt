@@ -4,18 +4,28 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.util.UUID
 
 @Composable
-fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) -> Unit) {
+fun BoardEditor(
+    board: CommunicationBoard,
+    onBoardChanged: (CommunicationBoard) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var editingButton by remember { mutableStateOf<CommunicationButton?>(null) }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Modo edición")
@@ -40,7 +50,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
         Button(
             onClick = {
                 editingButton = CommunicationButton(
-                    id = "new-button-" + (board.buttons.size + 1),
+                    id = "button-${UUID.randomUUID()}",
                     label = "Nuevo",
                     speech = "nuevo",
                     icon = "💬"
@@ -84,6 +94,9 @@ private fun EditButtonDialog(
     var icon by remember(button.id) { mutableStateOf(button.icon) }
     var visualType by remember(button.id) { mutableStateOf(button.visualType) }
     var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
+    var pictogramSearch by remember(button.id) {
+        mutableStateOf(PictogramLibrary.options.firstOrNull { it.id == button.visualRef }?.label.orEmpty())
+    }
 
     val context = LocalContext.current
 
@@ -104,7 +117,10 @@ private fun EditButtonDialog(
         onDismissRequest = onDismiss,
         title = { Text("Editar botón") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
@@ -122,7 +138,18 @@ private fun EditButtonDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     VisualType.entries.forEach { type ->
                         Button(
-                            onClick = { visualType = type },
+                            onClick = {
+                                if (visualType != type) {
+                                    visualType = type
+                                    val isPhotoUri = visualRef.startsWith("content://") ||
+                                        visualRef.startsWith("file://")
+                                    visualRef = when (type) {
+                                        VisualType.EMOJI -> ""
+                                        VisualType.PICTOGRAM -> if (isPhotoUri) "" else visualRef
+                                        VisualType.PHOTO -> if (isPhotoUri) visualRef else ""
+                                    }
+                                }
+                            },
                             enabled = visualType != type
                         ) {
                             Text(
@@ -153,9 +180,40 @@ private fun EditButtonDialog(
                         )
                     }
                 } else if (visualType == VisualType.PICTOGRAM) {
-                    Text("Pictograma")
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PictogramLibrary.options.forEach { option ->
+                    val matchingOptions = remember(pictogramSearch) {
+                        val query = pictogramSearch.trim()
+                        PictogramLibrary.options.filter { option ->
+                            query.isBlank() ||
+                                option.label.contains(query, ignoreCase = true) ||
+                                option.category.contains(query, ignoreCase = true)
+                        }
+                    }
+                    val visibleOptions = matchingOptions.take(30)
+
+                    OutlinedTextField(
+                        value = pictogramSearch,
+                        onValueChange = { pictogramSearch = it },
+                        label = { Text("Buscar pictograma") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        when {
+                            matchingOptions.isEmpty() -> "No se han encontrado pictogramas."
+                            matchingOptions.size > visibleOptions.size ->
+                                "Mostrando ${visibleOptions.size} de ${matchingOptions.size} resultados. Afina la búsqueda."
+                            else -> "${matchingOptions.size} resultados"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        visibleOptions.forEach { option ->
                             Button(
                                 onClick = { visualRef = option.id },
                                 enabled = visualRef != option.id,

@@ -23,7 +23,7 @@ fun VisualSettings(
         Text("Número de columnas: " + columns)
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (2..5).forEach { value ->
+            (2..6).forEach { value ->
                 Button(onClick = { onColumnsChanged(value) }, enabled = value != columns) {
                     Text(value.toString())
                 }

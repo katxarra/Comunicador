@@ -58,6 +58,7 @@ class BoardStore(context: Context) {
             array.put(JSONObject()
                 .put("id", board.id)
                 .put("title", board.title)
+                .put("parentBoardId", board.parentBoardId ?: "")
                 .put("buttons", buttons))
         }
         prefs.edit().putString(key, array.toString()).apply()
