@@ -1,0 +1,111 @@
+package com.katxarra.comunicador
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+data class CommunicationButton(
+    val label: String,
+    val speech: String = label
+)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    CommunicatorScreen()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CommunicatorScreen() {
+    var phrase by remember { mutableStateOf("") }
+
+    val buttons = listOf(
+        CommunicationButton("Quiero"),
+        CommunicationButton("Comer"),
+        CommunicationButton("Beber"),
+        CommunicationButton("Baño"),
+        CommunicationButton("Dormir"),
+        CommunicationButton("Mamá"),
+        CommunicationButton("Papá"),
+        CommunicationButton("Feliz"),
+        CommunicationButton("Triste"),
+        CommunicationButton("Ayuda")
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = if (phrase.isBlank()) "Selecciona una palabra" else phrase,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = { phrase = "" },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Borrar")
+            }
+
+            Button(
+                onClick = { /* TTS se añadirá en la siguiente fase */ },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("🔊 Hablar")
+            }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(buttons) { button ->
+                Button(
+                    onClick = {
+                        phrase = if (phrase.isBlank()) {
+                            button.speech
+                        } else {
+                            phrase + " " + button.speech
+                        }
+                    }
+                ) {
+                    Text(button.label)
+                }
+            }
+        }
+    }
+}
