@@ -14,16 +14,18 @@ import androidx.compose.ui.unit.sp
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
     private lateinit var boardStore: BoardStore
+    private lateinit var grammarSettingsStore: GrammarSettingsStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechManager = SpeechManager(this)
         boardStore = BoardStore(this)
+        grammarSettingsStore = GrammarSettingsStore(this)
 
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    CommunicatorScreen(speechManager, boardStore)
+                    CommunicatorScreen(speechManager, boardStore, grammarSettingsStore)
                 }
             }
         }
@@ -36,11 +38,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
+fun CommunicatorScreen(
+    speechManager: SpeechManager,
+    boardStore: BoardStore,
+    grammarSettingsStore: GrammarSettingsStore
+) {
     var phrase by remember { mutableStateOf("") }
     var navigation by remember { mutableStateOf(listOf("home")) }
     var boards by remember { mutableStateOf(boardStore.load()) }
     var editing by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
 
     val boardId = navigation.last()
     val board = boards.firstOrNull { it.id == boardId }
@@ -55,14 +63,24 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
     fun goHome() {
         navigation = listOf("home")
         editing = false
+        showSettings = false
     }
 
     fun goBack() {
-        if (navigation.size > 1) {
-            navigation = navigation.dropLast(1)
-        } else {
-            phrase = ""
-        }
+        if (navigation.size > 1) navigation = navigation.dropLast(1)
+        else phrase = ""
+    }
+
+    if (showSettings) {
+        SettingsScreen(
+            grammarEnabled = grammarEnabled,
+            onGrammarChanged = {
+                grammarEnabled = it
+                grammarSettingsStore.setGrammarEnabled(it)
+            },
+            onBack = { showSettings = false }
+        )
+        return
     }
 
     Column(
@@ -80,20 +98,15 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(
-                onClick = { goHome() },
-                modifier = Modifier.weight(1f)
-            ) {
+            Button(onClick = { goHome() }, modifier = Modifier.weight(1f)) {
                 Text("🏠 Inicio")
             }
-
             Button(
                 onClick = { if (editing) editing = false else goBack() },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (editing) "✓ Listo" else "← Atrás")
             }
-
             Button(
                 onClick = {
                     if (editing) editing = false else speechManager.speak(phrase)
@@ -112,10 +125,15 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                Button(onClick = { editing = true }) {
-                    Text("✏️ Editar")
-                }
+                Button(onClick = { showSettings = true }) { Text("⚙️ Ajustes") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { editing = true }) { Text("✏️ Editar") }
             }
+
+            Text(
+                text = "Gramática: " + if (grammarEnabled) "Activada" else "Desactivada",
+                style = MaterialTheme.typography.bodyMedium
+            )
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -129,19 +147,57 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
                             if (button.targetBoardId != null) {
                                 navigation = navigation + button.targetBoardId
                             } else {
-                                phrase = if (phrase.isBlank()) button.speech
-                                else phrase + " " + button.speech
+                                val word = if (grammarEnabled) {
+                                    GrammarEngine.apply(button.speech, GrammarMode.SIMPLE_SPANISH)
+                                } else {
+                                    button.speech
+                                }
+                                phrase = if (phrase.isBlank()) word else phrase + " " + word
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = button.icon + "\n" + button.label,
-                            fontSize = 17.sp
-                        )
+                        Text(button.icon + "\n" + button.label, fontSize = 17.sp)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    grammarEnabled: Boolean,
+    onGrammarChanged: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Text("⚙️ Ajustes", style = MaterialTheme.typography.headlineMedium)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Gramática")
+                Text(
+                    "Adapta algunos verbos automáticamente al hablar.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Switch(checked = grammarEnabled, onCheckedChange = onGrammarChanged)
+        }
+
+        Text(
+            "La gramática es opcional. Desactívala para que los botones utilicen exactamente el texto configurado.",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text("← Volver")
         }
     }
 }
