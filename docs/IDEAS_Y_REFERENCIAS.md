@@ -46,3 +46,25 @@ Las capturas aportadas por el usuario corresponden a la interfaz, funciones y co
 ## Principio del proyecto
 
 La prioridad será construir una herramienta de CAA flexible, configurable y fácil de editar, intentando evitar las dificultades de edición y sincronización señaladas en las reseñas mostradas.
+
+
+## Gramática y conjugación (opcional)
+
+La aplicación deberá poder activar/desactivar un sistema de gramática para construir frases de forma natural.
+
+### Objetivo
+- Modo simple: los botones añaden directamente palabras o frases.
+- Modo gramática: Comunicador analiza las palabras seleccionadas y adapta la forma gramatical cuando corresponda.
+
+### Ejemplos
+- Infinitivo: **querer** → **quiero**, **quieres**, **quiere**...
+- Infinitivo: **comer** → **como**, **comes**, **come**...
+- Tiempo: presente, pasado y futuro.
+- Persona: yo, tú, él/ella, nosotros, vosotros, ellos.
+- Número y género cuando sea necesario.
+- Concordancia básica entre sujeto, verbo y complementos.
+
+### Diseño
+La gramática será una opción configurable. No debe obligar a utilizarla: cada usuario podrá trabajar en modo libre o con asistencia gramatical.
+
+La lógica gramatical deberá estar separada del tablero visual para poder ampliar posteriormente los idiomas y las reglas.
