@@ -99,6 +99,7 @@ fun CommunicatorScreen(
                 grammarEnabled = it
                 grammarSettingsStore.setGrammarEnabled(it)
             },
+            securitySettingsStore = securitySettingsStore,
             onBack = { showSettings = false }
         )
         return
@@ -223,6 +224,7 @@ fun CommunicatorScreen(
 fun SettingsScreen(
     grammarEnabled: Boolean,
     onGrammarChanged: (Boolean) -> Unit,
+    securitySettingsStore: SecuritySettingsStore,
     onBack: () -> Unit
 ) {
     Column(
@@ -249,6 +251,54 @@ fun SettingsScreen(
             "La gramática es opcional. Desactívala para que los botones utilicen exactamente el texto configurado.",
             style = MaterialTheme.typography.bodySmall
         )
+
+        var lockEnabled by remember { mutableStateOf(securitySettingsStore.isLockEnabled()) }
+        var newPin by remember { mutableStateOf("") }
+
+        HorizontalDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("🔒 Bloqueo para niños")
+                Text(
+                    "Impide entrar en edición sin el PIN de adulto.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Switch(
+                checked = lockEnabled,
+                onCheckedChange = {
+                    lockEnabled = it
+                    securitySettingsStore.setLockEnabled(it)
+                }
+            )
+        }
+
+        OutlinedTextField(
+            value = newPin,
+            onValueChange = { value ->
+                if (value.length <= 8 && value.all { it.isDigit() }) newPin = value
+            },
+            label = { Text("PIN de adulto") },
+            supportingText = { Text("Mínimo 4 dígitos") },
+            singleLine = true,
+            enabled = lockEnabled,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Button(
+            onClick = {
+                securitySettingsStore.setPin(newPin)
+                newPin = ""
+            },
+            enabled = lockEnabled && newPin.length >= 4,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Guardar PIN")
+        }
 
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text("← Volver")
