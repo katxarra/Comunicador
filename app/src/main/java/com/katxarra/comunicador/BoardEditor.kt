@@ -15,7 +15,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Modo edición")
-        Text("Pulsa un botón para modificarlo o eliminarlo.")
+        Text("Cada botón debe tener un apoyo visual: pictograma, foto o emoji provisional.")
 
         board.buttons.forEach { button ->
             Row(
@@ -39,7 +39,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                     id = "new-button-" + (board.buttons.size + 1),
                     label = "Nuevo",
                     speech = "nuevo",
-                    icon = "➕"
+                    icon = "💬"
                 )
             },
             modifier = Modifier.fillMaxWidth()
@@ -49,38 +49,115 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
     }
 
     editingButton?.let { button ->
-        AlertDialog(
-            onDismissRequest = { editingButton = null },
-            title = { Text("Editar botón") },
-            text = {
-                var label by remember(button.id) { mutableStateOf(button.label) }
-                var speech by remember(button.id) { mutableStateOf(button.speech) }
-                var icon by remember(button.id) { mutableStateOf(button.icon) }
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(label, { label = it }, label = { Text("Nombre") }, singleLine = true)
-                    OutlinedTextField(speech, { speech = it }, label = { Text("Texto hablado") }, singleLine = true)
-                    OutlinedTextField(icon, { icon = it }, label = { Text("Pictograma / emoji") }, singleLine = true)
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { editingButton = null }) { Text("Cancelar") }
-                        Button(onClick = {
-                            val edited = button.copy(
-                                label = label.ifBlank { "Nuevo" },
-                                speech = speech.ifBlank { label },
-                                icon = icon.ifBlank { "💬" }
-                            )
-                            val exists = board.buttons.any { it.id == edited.id }
-                            onBoardChanged(
-                                if (exists) board.copy(buttons = board.buttons.map { if (it.id == edited.id) edited else it })
-                                else board.copy(buttons = board.buttons + edited)
-                            )
-                            editingButton = null
-                        }) { Text("Guardar") }
+        EditButtonDialog(
+            button = button,
+            onDismiss = { editingButton = null },
+            onSave = { edited ->
+                val exists = board.buttons.any { it.id == edited.id }
+                onBoardChanged(
+                    if (exists) {
+                        board.copy(buttons = board.buttons.map {
+                            if (it.id == edited.id) edited else it
+                        })
+                    } else {
+                        board.copy(buttons = board.buttons + edited)
                     }
-                }
-            },
-            confirmButton = {}
+                )
+                editingButton = null
+            }
         )
     }
+}
+
+@Composable
+private fun EditButtonDialog(
+    button: CommunicationButton,
+    onDismiss: () -> Unit,
+    onSave: (CommunicationButton) -> Unit
+) {
+    var label by remember(button.id) { mutableStateOf(button.label) }
+    var speech by remember(button.id) { mutableStateOf(button.speech) }
+    var icon by remember(button.id) { mutableStateOf(button.icon) }
+    var visualType by remember(button.id) { mutableStateOf(button.visualType) }
+    var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar botón") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("Nombre") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = speech,
+                    onValueChange = { speech = it },
+                    label = { Text("Texto hablado") },
+                    singleLine = true
+                )
+
+                Text("Tipo de imagen")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    VisualType.entries.forEach { type ->
+                        Button(
+                            onClick = { visualType = type },
+                            enabled = visualType != type
+                        ) {
+                            Text(
+                                when (type) {
+                                    VisualType.EMOJI -> "Emoji"
+                                    VisualType.PICTOGRAM -> "Pictograma"
+                                    VisualType.PHOTO -> "Foto"
+                                }
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = visualRef,
+                    onValueChange = { visualRef = it },
+                    label = { Text("Referencia de imagen") },
+                    placeholder = { Text("Ruta/recurso de imagen") },
+                    singleLine = true
+                )
+
+                if (visualType == VisualType.PHOTO) {
+                    Text("Aquí conectaremos el selector de fotos de la galería.")
+                } else if (visualType == VisualType.PICTOGRAM) {
+                    Text("Aquí conectaremos la biblioteca de pictogramas.")
+                }
+
+                OutlinedTextField(
+                    value = icon,
+                    onValueChange = { icon = it },
+                    label = { Text("Emoji de respaldo") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        button.copy(
+                            label = label.ifBlank { "Nuevo" },
+                            speech = speech.ifBlank { label },
+                            icon = icon.ifBlank { "💬" },
+                            visualType = visualType,
+                            visualRef = visualRef.ifBlank { null }
+                        )
+                    )
+                }
+            ) {
+                Text("Guardar")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
