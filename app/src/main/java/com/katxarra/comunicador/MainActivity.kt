@@ -15,17 +15,19 @@ class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
     private lateinit var boardStore: BoardStore
     private lateinit var grammarSettingsStore: GrammarSettingsStore
+    private lateinit var securitySettingsStore: SecuritySettingsStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechManager = SpeechManager(this)
         boardStore = BoardStore(this)
         grammarSettingsStore = GrammarSettingsStore(this)
+        securitySettingsStore = SecuritySettingsStore(this)
 
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    CommunicatorScreen(speechManager, boardStore, grammarSettingsStore)
+                    CommunicatorScreen(speechManager, boardStore, grammarSettingsStore, securitySettingsStore)
                 }
             }
         }
@@ -41,13 +43,16 @@ class MainActivity : ComponentActivity() {
 fun CommunicatorScreen(
     speechManager: SpeechManager,
     boardStore: BoardStore,
-    grammarSettingsStore: GrammarSettingsStore
+    grammarSettingsStore: GrammarSettingsStore,
+    securitySettingsStore: SecuritySettingsStore
 ) {
     var phraseTokens by remember { mutableStateOf(emptyList<PhraseToken>()) }
     var navigation by remember { mutableStateOf(listOf("home")) }
     var boards by remember { mutableStateOf(boardStore.load()) }
     var editing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var pinError by remember { mutableStateOf(false) }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
 
     val boardId = navigation.last()
@@ -70,6 +75,21 @@ fun CommunicatorScreen(
     fun goBack() {
         if (navigation.size > 1) navigation = navigation.dropLast(1)
         else phraseTokens = emptyList()
+    }
+
+    if (showPinDialog) {
+        PinDialog(
+            error = pinError,
+            onDismiss = { showPinDialog = false },
+            onSubmit = { pin ->
+                if (securitySettingsStore.verifyPin(pin)) {
+                    showPinDialog = false
+                    editing = true
+                } else {
+                    pinError = true
+                }
+            }
+        )
     }
 
     if (showSettings) {
@@ -128,7 +148,14 @@ fun CommunicatorScreen(
             ) {
                 Button(onClick = { showSettings = true }) { Text("⚙️ Ajustes") }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { editing = true }) { Text("✏️ Editar") }
+                Button(onClick = {
+                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
+                        pinError = false
+                        showPinDialog = true
+                    } else {
+                        editing = true
+                    }
+                }) { Text("✏️ Editar") }
             }
 
             Text(
@@ -227,4 +254,41 @@ fun SettingsScreen(
             Text("← Volver")
         }
     }
+}
+
+
+@Composable
+fun PinDialog(
+    error: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Unit
+) {
+    var pin by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("🔒 Modo protegido") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Introduce el PIN de adulto para editar el comunicador.")
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = { value ->
+                        if (value.length <= 8 && value.all { it.isDigit() }) pin = value
+                    },
+                    label = { Text("PIN") },
+                    singleLine = true
+                )
+                if (error) Text("PIN incorrecto.")
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) {
+                Text("Desbloquear")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
