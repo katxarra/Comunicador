@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -84,13 +85,15 @@ private fun EditButtonDialog(
     var visualType by remember(button.id) { mutableStateOf(button.visualType) }
     var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
 
+    val context = LocalContext.current
+
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             runCatching {
                 val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                androidx.compose.ui.platform.LocalContext.current.contentResolver.takePersistableUriPermission(uri, flags)
+                context.contentResolver.takePersistableUriPermission(uri, flags)
             }
             visualType = VisualType.PHOTO
             visualRef = uri.toString()
