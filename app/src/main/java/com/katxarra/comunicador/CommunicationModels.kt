@@ -7,7 +7,7 @@ data class CommunicationButton(
     val label: String,
     val speech: String = label,
     val icon: String = "💬",
-    val visualType: VisualType = VisualType.EMOJI,
+    val visualType: VisualType = VisualType.PICTOGRAM,
     val visualRef: String? = null,
     val targetBoardId: String? = null
 )
