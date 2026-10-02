@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 data class CommunicationButton(
     val label: String,
@@ -26,21 +27,28 @@ data class CommunicationButton(
 )
 
 class MainActivity : ComponentActivity() {
+    private lateinit var speechManager: SpeechManager
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        speechManager = SpeechManager(this)
 
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    CommunicatorScreen()
+                    CommunicatorScreen(speechManager)
                 }
             }
         }
     }
+
+    override fun onDestroy() {
+        speechManager.shutdown()
+        super.onDestroy()
+    }
 }
 
 @Composable
-fun CommunicatorScreen() {
+fun CommunicatorScreen(speechManager: SpeechManager) {
     var phrase by remember { mutableStateOf("") }
 
     val buttons = listOf(
@@ -64,7 +72,7 @@ fun CommunicatorScreen() {
     ) {
         Text(
             text = if (phrase.isBlank()) "Selecciona una palabra" else phrase,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -80,7 +88,7 @@ fun CommunicatorScreen() {
             }
 
             Button(
-                onClick = { /* TTS se añadirá en la siguiente fase */ },
+                onClick = { speechManager.speak(phrase) },
                 modifier = Modifier.weight(1f)
             ) {
                 Text("🔊 Hablar")
