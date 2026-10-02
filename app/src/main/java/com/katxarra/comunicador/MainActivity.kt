@@ -63,7 +63,7 @@ fun CommunicatorScreen(
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
-    val board = boards.firstOrNull { it.id == boardId }
+    LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }\n\n    val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
 
