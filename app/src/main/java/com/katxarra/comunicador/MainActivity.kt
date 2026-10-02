@@ -43,14 +43,14 @@ fun CommunicatorScreen(
     boardStore: BoardStore,
     grammarSettingsStore: GrammarSettingsStore
 ) {
-    var phrase by remember { mutableStateOf("") }
+    var phraseTokens by remember { mutableStateOf(emptyList<PhraseToken>()) }
     var navigation by remember { mutableStateOf(listOf("home")) }
     var boards by remember { mutableStateOf(boardStore.load()) }
     var editing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
 
-    val boardId = navigation.last()
+    val boardId = navigation.last()\n    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
@@ -68,7 +68,7 @@ fun CommunicatorScreen(
 
     fun goBack() {
         if (navigation.size > 1) navigation = navigation.dropLast(1)
-        else phrase = ""
+        else phraseTokens = emptyList()
     }
 
     if (showSettings) {
