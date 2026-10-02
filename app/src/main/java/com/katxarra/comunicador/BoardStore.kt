@@ -30,7 +30,7 @@ class BoardStore(context: Context) {
                             ))
                         }
                     }
-                    add(CommunicationBoard(board.getString("id"), board.getString("title"), buttons))
+                    add(CommunicationBoard(\n                        id = board.getString("id"),\n                        title = board.getString("title"),\n                        parentBoardId = board.optString("parentBoardId").ifBlank { null },\n                        buttons = buttons\n                    ))
                 }
             }
         }.getOrElse { DefaultBoards.all }
