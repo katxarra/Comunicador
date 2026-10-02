@@ -38,15 +38,31 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
     var phrase by remember { mutableStateOf("") }
-    var boardId by remember { mutableStateOf("home") }
+    var navigation by remember { mutableStateOf(listOf("home")) }
     var boards by remember { mutableStateOf(boardStore.load()) }
     var editing by remember { mutableStateOf(false) }
 
-    val board = boards.firstOrNull { it.id == boardId } ?: boards.first()
+    val boardId = navigation.last()
+    val board = boards.firstOrNull { it.id == boardId }
+        ?: boards.firstOrNull { it.id == "home" }
+        ?: DefaultBoards.all.first()
 
     fun updateBoard(updated: CommunicationBoard) {
         boards = boards.map { if (it.id == updated.id) updated else it }
         boardStore.save(boards)
+    }
+
+    fun goHome() {
+        navigation = listOf("home")
+        editing = false
+    }
+
+    fun goBack() {
+        if (navigation.size > 1) {
+            navigation = navigation.dropLast(1)
+        } else {
+            phrase = ""
+        }
     }
 
     Column(
@@ -65,18 +81,17 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = {
-                    if (editing) {
-                        editing = false
-                    } else if (boardId != "home") {
-                        boardId = "home"
-                    } else {
-                        phrase = ""
-                    }
-                },
+                onClick = { goHome() },
                 modifier = Modifier.weight(1f)
             ) {
-                Text(if (editing) "✓ Listo" else if (boardId == "home") "Borrar" else "← Inicio")
+                Text("🏠 Inicio")
+            }
+
+            Button(
+                onClick = { if (editing) editing = false else goBack() },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (editing) "✓ Listo" else "← Atrás")
             }
 
             Button(
@@ -112,7 +127,7 @@ fun CommunicatorScreen(speechManager: SpeechManager, boardStore: BoardStore) {
                     Button(
                         onClick = {
                             if (button.targetBoardId != null) {
-                                boardId = button.targetBoardId
+                                navigation = navigation + button.targetBoardId
                             } else {
                                 phrase = if (phrase.isBlank()) button.speech
                                 else phrase + " " + button.speech
