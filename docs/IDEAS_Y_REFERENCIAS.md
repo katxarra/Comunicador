@@ -68,3 +68,52 @@ La aplicación deberá poder activar/desactivar un sistema de gramática para co
 La gramática será una opción configurable. No debe obligar a utilizarla: cada usuario podrá trabajar en modo libre o con asistencia gramatical.
 
 La lógica gramatical deberá estar separada del tablero visual para poder ampliar posteriormente los idiomas y las reglas.
+
+
+## Voz personalizada neural (futura)
+
+Una funcionalidad futura será crear una **tercera voz personalizada para el niño o la niña**, a partir de muestras de voz autorizadas del padre y de la madre.
+
+### Concepto
+
+La voz final **no será la voz del padre ni la voz de la madre**. El objetivo es generar una voz sintética nueva que combine determinadas características vocales de ambas referencias y esté adaptada al perfil de la persona que utiliza el comunicador.
+
+Flujo conceptual:
+
+```
+Voz del padre ─────┐
+                   ├──> Modelo de voz ──> Voz sintética propia del niño/niña
+Voz de la madre ───┘
+```
+
+### Características previstas
+
+- Grabación guiada de muestras de voz de ambos progenitores.
+- Creación de un perfil vocal independiente.
+- Voz final nueva, no una reproducción directa de ninguna de las dos voces.
+- Posibilidad de seleccionar un perfil infantil.
+- Ajuste de edad vocal, tono y velocidad.
+- Idioma y pronunciación configurables.
+- Uso de la voz personalizada como salida principal del comunicador.
+- Posibilidad futura de crear diferentes perfiles vocales.
+- Funcionamiento local cuando la tecnología lo permita, evitando enviar grabaciones innecesariamente a servidores.
+
+### Evolución técnica
+
+La primera versión podrá utilizar el TTS disponible en Android y una arquitectura preparada para perfiles de voz.
+
+En una fase posterior se podrá integrar un **motor neural de síntesis de voz más avanzado**, capaz de producir una voz mucho más natural y personalizada a partir de las referencias autorizadas.
+
+La aplicación deberá separar:
+
+- `VoiceProfile`: configuración e identidad del perfil.
+- `VoiceSample`: muestras utilizadas para crear el perfil.
+- `VoiceEngine`: interfaz abstracta para el motor de síntesis.
+- `AndroidTtsVoiceEngine`: implementación inicial.
+- `NeuralVoiceEngine`: implementación futura para síntesis neural.
+
+### Privacidad y consentimiento
+
+Las grabaciones de voz deberán tratarse como datos sensibles. El proyecto deberá contemplar consentimiento explícito, almacenamiento seguro, eliminación de muestras y transparencia sobre si el procesamiento se realiza localmente o mediante un servicio externo.
+
+**Idea reservada para implementación futura:** voz neural personalizada creada a partir de referencias combinadas del padre y de la madre, generando una tercera voz propia para el niño o la niña.
