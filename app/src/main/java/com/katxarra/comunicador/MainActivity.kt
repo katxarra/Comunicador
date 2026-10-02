@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var boardStore: BoardStore
     private lateinit var grammarSettingsStore: GrammarSettingsStore
     private lateinit var securitySettingsStore: SecuritySettingsStore
+    private lateinit var communicationSettingsStore: CommunicationSettingsStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,11 +24,12 @@ class MainActivity : ComponentActivity() {
         boardStore = BoardStore(this)
         grammarSettingsStore = GrammarSettingsStore(this)
         securitySettingsStore = SecuritySettingsStore(this)
+        communicationSettingsStore = CommunicationSettingsStore(this)
 
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    CommunicatorScreen(speechManager, boardStore, grammarSettingsStore, securitySettingsStore)
+                    CommunicatorScreen(speechManager, boardStore, grammarSettingsStore, securitySettingsStore, communicationSettingsStore)
                 }
             }
         }
@@ -44,7 +46,8 @@ fun CommunicatorScreen(
     speechManager: SpeechManager,
     boardStore: BoardStore,
     grammarSettingsStore: GrammarSettingsStore,
-    securitySettingsStore: SecuritySettingsStore
+    securitySettingsStore: SecuritySettingsStore,
+    communicationSettingsStore: CommunicationSettingsStore
 ) {
     var phraseTokens by remember { mutableStateOf(emptyList<PhraseToken>()) }
     var navigation by remember { mutableStateOf(listOf("home")) }
@@ -55,6 +58,8 @@ fun CommunicatorScreen(
     var pinError by remember { mutableStateOf(false) }
     var pinPurpose by remember { mutableStateOf("edit") }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
+    var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
+    var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
@@ -101,6 +106,7 @@ fun CommunicatorScreen(
                 grammarSettingsStore.setGrammarEnabled(it)
             },
             securitySettingsStore = securitySettingsStore,
+            communicationSettingsStore = communicationSettingsStore,
             onBack = { showSettings = false }
         )
         return
@@ -174,7 +180,7 @@ fun CommunicatorScreen(
             )
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -234,6 +240,7 @@ fun SettingsScreen(
     grammarEnabled: Boolean,
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
+    communicationSettingsStore: CommunicationSettingsStore,
     onBack: () -> Unit
 ) {
     Column(
@@ -263,6 +270,24 @@ fun SettingsScreen(
 
         var lockEnabled by remember { mutableStateOf(securitySettingsStore.isLockEnabled()) }
         var newPin by remember { mutableStateOf("") }
+
+        HorizontalDivider()
+
+        var boardColumns by remember { mutableStateOf(communicationSettingsStore.columns()) }
+        var voiceRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
+
+        VisualSettings(
+            columns = boardColumns,
+            onColumnsChanged = {
+                boardColumns = it
+                communicationSettingsStore.setColumns(it)
+            },
+            speechRate = voiceRate,
+            onSpeechRateChanged = {
+                voiceRate = it
+                communicationSettingsStore.setSpeechRate(it)
+            }
+        )
 
         HorizontalDivider()
 
