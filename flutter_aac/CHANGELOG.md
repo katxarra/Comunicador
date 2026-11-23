@@ -84,3 +84,19 @@ This file records the implementation state so work can resume without relying on
 - CI must resolve dependencies, format/analyze/test, build both APK variants and check the merged APKs for Internet permission.
 - Test both voices on a physical Android tablet in airplane mode. Confirm Castilian Spanish pronunciation, startup latency, playback interruption and word highlighting.
 - Verify background worker recovery after repeated language switching and app lifecycle changes.
+
+
+## 2026-11-23 — Voice archive packaging correction
+
+### CI finding
+- The first bundled-voice CI attempt verified both downloaded archive checksums but stopped because the script assumed an ONNX filename containing an `.int8` suffix.
+- The release archives use model filenames that are not guaranteed to include the quantisation suffix, even when the archive itself is quantised.
+
+### Fix
+- Updated the preparation script to discover the ONNX file, `tokens.txt` and `MODEL_CARD` after checksum verification.
+- Normalised the discovered files into stable `bundled-en-us/` and `bundled-es-es/` asset directories.
+- Updated Flutter asset declarations and the speech service to load those stable paths.
+
+### Verification
+- The corrected preparation script has been committed.
+- Re-run CI to verify archive extraction, Flutter analysis/tests, APK packaging and the offline permission checks.
