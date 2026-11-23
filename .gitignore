@@ -1,1 +1,13 @@
-.gitignore
+*.iml
+.gradle
+build/
+/local.properties
+local.properties
+.idea
+.DS_Store
+captures
+.externalNativeBuild
+.cxx
+
+# Downloaded and checksum-verified Android native TTS runtime
+/app/libs/
