@@ -1,5 +1,6 @@
 package com.katxarra.comunicador
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,7 @@ fun AacPhraseBar(
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = Color(0xFFFFF4D6),
-                        modifier = Modifier.padding(vertical = 2.dp)
+                        modifier = Modifier.padding(vertical = 2.dp).clickable { onRemove(index) }
                     ) {
                         Text(
                             text = "${token.text}  ×",
