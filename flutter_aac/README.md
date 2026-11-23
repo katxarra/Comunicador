@@ -15,6 +15,18 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Caregiver three-second press-and-hold gesture opens the PIN prompt; it does not bypass authentication.
 - ZIP export and import using the Android file picker. Restore preflights the ZIP central directory before extraction, validates allowed paths and size limits, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
 
+## Android kiosk mode
+
+The app includes an optional Android Lock Task integration. It is deliberately inactive until the tablet is provisioned as Device Owner; the app cannot grant itself this privilege. The Settings entry requires the caregiver PIN before enabling or disabling kiosk mode.
+
+For a dedicated tablet, provision Device Owner during initial device setup (normally after a factory reset and before adding accounts or completing normal setup). With USB debugging/ADB available, run:
+
+```bash
+adb shell dpm set-device-owner com.example.offline_aac/.AacDeviceAdminReceiver
+```
+
+Then open the app, go to Settings → Kiosk mode, and enable it. The app allowlists only itself for Lock Task. To leave kiosk mode, return to the app's Settings → Kiosk mode and authenticate with the caregiver PIN. Do not enable kiosk mode until you have tested the caregiver exit path on the actual tablet. Device Owner provisioning is device/Android-version dependent; some manufacturers impose additional setup restrictions.
+
 ## Offline speech setup
 The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
 
