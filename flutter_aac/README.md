@@ -27,6 +27,8 @@ adb shell dpm set-device-owner com.example.offline_aac/.AacDeviceAdminReceiver
 
 Then open the app, go to Settings → Kiosk mode, and enable it. The app allowlists only itself for Lock Task. To leave kiosk mode, return to the app's Settings → Kiosk mode and authenticate with the caregiver PIN. Do not enable kiosk mode until you have tested the caregiver exit path on the actual tablet. Device Owner provisioning is device/Android-version dependent; some manufacturers impose additional setup restrictions.
 
+**Important recovery warning:** there is currently no in-app PIN reset or emergency kiosk-exit bypass. If the caregiver PIN is forgotten or the Settings exit route fails, regaining normal tablet access may require administrator recovery or a factory reset, potentially erasing local boards, photos and settings. Export and verify a backup first, keep the recovery instructions and credentials in a safe place, and test both entering and leaving kiosk mode before storing important communication data on the device. Do not deploy kiosk mode if the caregiver cannot reliably recover access.
+
 ## Offline speech setup
 The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
 
