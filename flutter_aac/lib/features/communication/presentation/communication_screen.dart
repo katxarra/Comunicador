@@ -606,14 +606,15 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             // rather than squeezing eight columns into a narrow display.
             final columns = board.isHome
                 ? (constraints.maxWidth < 700 ? 4 : 6)
-                : board.gridColumns.clamp(2, 6);
+                : board.gridColumns.clamp(2, 6).toInt();
             final tileWidth =
                 (constraints.maxWidth - (columns - 1) * 8) / columns;
+            final rows = (slots.length / columns).ceil();
+            final tileHeight =
+                (constraints.maxHeight - (rows - 1) * 8) / rows;
             final ratio = board.isHome && columns == 4
                 ? 1.08
-                : (tileWidth / ((constraints.maxHeight - 7 * 8) / 8))
-                    .clamp(0.72, 1.35)
-                    .toDouble();
+                : (tileWidth / tileHeight).clamp(0.72, 1.35).toDouble();
 
             return buildCells(
               indices: List<int>.generate(slots.length, (index) => index),
@@ -819,13 +820,13 @@ class _GridCellState extends State<_GridCell> {
                             child: Padding(
                               padding: const EdgeInsets.only(top: 8, left: 6, right: 6),
                               child: item.customImagePath == null
-                                  ? Icon(_iconFor(item.iconName), size: item.wordType == WordType.folder ? 46 : (widget.adultMode ? 27 : 37), color: Colors.black87)
+                                  ? Icon(_iconFor(item.iconName), size: item.wordType == WordType.folder ? 50 : (widget.adultMode ? 42 : 56), color: Colors.black87)
                                   : FutureBuilder(
                                       future: ImageStorage.instance.resolve(item.customImagePath),
                                       builder: (context, snapshot) {
                                         final file = snapshot.data;
                                         if (file == null) {
-                                          return Icon(_iconFor(item.iconName), size: widget.adultMode ? 27 : 37);
+                                          return Icon(_iconFor(item.iconName), size: widget.adultMode ? 42 : 56);
                                         }
                                         return Image.file(file, fit: BoxFit.contain);
                                       },
