@@ -476,7 +476,7 @@ private fun SmallTopButton(
     }
 }
 
-private fun buttonColor(button: CommunicationButton): Color = when {
+internal fun buttonColor(button: CommunicationButton): Color = when {
     button.id.startsWith("pronoun_") -> Color(0xFFFFE46B)
     button.id in setOf(
         "want_action", "have_action", "make_action", "go", "eat",
