@@ -131,3 +131,16 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 ### Verification
 - Automated formatting, static analysis, tests and Android debug build are running through the PR workflow.
 - The new folder layout and migration still require visual and data-preservation testing on the target tablet.
+
+
+## 2026-11-23 — Folder navigation and visual refinement
+
+### Changed
+- Added a back-to-previous-folder control while browsing category boards; Home still returns directly to the core board.
+- Added navigation history so nested folders can be traversed without losing the previous location.
+- Strengthened folder labels with a darker warm accent and bold typography while retaining white tiles and the orange folder marker.
+- Kept the communication phrase strip and the original word-category colours unchanged.
+
+### Verification still required
+- Re-run the full Flutter CI workflow on this commit.
+- Verify the 8×4 home board, folder navigation, caregiver editing, and migration from a pre-existing database on the target Android tablet.
