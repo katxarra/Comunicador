@@ -435,6 +435,27 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         const SizedBox(width: 8),
         OutlinedButton.icon(
           onPressed: () async {
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Replace current AAC boards?'),
+                content: const Text(
+                  'Importing a backup replaces the boards and custom photos currently stored on this tablet. '
+                  'The app will keep a temporary rollback copy while restoring.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: const Text('Replace data'),
+                  ),
+                ],
+              ),
+            );
+            if (confirmed != true || !mounted) return;
             try {
               final restored = await BackupService.importBackup();
               if (restored && mounted) {
