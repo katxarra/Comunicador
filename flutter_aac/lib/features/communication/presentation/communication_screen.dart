@@ -380,7 +380,6 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               adultMode: adultMode,
               editMode: editMode,
               tapOnRelease: tapOnRelease,
-              holdDelayMs: holdDelayMs,
               onTap: () => _activateWithDebounce(action, holdDelayMs),
               onLongHold: () {
                 _holdTriggered = true;
