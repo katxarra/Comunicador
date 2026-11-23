@@ -99,3 +99,21 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - Add a safe caregiver recovery procedure before any real-world deployment.
 - The MVP is not clinically validated; assess vocabulary, access method, touch settings and speech with the intended user and a qualified speech-language professional.
 
+## 2026-11-23 — Kiosk CI verification and recovery warning
+
+### Verification completed
+- Kiosk branch workflow run [#45204760863](https://github.com/katxarra/Comunicador/actions/runs/45204760863) completed successfully.
+- Formatting, static analysis, unit/widget tests, Android debug APK build, merged APK permission check and artifact upload all passed.
+- The merged APK does not request Android `INTERNET` permission.
+- Debug APK artifact was downloaded and extracted for manual tablet testing.
+- Draft PR #1 description updated to reflect the successful build and remaining physical-device checks.
+
+### Safety documentation added
+- README now explicitly states that there is no in-app caregiver PIN reset or emergency kiosk-exit bypass.
+- Caregivers are warned that forgotten credentials or a failed exit route may require administrator recovery or factory reset, potentially losing local boards, photos and settings.
+- Export and verify a backup and test the caregiver exit route before enabling kiosk mode or storing important communication data.
+
+### Remaining work
+- Physical-device testing is still mandatory; CI cannot prove Device Owner provisioning or real Lock Task exit behavior on the target tablet.
+- Add UI tests for caregiver PIN-gated kiosk controls and a safe, documented caregiver recovery process.
+- Do not treat the debug APK as a signed production release or the app as clinically validated.
