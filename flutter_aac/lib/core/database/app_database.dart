@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+
 import '../models/aac_board.dart';
 import '../models/aac_button.dart';
 
@@ -9,11 +12,23 @@ class AppDatabase {
   static final instance = AppDatabase._();
   Database? _db;
 
+  Future<Directory> get documentsDirectory => getApplicationDocumentsDirectory();
+
+  Future<File> get databaseFile async {
+    final directory = await documentsDirectory;
+    return File(p.join(directory.path, 'offline_aac.db'));
+  }
+
+  Future<Directory> get imagesDirectory async {
+    final directory = await documentsDirectory;
+    return Directory(p.join(directory.path, 'aac_images'));
+  }
+
   Future<Database> get database async {
-    if (_db != null) return _db!;
-    final directory = await getApplicationDocumentsDirectory();
+    if (_db != null && _db!.isOpen) return _db!;
+    final file = await databaseFile;
     _db = await openDatabase(
-      p.join(directory.path, 'offline_aac.db'),
+      file.path,
       version: 1,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
@@ -48,6 +63,19 @@ class AppDatabase {
       },
     );
     return _db!;
+  }
+
+  Future<void> closeForRestore() async {
+    final current = _db;
+    _db = null;
+    if (current != null && current.isOpen) {
+      await current.close();
+    }
+  }
+
+  Future<void> reopen() async {
+    await closeForRestore();
+    await database;
   }
 
   Future<void> _seed(Database db) async {
@@ -131,16 +159,33 @@ class AppDatabase {
     final rows = await (await database).query('boards', orderBy: 'id');
     return rows.map(AacBoard.fromMap).toList();
   }
+
   Future<List<AacButton>> buttons(int boardId) async {
-    final rows = await (await database).query('buttons', where: 'board_id = ?', whereArgs: [boardId], orderBy: 'position_index ASC');
+    final rows = await (await database).query(
+      'buttons',
+      where: 'board_id = ?',
+      whereArgs: [boardId],
+      orderBy: 'position_index ASC',
+    );
     return rows.map(AacButton.fromMap).toList();
   }
+
   Future<void> saveButton(AacButton button) async {
     final values = button.toMap()..remove('id');
-    await (await database).insert('buttons', values, conflictAlgorithm: ConflictAlgorithm.replace);
+    await (await database).insert(
+      'buttons',
+      values,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
+
   Future<int> homeBoardId() async {
-    final rows = await (await database).query('boards', columns: ['id'], where: 'is_home = 1', limit: 1);
+    final rows = await (await database).query(
+      'boards',
+      columns: ['id'],
+      where: 'is_home = 1',
+      limit: 1,
+    );
     if (rows.isEmpty) throw StateError('Home board missing');
     return rows.first['id'] as int;
   }
