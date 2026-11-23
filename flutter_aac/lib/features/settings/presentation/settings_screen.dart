@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,7 +23,7 @@ class SettingsScreen extends ConsumerWidget {
           value: ref.watch(tapOnReleaseProvider),
           onChanged: (value) {
             ref.read(tapOnReleaseProvider.notifier).state = value;
-            AppDatabase.instance.saveSetting('tap_on_release', value ? '1' : '0');
+            unawaited(AppDatabase.instance.saveSetting('tap_on_release', value ? '1' : '0'));
           },
         ),
         const SizedBox(height: 12),
@@ -35,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
           onChanged: (value) {
             final milliseconds = value.round();
             ref.read(holdDelayProvider.notifier).state = milliseconds;
-            AppDatabase.instance.saveSetting('hold_delay_ms', milliseconds.toString());
+            unawaited(AppDatabase.instance.saveSetting('hold_delay_ms', milliseconds.toString()));
           },
         ),
         const Text(
