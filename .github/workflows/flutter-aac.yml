@@ -30,11 +30,11 @@ jobs:
       - name: Generate Android platform scaffold
         run: flutter create . --platforms=android
 
-      - name: Enforce offline Android permissions
-        run: dart run tool/prepare_android_manifest.dart
-
       - name: Resolve packages
         run: flutter pub get
+
+      - name: Enforce offline Android permissions
+        run: dart run tool/prepare_android_manifest.dart
 
       - name: Format source
         run: dart format lib test tool
