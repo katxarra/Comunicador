@@ -89,9 +89,18 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final language = ref.read(languageProvider);
     final words = _phrase.map((button) => button.speech(language)).toList();
     if (words.isEmpty) return;
-    await SpeechService.instance.speakSequence(words, language, (index) {
-      if (mounted) setState(() => _speakingIndex = index);
-    });
+    try {
+      await SpeechService.instance.speakSequence(words, language, (index) {
+        if (mounted) setState(() => _speakingIndex = index);
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() => _speakingIndex = -1);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Offline speech unavailable: $error')),
+        );
+      }
+    }
   }
 
   Future<void> _unlockEdit() async {
