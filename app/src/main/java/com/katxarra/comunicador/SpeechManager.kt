@@ -12,7 +12,9 @@ import com.k2fsa.sherpa.onnx.getOfflineTtsConfig
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Offline neural speech for the AAC communicator.
@@ -21,6 +23,8 @@ import kotlin.math.roundToInt
  * and PCM playback run on a dedicated worker thread; no Android system TTS
  * engine or network service is used.
  */
+enum class SpeechStatus { LOADING, READY, ERROR }
+
 class SpeechManager(context: Context) {
     private val appContext = context.applicationContext
     private val audioManager =
@@ -28,6 +32,8 @@ class SpeechManager(context: Context) {
     private val worker = Executors.newSingleThreadExecutor()
     private val closed = AtomicBoolean(false)
     private val utteranceGeneration = AtomicLong(0L)
+    private val mutableStatus = MutableStateFlow(SpeechStatus.LOADING)
+    val status: StateFlow<SpeechStatus> = mutableStatus.asStateFlow()
 
     @Volatile
     private var ready = false
@@ -75,9 +81,11 @@ class SpeechManager(context: Context) {
                     config = config
                 )
                 ready = true
+                mutableStatus.value = SpeechStatus.READY
             } catch (error: Throwable) {
                 initializationError = error.message ?: error.javaClass.simpleName
                 ready = false
+                mutableStatus.value = SpeechStatus.ERROR
             }
         }
     }
@@ -94,18 +102,9 @@ class SpeechManager(context: Context) {
         speechRate = rate.coerceIn(0.65f, 1.35f)
     }
 
-    fun setVolume(value: Float, applyToStream: Boolean = false) {
+    /** Changes only this app's speech volume; never changes device media volume. */
+    fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
-        if (applyToStream) {
-            runCatching {
-                val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                audioManager.setStreamVolume(
-                    AudioManager.STREAM_MUSIC,
-                    (max * volume).roundToInt(),
-                    0
-                )
-            }
-        }
         activeTrack?.let { track -> runCatching { track.setVolume(volume) } }
     }
 
@@ -238,6 +237,7 @@ class SpeechManager(context: Context) {
             runCatching { tts?.free() }
             tts = null
             ready = false
+            mutableStatus.value = SpeechStatus.ERROR
         }
         worker.shutdown()
     }
