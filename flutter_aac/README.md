@@ -42,15 +42,16 @@ dart run tool/prepare_android_manifest.dart
 flutter analyze
 flutter test
 flutter build apk --debug
+flutter build apk --release
 ```
 
-The GitHub Actions workflow generates the Android scaffold, applies the offline manifest configuration, and verifies that the app source manifest contains no `android.permission.INTERNET` permission while retaining the camera and TTS declarations. The gallery picker uses Android's system photo picker and does not require broad storage permission. Re-check the merged manifest when adding or upgrading plugins.
+GitHub Actions runs formatting, static analysis, unit/widget tests, and builds both debug and optimized release APKs. It checks that neither merged APK requests `android.permission.INTERNET`. The release APK currently uses the Android project's temporary debug signing configuration so it can be installed for evaluation; it is **not a signed production release**. The gallery picker uses Android's system photo picker and does not require broad storage permission. Re-check the merged manifest when adding or upgrading plugins.
 
 ## Development notes
 - See [`CHANGELOG.md`](CHANGELOG.md) for dated implementation notes, verification status, known limitations and the next work items. Update it with every substantial code change so development can resume from the repository.
 
 ## Verification and release notes
-- GitHub Actions runs formatting, static analysis, unit tests and a debug APK build when Flutter source changes.
+- The CI debug build is intended for debugging; the optimized release build is intended for faster real-device evaluation.
 - The Android Gradle project is committed under `android/`, so the Flutter app can be opened directly in Android Studio.
-- A successful debug build is not clinical validation. Test button size, dwell/touch settings, vocabulary, speech voices and grid motor-planning consistency with the intended user and their speech-language therapist before real-world deployment.
-- Before a production release, configure a release application ID, signing key, app icon, privacy notice, data retention policy and a tested recovery process for interrupted imports.
+- A successful build is not clinical validation. Test button size, dwell/touch settings, vocabulary, speech voices and grid motor-planning consistency with the intended user and their speech-language therapist before real-world deployment.
+- Before a production release, configure a release application ID, a protected production signing key, app icon, privacy notice, data retention policy and a tested recovery process for interrupted imports.
