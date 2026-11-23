@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun AacPhraseBar(
-    tokens: List<PhraseToken>,
+    tokens: List<PhraseToken>,\n    language: String = "es",
     onRemove: (Int) -> Unit,
     onClear: () -> Unit,
     onSpeak: () -> Unit,
@@ -39,7 +39,7 @@ fun AacPhraseBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (tokens.isEmpty()) {
-                Text("Selecciona pictogramas para construir una frase", color = Color.White, fontSize = 12.sp)
+                Text(if (language == "en") "Select symbols to build a message" else "Selecciona pictogramas para construir una frase", color = Color.White, fontSize = 12.sp)
             } else {
                 tokens.forEachIndexed { index, token ->
                     Surface(
@@ -61,11 +61,11 @@ fun AacPhraseBar(
             onClick = onSpeak,
             enabled = tokens.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3D9B63))
-        ) { Text("GO") }
+        ) { Text(if (language == "en") "GO" else "HABLAR") }
         Button(
             onClick = onStop,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB94B4B))
-        ) { Text("STOP") }
+        ) { Text(if (language == "en") "STOP" else "PARAR") }
         Button(
             onClick = onClear,
             enabled = tokens.isNotEmpty(),
