@@ -116,7 +116,14 @@ class AppDatabase {
 
   Future<void> saveSetting(String key, String value) async {
     const allowedKeys = {
-      'language', 'adult_mode', 'tap_on_release', 'hold_delay_ms',
+      'language',
+      'adult_mode',
+      'tap_on_release',
+      'hold_delay_ms',
+      'caregiver_pin_salt',
+      'caregiver_pin_hash',
+      'caregiver_pin_failed_attempts',
+      'caregiver_pin_lockout_until',
     };
     if (!allowedKeys.contains(key)) {
       throw ArgumentError.value(key, 'key', 'Unknown AAC setting');
