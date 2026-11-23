@@ -9,6 +9,7 @@ on:
       - "gradle.properties"
       - "gradle/**"
       - "gradlew"
+      - "scripts/**"
       - ".github/workflows/android-compose.yml"
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - "gradle.properties"
       - "gradle/**"
       - "gradlew"
+      - "scripts/**"
       - ".github/workflows/android-compose.yml"
   workflow_dispatch:
 
@@ -37,6 +39,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -45,6 +52,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare and verify Android sherpa-onnx AAR
+        run: python3 scripts/prepare_sherpa_android.py
 
       - name: Verify app does not request internet access
         shell: bash
@@ -73,6 +83,16 @@ jobs:
           if grep -q "android.permission.INTERNET" /tmp/aac-permissions.txt; then
             cat /tmp/aac-permissions.txt
             echo "The packaged AAC APK unexpectedly requests INTERNET permission."
+            exit 1
+          fi
+
+      - name: Verify sherpa-onnx native libraries are packaged
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" | grep -E "lib/arm64-v8a/.*\.so$"
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/"; then
+            echo "The APK is missing sherpa-onnx arm64-v8a native libraries."
             exit 1
           fi
 
