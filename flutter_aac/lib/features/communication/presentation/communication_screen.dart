@@ -281,7 +281,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                   children: [
                     _buildUtilityHeader(language, editMode, showBack: boardId != home.id),
                     SizedBox(
-                      height: constraints.maxHeight * (landscape ? 0.21 : 0.20),
+                      height: constraints.maxHeight * (landscape ? 0.17 : 0.15),
                       child: _buildSpeechBar(language, adultMode),
                     ),
                     Expanded(
@@ -458,8 +458,72 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         slots[button.positionIndex] = button;
       }
     }
+
+    // Keep GlobalKeys stable between rebuilds. Replacing them on every phrase
+    // update can make Flutter detach/reparent live grid elements and trigger
+    // the framework's _dependents.isEmpty assertion on some Android builds.
     _slotActions.clear();
-    _slotKeys.clear();
+
+    Widget buildCells({
+      required List<int> indices,
+      required int columns,
+      required double aspectRatio,
+      required bool scrollable,
+    }) {
+      return GridView.builder(
+        padding: EdgeInsets.zero,
+        physics: scrollable
+            ? const ClampingScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        itemCount: indices.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: aspectRatio,
+        ),
+        itemBuilder: (context, visibleIndex) {
+          final index = indices[visibleIndex];
+          final button = slots[index];
+          final cellKey = _slotKeys.putIfAbsent(index, GlobalKey.new);
+          final action = () async {
+            if (button == null) {
+              if (editMode) {
+                await showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => EditButtonSheet(
+                    boardId: board.id,
+                    positionIndex: index,
+                  ),
+                );
+                if (mounted) _refresh();
+              }
+            } else {
+              await _tapButton(button);
+            }
+          };
+          _slotActions[index] = action;
+          return _GridCell(
+            cellKey: cellKey,
+            button: button,
+            language: language,
+            adultMode: adultMode,
+            editMode: editMode,
+            tapOnRelease: tapOnRelease,
+            onTap: () => _activateWithDebounce(action, holdDelayMs),
+            onLongHold: () {
+              _holdTriggered = true;
+              _unlockEditByCaregiverHold();
+            },
+          );
+        },
+      );
+    }
+
+    final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final showCategoryRail = board.isHome && isLandscape && slots.length >= 32;
+
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {
@@ -467,62 +531,95 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         _holdTriggered = false;
       },
       onPointerUp: (event) {
-        if (tapOnRelease) _activateReleasedPointer(event, holdDelayMs);
-        else _activePointers.remove(event.pointer);
+        if (tapOnRelease) {
+          _activateReleasedPointer(event, holdDelayMs);
+        } else {
+          _activePointers.remove(event.pointer);
+        }
       },
       onPointerCancel: (event) => _activePointers.remove(event.pointer),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final tileWidth = (constraints.maxWidth - 7 * (board.gridColumns - 1)) / board.gridColumns;
-            final tileHeight = (constraints.maxHeight - 7 * (board.gridRows - 1)) / board.gridRows;
-            final fittedAspectRatio = tileWidth / tileHeight;
-            return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: slots.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: board.gridColumns,
-            crossAxisSpacing: 7,
-            mainAxisSpacing: 7,
-            childAspectRatio: fittedAspectRatio,
-          ),
-          itemBuilder: (context, index) {
-            final button = slots[index];
-            final cellKey = GlobalKey();
-            _slotKeys[index] = cellKey;
-            final action = () async {
-              if (button == null) {
-                if (editMode) {
-                  await showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => EditButtonSheet(
-                      boardId: board.id,
-                      positionIndex: index,
+            if (showCategoryRail) {
+              const gap = 8.0;
+              final railWidth = constraints.maxWidth * 0.25;
+              final mainWidth = constraints.maxWidth - railWidth - gap;
+              final tileWidth = (mainWidth - 5 * gap) / 6;
+              final tileHeight = (constraints.maxHeight - 3 * gap) / 4;
+              final mainRatio = tileWidth / tileHeight;
+              final railTileWidth = (railWidth - gap) / 2;
+              final railRatio = railTileWidth / tileHeight;
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: buildCells(
+                      indices: List<int>.generate(24, (index) => index),
+                      columns: 6,
+                      aspectRatio: mainRatio,
+                      scrollable: false,
                     ),
-                  );
-                  if (mounted) _refresh();
-                }
-              } else {
-                await _tapButton(button);
-              }
-            };
-            _slotActions[index] = action;
-            return _GridCell(
-              cellKey: cellKey,
-              button: button,
-              language: language,
-              adultMode: adultMode,
-              editMode: editMode,
-              tapOnRelease: tapOnRelease,
-              onTap: () => _activateWithDebounce(action, holdDelayMs),
-              onLongHold: () {
-                _holdTriggered = true;
-                _unlockEditByCaregiverHold();
-              },
-            );
-          },
+                  ),
+                  const SizedBox(width: gap),
+                  SizedBox(
+                    width: railWidth,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.folder_open, size: 17,
+                                  color: Color(0xFF9B642B)),
+                              const SizedBox(width: 5),
+                              Text(
+                                language == 'es' ? 'CATEGORÍAS' : 'CATEGORIES',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  letterSpacing: 1.0,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF52636A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: buildCells(
+                            indices: List<int>.generate(8, (index) => index + 24),
+                            columns: 2,
+                            aspectRatio: railRatio,
+                            scrollable: false,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            // Portrait phones/tablets use four columns and a vertical scroll
+            // rather than squeezing eight columns into a narrow display.
+            final columns = board.isHome
+                ? (constraints.maxWidth < 700 ? 4 : 6)
+                : board.gridColumns.clamp(2, 6);
+            final tileWidth =
+                (constraints.maxWidth - (columns - 1) * 8) / columns;
+            final ratio = board.isHome && columns == 4
+                ? 1.08
+                : (tileWidth / ((constraints.maxHeight - 7 * 8) / 8))
+                    .clamp(0.72, 1.35)
+                    .toDouble();
+
+            return buildCells(
+              indices: List<int>.generate(slots.length, (index) => index),
+              columns: columns,
+              aspectRatio: ratio,
+              scrollable: true,
             );
           },
         ),
