@@ -140,6 +140,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final holdDelayMs = ref.watch(holdDelayProvider);
 
     return Scaffold(
+      backgroundColor: adultMode ? const Color(0xFF26323B) : const Color(0xFFF4F6F7),
       body: SafeArea(
         child: boardsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -293,7 +294,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
           _ActionButton(icon: Icons.volume_up, label: 'Speak', onPressed: _speak),
           _ActionButton(
             icon: Icons.backspace_outlined,
-            label: 'Undo',
+            label: 'Backspace',
             onPressed: () => setState(() {
               if (_phrase.isNotEmpty) _phrase.removeLast();
             }),
