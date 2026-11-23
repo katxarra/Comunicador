@@ -1,0 +1,48 @@
+package com.katxarra.comunicador
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CommunicationModelsTest {
+    @Test
+    fun homeBoardContainsAllTenPrimaryCategoryFolders() {
+        val home = DefaultBoards.byId("home")
+        val categoryIds = setOf(
+            "food", "places", "people", "actions", "emotions",
+            "things", "describing", "social", "body", "time"
+        )
+
+        val folderTargets = home.buttons.mapNotNull { it.targetBoardId }.toSet()
+
+        assertTrue(folderTargets.containsAll(categoryIds))
+        categoryIds.forEach { id ->
+            assertNotNull("Missing category board: $id", DefaultBoards.all.firstOrNull { it.id == id })
+        }
+    }
+
+    @Test
+    fun everyHomeFolderResolvesToAnExistingBoard() {
+        val home = DefaultBoards.byId("home")
+        val boardIds = DefaultBoards.all.map { it.id }.toSet()
+
+        home.buttons.mapNotNull { it.targetBoardId }.forEach { target ->
+            assertTrue("Folder target '$target' must resolve to a board", target in boardIds)
+        }
+    }
+
+    @Test
+    fun spanishGrammarConjugatesSupportedInfinitives() {
+        assertEquals("quiero", GrammarEngine.apply("querer", GrammarMode.SIMPLE_SPANISH))
+        assertEquals(
+            "coméis",
+            GrammarEngine.apply("comer", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 2, number = 2))
+        )
+    }
+
+    @Test
+    fun grammarOffPreservesConfiguredText() {
+        assertEquals("querer", GrammarEngine.apply("querer", GrammarMode.OFF))
+    }
+}
