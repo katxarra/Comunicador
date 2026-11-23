@@ -63,3 +63,24 @@ This file records the implementation state so work can resume without relying on
 - Run CI formatting, analysis, tests and both APK builds.
 - Test landscape and portrait layouts, phrase updates, folder navigation and touch-on-release on the target tablet.
 - Confirm the reported framework assertion no longer occurs. Offline speech also needs an installed Android offline voice for each selected language.
+
+
+## 2026-11-23 — Bundled offline bilingual speech
+
+### Changed
+- Replaced Android flutter_tts with local sherpa-onnx VITS synthesis and Piper phonemization.
+- Added bundled, quantized English (US) en_US-joe-medium-int8 and Castilian Spanish es_ES-davefx-medium-int8 voices.
+- Selected CC0 model releases and retained each upstream MODEL_CARD in packaged assets.
+- Added a persistent background isolate for synthesis so neural inference does not block the communication board UI.
+- Added local WAV playback and estimated word-by-word highlighting while the phrase is spoken.
+- Added a build preparation script that downloads model archives and verifies pinned SHA-256 checksums before embedding them into the APK.
+- Removed the requirement to install or configure Android system voice data. No voice download occurs at runtime.
+
+### Licensing
+- sherpa-onnx is Apache-2.0; piper_phonemize is GPL-3.0-or-later; the selected voice models are CC0 according to their upstream model cards.
+- Review all dependency and model licenses before redistribution.
+
+### Verification still required
+- CI must resolve dependencies, format/analyze/test, build both APK variants and check the merged APKs for Internet permission.
+- Test both voices on a physical Android tablet in airplane mode. Confirm Castilian Spanish pronunciation, startup latency, playback interruption and word highlighting.
+- Verify background worker recovery after repeated language switching and app lifecycle changes.
