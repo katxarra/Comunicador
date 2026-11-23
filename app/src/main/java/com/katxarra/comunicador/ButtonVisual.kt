@@ -121,8 +121,20 @@ private fun PhotoVisual(uriString: String?, fallback: String, modifier: Modifier
         bitmap = if (!uriString.isNullOrBlank()) {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use {
-                        BitmapFactory.decodeStream(it)
+                    val file = java.io.File(uriString)
+                    if (file.isFile) {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, bounds)
+                        val sample = maxOf(
+                            1,
+                            Integer.highestOneBit(maxOf(bounds.outWidth, bounds.outHeight) / 1024)
+                        )
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        BitmapFactory.decodeFile(file.absolutePath, options)
+                    } else {
+                        context.contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use {
+                            BitmapFactory.decodeStream(it)
+                        }
                     }
                 }.getOrNull()
             }
