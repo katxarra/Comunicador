@@ -144,7 +144,7 @@ fun CommunicatorScreen(
     ) { uri: Uri? ->
         if (uri != null) coroutineScope.launch {
             runCatching {
-                context.contentResolver.openInputStream(uri)?.use { backupManager.import(it) }
+                context.contentResolver.openInputStream(uri)?.use { backupManager.importBackup(it) }
                     ?: error("No se pudo abrir el archivo seleccionado")
             }.onSuccess { pendingBackupBoards = it }
                 .onFailure { backupMessage = "No se pudo leer la copia: ${it.message ?: "archivo no válido"}" }
