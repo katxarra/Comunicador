@@ -49,11 +49,11 @@ internal object CategoryOperations {
         do {
             changed = false
             boards.forEach { board ->
-                if (board.parentBoardId in descendants && descendants.add(board.id)) changed = true
+                if (board.parentBoardId != null && board.parentBoardId in descendants && descendants.add(board.id)) changed = true
             }
         } while (changed)
         return boards.filterNot { it.id in descendants }.map { board ->
-            board.copy(buttons = board.buttons.filterNot { it.targetBoardId in descendants })
+            board.copy(buttons = board.buttons.filterNot { it.targetBoardId != null && it.targetBoardId in descendants })
         }
     }
 }
