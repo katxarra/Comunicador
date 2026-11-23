@@ -89,7 +89,7 @@ class SpeechService {
     // the AAC button phrase corresponding to the spoken word without pauses
     // between separate TTS requests. On older Android releases, progress marks
     // may not be available; the whole sentence still speaks normally.
-    await _tts.setProgressHandler((String text, int startOffset, int endOffset, String word) {
+    _tts.setProgressHandler((String text, int startOffset, int endOffset, String word) {
       for (final range in ranges) {
         if (startOffset < range.end && endOffset > range.start) {
           onWord(range.index);
