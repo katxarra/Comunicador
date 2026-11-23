@@ -103,6 +103,15 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     }
   }
 
+  void _unlockEditByCaregiverHold() {
+    if (!mounted) return;
+    ref.read(editModeProvider.notifier).state = true;
+    _refresh();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Caregiver edit mode unlocked')),
+    );
+  }
+
   Future<void> _unlockEdit() async {
     final controller = TextEditingController();
     final pin = await showDialog<String>(
@@ -393,7 +402,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               onTap: () => _activateWithDebounce(action, holdDelayMs),
               onLongHold: () {
                 _holdTriggered = true;
-                _unlockEdit();
+                _unlockEditByCaregiverHold();
               },
             );
           },
