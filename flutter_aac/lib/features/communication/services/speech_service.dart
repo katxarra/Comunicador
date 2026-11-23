@@ -1,5 +1,12 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
+class _PhraseRange {
+  const _PhraseRange(this.start, this.end, this.index);
+  final int start;
+  final int end;
+  final int index;
+}
+
 class SpeechService {
   SpeechService._();
   static final instance = SpeechService._();
@@ -63,14 +70,40 @@ class SpeechService {
     String language,
     void Function(int) onWord,
   ) async {
-    if (words.isEmpty) return;
+    final cleanedWords = words.map((word) => word.trim()).where((word) => word.isNotEmpty).toList();
+    if (cleanedWords.isEmpty) return;
+
     await _prepareOfflineVoice(language);
     await _tts.stop();
-    for (var index = 0; index < words.length; index++) {
-      onWord(index);
-      await _tts.speak(words[index]);
+
+    final sentence = cleanedWords.join(' ');
+    final ranges = <_PhraseRange>[];
+    var cursor = 0;
+    for (var index = 0; index < cleanedWords.length; index++) {
+      final word = cleanedWords[index];
+      ranges.add(_PhraseRange(cursor, cursor + word.length, index));
+      cursor += word.length + 1;
     }
-    onWord(-1);
+
+    // Speak one natural sentence. Android's range callbacks let the UI highlight
+    // the AAC button phrase corresponding to the spoken word without pauses
+    // between separate TTS requests. On older Android releases, progress marks
+    // may not be available; the whole sentence still speaks normally.
+    await _tts.setProgressHandler((String text, int startOffset, int endOffset, String word) {
+      for (final range in ranges) {
+        if (startOffset < range.end && endOffset > range.start) {
+          onWord(range.index);
+          return;
+        }
+      }
+    });
+
+    onWord(0);
+    try {
+      await _tts.speak(sentence);
+    } finally {
+      onWord(-1);
+    }
   }
 
   Future<void> stop() => _tts.stop();
