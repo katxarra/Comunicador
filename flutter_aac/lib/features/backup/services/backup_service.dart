@@ -75,6 +75,10 @@ class BackupService {
     final picked = await openFile(acceptedTypeGroups: zipTypes);
     if (picked == null) return false;
 
+    final pickedLength = await picked.length();
+    if (pickedLength <= 0 || pickedLength > _maxArchiveBytes) {
+      throw const FormatException('Backup is empty or exceeds the 50 MB import limit.');
+    }
     final zipBytes = await picked.readAsBytes();
     if (zipBytes.isEmpty) {
       throw const FormatException('The selected ZIP file could not be read.');
@@ -371,6 +375,20 @@ class BackupService {
     ''');
     if ((invalidBoards.first['count'] as int? ?? 0) != 0) {
       throw const FormatException('Database contains invalid board dimensions or flags.');
+    }
+
+    final imagePaths = await database.query(
+      'buttons',
+      columns: ['custom_image_path'],
+      where: 'custom_image_path IS NOT NULL',
+    );
+    for (final row in imagePaths) {
+      final imagePath = row['custom_image_path'] as String?;
+      if (imagePath == null) continue;
+      if (!imagePath.startsWith('aac_images/')) {
+        throw const FormatException('Database contains a custom image path outside app storage.');
+      }
+      _validateArchiveEntry(imagePath, isDirectory: false);
     }
 
     final invalidButtons = await database.rawQuery('''
