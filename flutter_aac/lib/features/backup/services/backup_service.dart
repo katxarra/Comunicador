@@ -174,6 +174,9 @@ class BackupService {
     if (normalized != name || p.posix.isAbsolute(normalized)) {
       throw const FormatException('Backup contains an unsafe normalized path.');
     }
+    if (isDirectory && (normalized == 'aac_images' || normalized.startsWith('aac_images/'))) {
+      return normalized;
+    }
     if (normalized != 'offline_aac.db' && !normalized.startsWith('aac_images/')) {
       throw const FormatException('Backup contains an unexpected file.');
     }
