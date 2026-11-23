@@ -20,7 +20,7 @@ class LocalImageStore(context: Context) {
 
     fun importImage(uri: Uri): String {
         val destination = File(directory, "${UUID.randomUUID()}.img")
-        val temp = File(resolver, "${destination.name}.tmp")
+        val temp = File(directory, "${destination.name}.tmp")
         try {
             val input = appContext.contentResolver.openInputStream(uri)
                 ?: error("No se pudo abrir la imagen seleccionada")
