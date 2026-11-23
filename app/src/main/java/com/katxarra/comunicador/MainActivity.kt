@@ -283,7 +283,6 @@ fun CommunicatorScreen(
             }
         }
     }
-}
 
 @Composable
 fun SettingsScreen(
