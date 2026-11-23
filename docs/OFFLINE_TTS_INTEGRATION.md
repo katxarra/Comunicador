@@ -22,6 +22,42 @@ Official references:
 - https://k2-fsa.github.io/sherpa/onnx/java-api/gradle-kts-tts.html
 - https://github.com/k2-fsa/sherpa-onnx/tree/master/android/SherpaOnnxTtsEngine
 
+
+## Android native packaging gate (must pass before engine integration)
+
+The generic Java Gradle TTS guide demonstrates the JitPack coordinate
+`com.github.k2-fsa:sherpa-onnx:v2.0.1`, but that guide is a JVM example. A
+successful dependency resolution or desktop/JVM test is not proof that the
+Android app contains the correct native libraries.
+
+For Android, use the upstream Android TTS integration as the reference:
+`android/SherpaOnnxTtsEngine` (and its `TtsEngine.kt` implementation).
+Before writing the app-facing engine, verify all of the following against the
+exact pinned release:
+
+- The Android build resolves the sherpa-onnx Kotlin/Java API classes.
+- The APK contains sherpa-onnx native libraries for at least `arm64-v8a`;
+  include `armeabi-v7a` only if the target tablet requires it.
+- The APK does not accidentally package desktop-only JNI libraries.
+- Native library loading succeeds on a physical Android tablet, not merely in
+  local unit tests.
+- The app can construct `OfflineTts` using Android assets or app-private files,
+  synthesize PCM, play it with Android audio APIs, stop playback, and release
+  native resources.
+- The app still has no `INTERNET` permission.
+
+The current sherpa-onnx Gradle dependency is an integration probe only. Do not
+claim Android neural TTS is integrated until the APK ABI inspection and an
+on-device synthesis smoke test pass. If the JitPack artifact does not include
+Android ABIs, switch to the official Android AAR/native-library packaging
+approach for the same pinned sherpa-onnx release rather than assuming the JVM
+artifact is sufficient.
+
+Official references:
+- Java/JVM Gradle TTS example: https://k2-fsa.github.io/sherpa/onnx/java-api/gradle-kts-tts.html
+- Android TTS engine source: https://github.com/k2-fsa/sherpa-onnx/tree/master/android/SherpaOnnxTtsEngine
+- Android native build and ABI guidance: https://k2-fsa.github.io/sherpa/onnx/android/build-sherpa-onnx.html
+
 ## Model candidates
 
 ### Candidate A — Supertonic 3
