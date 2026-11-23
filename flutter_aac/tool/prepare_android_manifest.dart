@@ -10,7 +10,9 @@ void main() {
 
   var processed = 0;
   for (final entity in sourceDirectory.listSync(recursive: true)) {
-    if (entity is! File || entity.uri.pathSegments.last != 'AndroidManifest.xml') continue;
+    if (entity is! File || entity.uri.pathSegments.last != 'AndroidManifest.xml') {
+      continue;
+    }
 
     var xml = entity.readAsStringSync();
     xml = xml.replaceAll(
@@ -25,7 +27,22 @@ void main() {
           '    <uses-permission android:name="android.permission.CAMERA" />\n\n    <application',
         );
       }
+
+      // Android 11+ package visibility requires this query for installed TTS
+      // engines. It does not grant network permission or initiate network calls.
+      if (!xml.contains('android.intent.action.TTS_SERVICE')) {
+        const queries = '''
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+''';
+        xml = xml.replaceFirst('<application', '$queries    <application');
+      }
     }
+
     entity.writeAsStringSync(xml);
     processed++;
   }
@@ -36,11 +53,13 @@ void main() {
     return;
   }
 
-  // flutter create generates a generic counter-app widget test. Remove it:
-  // the AAC package has focused model and clinical-colour tests instead.
+  // flutter create generates a counter-app widget test. This AAC app has its
+  // own focused model and vocabulary colour tests instead.
   final generatedTest = File('test/widget_test.dart');
-  if (generatedTest.existsSync()) generatedTest.deleteSync();
+  if (generatedTest.existsSync()) {
+    generatedTest.deleteSync();
+  }
 
-  stdout.writeln('Prepared $processed Android manifest(s): INTERNET removed; CAMERA added to main.');
+  stdout.writeln('Prepared $processed Android manifest(s): INTERNET removed; CAMERA and Android TTS query added.');
   stdout.writeln('Removed Flutter counter-app demo test.');
 }
