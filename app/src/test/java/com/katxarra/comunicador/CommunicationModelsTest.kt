@@ -63,4 +63,21 @@ class CommunicationModelsTest {
         )
         assertEquals("yo querer", PhraseBuilder.render(tokens, grammarEnabled = false))
     }
+
+    @Test
+    fun englishLocalizationKeepsBoardIdsAndTranslatesLabelsAndSpeech() {
+        val home = DefaultBoards.byId("home").localized("en")
+        assertEquals("Home", home.title)
+        val want = home.buttons.first { it.id == "want_action" }
+        assertEquals("Want", want.label)
+        assertEquals("want", want.speech)
+        assertEquals("want_action", want.id)
+    }
+
+    @Test
+    fun spanishLocalizationPreservesOriginalBoardContent() {
+        val home = DefaultBoards.byId("home").localized("es")
+        assertEquals("Inicio", home.title)
+        assertEquals("Quiero", home.buttons.first { it.id == "want_action" }.label)
+    }
 }
