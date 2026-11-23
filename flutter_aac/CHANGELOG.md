@@ -18,8 +18,9 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - The run triggered by the preceding Android manifest verification commit was cancelled when this newer commit arrived; the new commit's run must be checked before treating the change as tested.
 
 ### Known limitations / next work
-- The caregiver PIN is still hard-coded as `1234`. Replace it with a caregiver-configurable credential stored as a salted hash, with a safe first-run setup and recovery flow.
-- Add a widget test proving the long hold opens the PIN prompt and does not unlock edit mode without valid authentication.
+- Replace the previous default PIN with a caregiver-created 6–8 digit PIN. Store a random 128-bit salt and PBKDF2-HMAC-SHA256 hash locally; do not persist the PIN itself.
+- Five incorrect attempts trigger a one-minute lockout. Failed-attempt and lockout state is persisted locally.
+- Added unit tests for PIN length and numeric-only policy. A full UI authentication/hold-gesture test is still needed.
 - Implement and test Android Device Owner / Lock Task kiosk mode; it is not implemented yet.
 - Re-check the generated Android manifest and offline build after the latest commit.
 - This MVP is not clinically validated and must be evaluated with the intended communicator and a qualified speech-language professional before real-world reliance.
@@ -40,3 +41,24 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - Add widget coverage for the caregiver PIN gate and hold gesture.
 - Configure app identity, release signing and kiosk/device-owner mode before a production release.
 - Evaluate AAC vocabulary, access method, grid positioning, voice intelligibility and motor-planning consistency with the intended user and their speech-language therapist.
+
+
+## 2026-11-23 — Configurable caregiver PIN and brute-force throttling
+
+### Changed
+- Added local caregiver PIN setup on first attempt to enter edit mode. The PIN must be 6–8 digits and is confirmed before being saved.
+- Removed the hard-coded `1234` credential from the unlock flow.
+- Added a per-install random 128-bit salt and PBKDF2-HMAC-SHA256 (120,000 iterations) hash. Only the salt and derived hash are stored in local SQLite settings.
+- Added persistent throttling: five incorrect attempts trigger a one-minute lockout.
+- Added unit tests for PIN length and numeric-only validation.
+- Added the `cryptography` dependency; all credential derivation runs locally with no network service.
+
+### Verification status
+- Source and tests are committed to `main`.
+- CI must complete formatting, dependency resolution, analysis, tests, APK build and merged-manifest checks before this change is considered verified.
+- The initial PIN setup and lockout UI still require manual tablet testing. No recovery/reset mechanism has been implemented yet; retain a safe caregiver recovery plan before deploying to a child’s device.
+
+### Next
+- Add a dedicated caregiver security settings page to change the PIN after verifying the existing one.
+- Add widget tests for first-run PIN setup, correct/incorrect PIN entry, lockout and the long-press route.
+- Implement Device Owner / Lock Task kiosk mode with documented provisioning steps.
