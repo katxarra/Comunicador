@@ -1,7 +1,10 @@
 package com.katxarra.comunicador
 
 import android.os.Bundle
+import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -69,6 +73,10 @@ fun CommunicatorScreen(
     val boardSaveMutex = remember { Mutex() }
     var editing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var pendingBackupBoards by remember { mutableStateOf<List<CommunicationBoard>?>(null) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val backupManager = remember(context) { BoardBackupManager(context) }
     var showPinDialog by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf(false) }
     var pinPurpose by remember { mutableStateOf("edit") }
@@ -120,6 +128,29 @@ fun CommunicatorScreen(
         updateBoards(boards.map { if (it.id == updated.id) updated else it })
     }
 
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        if (uri != null) coroutineScope.launch {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { backupManager.export(boards, it) }
+                    ?: error("No se pudo crear el archivo de copia")
+            }.onSuccess { backupMessage = "Copia de seguridad creada correctamente." }
+                .onFailure { backupMessage = "No se pudo crear la copia: ${it.message ?: "error desconocido"}" }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) coroutineScope.launch {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { backupManager.import(it) }
+                    ?: error("No se pudo abrir el archivo seleccionado")
+            }.onSuccess { pendingBackupBoards = it }
+                .onFailure { backupMessage = "No se pudo leer la copia: ${it.message ?: "archivo no válido"}" }
+        }
+    }
+
     fun goHome() {
         navigation = listOf("home")
         editing = false
@@ -160,6 +191,34 @@ fun CommunicatorScreen(
                 } else {
                     pinError = true
                 }
+            }
+        )
+    }
+
+    if (pendingBackupBoards != null) {
+        AlertDialog(
+            onDismissRequest = { pendingBackupBoards = null },
+            title = { Text("Importar copia de seguridad") },
+            text = { Text("Se sustituirán todos los tableros actuales por los ${pendingBackupBoards!!.size} tableros de la copia. Esta acción no se puede deshacer.") },
+            confirmButton = {
+                Button(onClick = {
+                    val imported = pendingBackupBoards!!
+                    pendingBackupBoards = null
+                    coroutineScope.launch {
+                        runCatching { boardSaveMutex.withLock { boardStore.save(imported) } }
+                            .onSuccess {
+                                boards = imported
+                                navigation = listOf("home")
+                                phraseTokens = emptyList()
+                                editing = false
+                                backupMessage = "Copia importada correctamente."
+                            }
+                            .onFailure { backupMessage = "No se pudo importar la copia: ${it.message ?: "error de almacenamiento"}" }
+                    }
+                }) { Text("Importar y sustituir") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBackupBoards = null }) { Text("Cancelar") }
             }
         )
     }
@@ -218,6 +277,10 @@ fun CommunicatorScreen(
                 speechManager.setVolume(it)
             },
             onRestoreBoards = ::restoreBoards,
+            onExportBackup = { exportBackupLauncher.launch("comunicador-copia.zip") },
+            onImportBackup = { importBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+            backupMessage = backupMessage,
+            onClearBackupMessage = { backupMessage = null },
             onBack = { showSettings = false }
         )
         return
@@ -390,6 +453,10 @@ fun SettingsScreen(
     volume: Float,
     onVolumeChanged: (Float) -> Unit,
     onRestoreBoards: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    backupMessage: String?,
+    onClearBackupMessage: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(
@@ -489,6 +556,24 @@ fun SettingsScreen(
         }
 
         HorizontalDivider()
+
+        HorizontalDivider()
+
+        Text("Copia de seguridad", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Guarda tableros, categorías, botones y fotografías locales en un archivo ZIP para trasladarlos a otra tablet. Todo se procesa en el dispositivo.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) {
+            Text("⬇️ Exportar copia")
+        }
+        OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) {
+            Text("⬆️ Importar copia")
+        }
+        if (backupMessage != null) {
+            Text(backupMessage, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onClearBackupMessage) { Text("Cerrar aviso") }
+        }
 
         var showRestoreConfirm by remember { mutableStateOf(false) }
 
