@@ -40,11 +40,14 @@ La rama `feature/kotlin-compose-migration` inicia la migración. La existencia d
 
 ## Desarrollo
 
-Requisitos: Android Studio/JDK 17 y Android SDK 35.
+Requisitos: Android Studio/JDK 17, Android SDK 35 y Python 3.
+
+Antes de compilar, prepara el runtime Android y el modelo de voz. El script descarga las versiones fijadas, verifica sus SHA-256 y coloca los archivos en carpetas locales ignoradas por Git. La app instalada no descarga nada y no necesita permiso `INTERNET`.
 
 En Windows:
 
 ```powershell
+py -3 scripts\prepare_sherpa_android.py
 .\gradlew.bat test
 .\gradlew.bat assembleDebug
 ```
@@ -52,6 +55,7 @@ En Windows:
 En macOS/Linux:
 
 ```bash
+python3 scripts/prepare_sherpa_android.py
 ./gradlew test
 ./gradlew assembleDebug
 ```
