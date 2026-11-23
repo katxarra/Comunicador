@@ -1,0 +1,2 @@
+<!-- Merge this permission into android/app/src/main/AndroidManifest.xml if camera capture requires it. -->
+<uses-permission android:name="android.permission.CAMERA" />
