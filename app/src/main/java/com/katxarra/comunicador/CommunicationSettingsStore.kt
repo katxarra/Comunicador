@@ -5,6 +5,9 @@ import android.content.Context
 class CommunicationSettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("comunicador_visual_settings", Context.MODE_PRIVATE)
 
+    fun language(): String = prefs.getString("language", "es")?.takeIf { it == "en" || it == "es" } ?: "es"
+    fun setLanguage(value: String) = prefs.edit().putString("language", if (value == "en") "en" else "es").apply()
+
     fun columns(): Int = prefs.getInt("columns", 5).coerceIn(2, 6)
     fun setColumns(value: Int) = prefs.edit().putInt("columns", value.coerceIn(2, 6)).apply()
 
