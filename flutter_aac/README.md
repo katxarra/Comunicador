@@ -6,7 +6,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Riverpod state providers and feature-first project structure.
 - Local SQLite schema with stable button slots and a unique board/position constraint.
 - First-run seed: 24-button 6×4 Core Words board, plus Food and Places sub-boards with eight items each.
-- Fitzgerald Key pastel colours and a non-scrolling, responsive communication grid.
+- Fitzgerald Key pastel colours for communication words, with distinct white pictogram folder tiles and a non-scrolling, responsive 8×4 home grid.
 - English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
 - Phrase assembly, speak, per-word speech highlighting, backspace and clear.
 - Caregiver editor protected by a caregiver-created 6–8 digit PIN. The PIN is stored locally as a salted PBKDF2-HMAC-SHA256 hash; five failed attempts trigger a one-minute lockout. Caregivers can set a PIN on first unlock and change it later from settings.
