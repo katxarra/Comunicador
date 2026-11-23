@@ -248,7 +248,7 @@ fun CommunicatorScreen(
             }
 
             AacBoardLayout(
-                board = board,
+                board = boardForUi,
                 preferredColumns = columns,
                 onButtonClick = { button ->
                     if (button.targetBoardId != null) {
