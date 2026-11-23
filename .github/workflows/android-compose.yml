@@ -100,6 +100,13 @@ jobs:
             exit 1
           fi
 
+      - name: Verify bundled Supertonic voice model is packaged
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" | grep -q "assets/tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/tts.json"
+          unzip -l "$APK" | grep -q "assets/tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/duration_predictor.int8.onnx"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
