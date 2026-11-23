@@ -30,6 +30,9 @@ class SpeechService {
   SendPort? _workerSendPort;
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<void>? _completionSubscription;
+  Completer<void>? _playbackFinished;
+  File? _activeWavFile;
+  void Function(int)? _activeWordCallback;
   Future<void>? _initializing;
   Completer<void>? _workerReady;
   bool _phonemizerReady = false;
@@ -132,7 +135,7 @@ class SpeechService {
     final sentence = cleanedWords.join(' ');
     final phonemes = piper.PiperPhonemize.phonemize(
       sentence,
-      voice: isSpanish ? 'es-es' : 'en-us',
+      voice: isSpanish ? 'es' : 'en-us',
     ).where((sentence) => sentence.isNotEmpty).toList();
     if (phonemes.isEmpty) {
       throw StateError('The selected offline voice could not process this phrase.');
@@ -167,9 +170,8 @@ class SpeechService {
 
     final wav = _encodeWav(samples, sampleRate);
     final tempDirectory = await getTemporaryDirectory();
-    final wavFile = File(
-      p.join(tempDirectory.path, 'aac_speech_$id.wav'),
-    );
+    final wavFile = File(p.join(tempDirectory.path, 'aac_speech_$id.wav'));
+    _activeWavFile = wavFile;
     await wavFile.writeAsBytes(wav, flush: true);
 
     final durationMs = samples.length * 1000 ~/ sampleRate;
@@ -199,20 +201,36 @@ class SpeechService {
       if (!completed.isCompleted) completed.complete();
     });
 
+    _playbackFinished = completed;
+    _activeWordCallback = onWord;
     onWord(0);
-    await _player.play(DeviceFileSource(wavFile.path));
-    await completed.future;
-    if (_activeRequest == id) onWord(-1);
-    await _positionSubscription?.cancel();
-    _positionSubscription = null;
-    await _completionSubscription?.cancel();
-    _completionSubscription = null;
-    if (await wavFile.exists()) await wavFile.delete();
+    try {
+      await _player.play(DeviceFileSource(wavFile.path));
+      await completed.future;
+    } finally {
+      if (_activeRequest == id) onWord(-1);
+      _activeWordCallback = null;
+      if (identical(_activeWavFile, wavFile)) _activeWavFile = null;
+      if (identical(_playbackFinished, completed)) _playbackFinished = null;
+      await _positionSubscription?.cancel();
+      _positionSubscription = null;
+      await _completionSubscription?.cancel();
+      _completionSubscription = null;
+      if (await wavFile.exists()) await wavFile.delete();
+    }
   }
 
   Future<void> stop() async {
     _activeRequest = ++_requestId;
+    _activeWordCallback?.call(-1);
+    _activeWordCallback = null;
+    if (_playbackFinished != null && !_playbackFinished!.isCompleted) {
+      _playbackFinished!.complete();
+    }
     await _player.stop();
+    final oldWav = _activeWavFile;
+    _activeWavFile = null;
+    if (oldWav != null && await oldWav.exists()) await oldWav.delete();
     await _positionSubscription?.cancel();
     _positionSubscription = null;
     await _completionSubscription?.cancel();
