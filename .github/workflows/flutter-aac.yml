@@ -51,6 +51,11 @@ jobs:
           fi
           grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
           grep -q "android.intent.action.TTS_SERVICE" android/app/src/main/AndroidManifest.xml
+          query_count=$(grep -o "<queries>" android/app/src/main/AndroidManifest.xml | wc -l)
+          if [ "$query_count" -ne 1 ]; then
+            echo "Android main manifest must contain exactly one <queries> element"
+            exit 1
+          fi
 
       - name: Commit generated Android platform scaffold
         run: |
@@ -73,6 +78,18 @@ jobs:
 
       - name: Build debug APK
         run: flutter build apk --debug
+
+      - name: Verify merged APK has no INTERNET permission
+        run: |
+          aapt_path=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          if [ -z "$aapt_path" ]; then
+            echo "Android aapt tool was not found"
+            exit 1
+          fi
+          if "$aapt_path" dump permissions build/app/outputs/flutter-apk/app-debug.apk | grep -q "android.permission.INTERNET"; then
+            echo "Merged APK unexpectedly requests INTERNET permission"
+            exit 1
+          fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
