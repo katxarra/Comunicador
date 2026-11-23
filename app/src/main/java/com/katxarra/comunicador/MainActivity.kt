@@ -124,9 +124,21 @@ fun CommunicatorScreen(
     if (showSpeechWarning) {
         AlertDialog(
             onDismissRequest = { showSpeechWarning = false },
-            title = { Text("🔇 Voz no disponible") },
+            title = {
+                Text(
+                    if (speechManager.getInitializationError() == null) {
+                        "🔊 Preparando voz neuronal"
+                    } else {
+                        "🔇 Voz neuronal no disponible"
+                    }
+                )
+            },
             text = {
-                Text("No se ha detectado un motor de voz listo en este dispositivo. Abre Ajustes de Android → Sistema → Idiomas e introducción → Salida de texto a voz, instala una voz en español y selecciónala como motor predeterminado.")
+                Text(
+                    speechManager.getInitializationError()?.let { error ->
+                        "No se pudo iniciar la voz neuronal local. Detalle: $error"
+                    } ?: "La voz neuronal se está cargando. Espera unos segundos y vuelve a intentarlo. No necesita instalar voces de Android ni conexión a Internet."
+                )
             },
             confirmButton = {
                 Button(onClick = { showSpeechWarning = false }) { Text("Entendido") }
