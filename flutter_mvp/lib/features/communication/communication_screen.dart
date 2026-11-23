@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/aac_board.dart';
 import '../../core/models/aac_button.dart';
 import '../../core/providers.dart';
+import '../../core/services/backup_service.dart';
 import '../caregiver/edit_button_sheet.dart';
 import '../settings/settings_sheet.dart';
 import 'widgets/speech_bar.dart';
@@ -102,7 +103,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                     holdTimer=Timer(Duration(milliseconds:settings.holdDelayMs),()=>activate(b,index));
                 },
                 onTapUp:(_){
-                  if(!settings.tapOnRelease&&settings.holdDelayMs==0)activate(b,index);
+                  if(settings.tapOnRelease||settings.holdDelayMs==0)activate(b,index);
                 },
                 onTapCancel:()=>holdTimer?.cancel(),
                 child:Container(decoration:BoxDecoration(
@@ -123,8 +124,22 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             });
         }),
       )),
-      if(editMode)Padding(padding:const EdgeInsets.all(8),child:Row(children:[
-        Expanded(child:FilledButton(onPressed:()=>setState(()=>editMode=false),child:const Text('Finish editing'))),
+      if(editMode)Padding(padding:const EdgeInsets.all(8),child:Column(children:[
+        Row(children:[
+          Expanded(child:OutlinedButton.icon(onPressed:()async{
+            await BackupService(ref.read(databaseProvider)).exportBackup();
+          },icon:const Icon(Icons.upload),label:const Text('Export ZIP'))),
+          const SizedBox(width:8),
+          Expanded(child:OutlinedButton.icon(onPressed:()async{
+            try {
+              final ok=await BackupService(ref.read(databaseProvider)).importBackup();
+              if(ok&&mounted){await home();setState(()=>editMode=false);}
+            } catch(e) {
+              if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Restore failed: $e')));
+            }
+          },icon:const Icon(Icons.download),label:const Text('Import ZIP'))),
+        ]),
+        SizedBox(width:double.infinity,child:FilledButton(onPressed:()=>setState(()=>editMode=false),child:const Text('Finish editing'))),
       ])),
     ])));
   }
