@@ -18,12 +18,38 @@ class CategoryOperationsTest {
     }
 
     @Test
+    fun createSupportsNestedCategories() {
+        val updated = CategoryOperations.create(DefaultBoards.all, "food", "Postres")
+        val category = updated.single { it.title == "Postres" }
+        assertEquals("food", category.parentBoardId)
+        assertTrue(updated.single { it.id == "food" }.buttons.any { it.targetBoardId == category.id })
+    }
+
+    @Test
+    fun createRejectsBlankNamesAndMissingParents() {
+        assertTrue(runCatching { CategoryOperations.create(DefaultBoards.all, "home", "  ") }.isFailure)
+        assertTrue(runCatching { CategoryOperations.create(DefaultBoards.all, "missing", "Nueva") }.isFailure)
+    }
+
+    @Test
+    fun renameRejectsHomeAndBlankNames() {
+        assertTrue(runCatching { CategoryOperations.rename(DefaultBoards.all, "home", "Otro") }.isFailure)
+        assertTrue(runCatching { CategoryOperations.rename(DefaultBoards.all, "food", "  ") }.isFailure)
+    }
+
+    @Test
     fun renameUpdatesBoardAndEveryShortcut() {
         val updated = CategoryOperations.rename(DefaultBoards.all, "food", "Alimentos")
         assertEquals("Alimentos", updated.single { it.id == "food" }.title)
         val shortcuts = updated.flatMap { it.buttons }.filter { it.targetBoardId == "food" }
         assertTrue(shortcuts.isNotEmpty())
         assertTrue(shortcuts.all { it.label == "Alimentos" && it.speech == "Alimentos" })
+    }
+
+    @Test
+    fun deleteRejectsHomeAndUnknownCategories() {
+        assertTrue(runCatching { CategoryOperations.deleteTree(DefaultBoards.all, "home") }.isFailure)
+        assertTrue(runCatching { CategoryOperations.deleteTree(DefaultBoards.all, "missing") }.isFailure)
     }
 
     @Test
