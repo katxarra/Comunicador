@@ -15,13 +15,13 @@ class SpeechService {
   static final instance = SpeechService._();
 
   static const _englishAsset =
-      'assets/tts/vits-piper-en_US-joe-medium-int8/en_US-joe-medium.int8.onnx';
+      'assets/tts/bundled-en-us/model.onnx';
   static const _englishTokens =
-      'assets/tts/vits-piper-en_US-joe-medium-int8/tokens.txt';
+      'assets/tts/bundled-en-us/tokens.txt';
   static const _spanishAsset =
-      'assets/tts/vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium.int8.onnx';
+      'assets/tts/bundled-es-es/model.onnx';
   static const _spanishTokens =
-      'assets/tts/vits-piper-es_ES-davefx-medium-int8/tokens.txt';
+      'assets/tts/bundled-es-es/tokens.txt';
 
   final AudioPlayer _player = AudioPlayer();
   final Map<int, Completer<Map<String, Object?>>> _pending = {};
