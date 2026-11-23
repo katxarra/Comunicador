@@ -104,13 +104,13 @@ Do not assume a repository-level licence badge settles every model-weight, datas
 1. Resolve the pinned sherpa-onnx Android dependency in GitHub Actions and verify supported ABIs are packaged.
 2. Choose one model family and exact immutable revision. Add a build-time model-fetch script that checks SHA-256 and places assets in the APK. The app itself must never fetch models.
 3. Implement an app-owned speech manager with asynchronous model initialization, Spanish/English routing, rate and volume controls, audio focus, stop/cancel and deterministic native-resource release.
-4. Keep Android system `TextToSpeech` out of the final speech path; the Kotlin `SpeechManager` now uses the bundled Supertonic model. Confirm this with a code search and on-device test.
-5. Add JVM tests for configuration, language mapping and asset manifests. Add an instrumentation/smoke test that loads the model and synthesizes a short phrase in both languages.
+4. Keep Android system `TextToSpeech` out of the final speech path; the Kotlin `SpeechManager` now uses the bundled Supertonic model, exposes observable LOADING/READY/ERROR state to Compose, and changes only the app's speech volume (not the device-wide media volume). Confirm this with a code search and on-device test.
+5. Add JVM tests for configuration, language mapping and asset manifests. Add an instrumentation/smoke test that loads the model and synthesizes a short phrase in both languages. The current CI build still needs to finish before claiming compilation is green.
 6. Verify the APK contains all required model assets and still has no INTERNET permission. Test the installed APK in airplane mode on a physical tablet.
 7. Record APK size, cold-start model load time, synthesis latency and intelligibility observations before accepting the model.
 
 ## Current verified baseline
 
-The previous Kotlin branch workflow `45272472909` completed successfully: unit tests, debug APK build, source permission scan and packaged APK permission scan all passed. The generated APK was about 9.2 MB, so it did not contain a bundled neural voice model. The current follow-up workflow must confirm the newly added runtime dependency resolves and builds on Android.
+The previous Kotlin branch workflow `45272472909` completed successfully: unit tests, debug APK build, source permission scan and packaged APK permission scan all passed. The generated APK was about 9.2 MB, so it did not contain a bundled neural voice model. The current workflow also verifies the pinned runtime and bundled model. The preparation and source permission steps have passed; unit tests, APK compilation and final APK inspections are still pending.
 
 Workflow baseline: https://github.com/katxarra/Comunicador/actions/runs/45272472909
