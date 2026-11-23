@@ -36,6 +36,9 @@ class BoardBackupManager(context: Context) {
                             val entryName = "images/${UUID.randomUUID()}.img"
                             imageEntries[entryName] = source
                             visualRef = "backup-image:$entryName"
+                        } else {
+                            // Never export an unusable device-specific absolute path.
+                            visualRef = null
                         }
                     }
                     buttons.put(JSONObject()
@@ -79,11 +82,9 @@ class BoardBackupManager(context: Context) {
                 require(entry.name !in entries) { "La copia contiene archivos duplicados" }
                 val buffer = ByteArrayOutputStream()
                 val chunk = ByteArray(DEFAULT_BUFFER_SIZE)
-                var entrySize = 0L
                 while (true) {
                     val count = zip.read(chunk)
                     if (count < 0) break
-                    entrySize += count
                     total += count
                     require(total <= MAX_BACKUP_BYTES) { "La copia supera el límite de 100 MB" }
                     buffer.write(chunk, 0, count)
