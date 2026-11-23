@@ -122,6 +122,9 @@ class BackupService {
       }
       await _validateDatabase(stagedDatabase);
 
+      final activeDatabase = await AppDatabase.instance.database;
+      await activeDatabase.rawQuery('PRAGMA wal_checkpoint(FULL)');
+
       final liveDatabase = await AppDatabase.instance.databaseFile;
       final liveImages = await AppDatabase.instance.imagesDirectory;
       final backupDatabase = File(p.join(stage.path, 'previous_offline_aac.db'));
@@ -134,6 +137,7 @@ class BackupService {
 
       await AppDatabase.instance.closeForRestore();
       try {
+        await _removeSqliteSidecars(liveDatabase.path);
         await stagedDatabase.copy(liveDatabase.path);
         if (await liveImages.exists()) await liveImages.delete(recursive: true);
         if (await stageImages.exists()) {
@@ -147,6 +151,7 @@ class BackupService {
         return true;
       } catch (restoreError) {
         await AppDatabase.instance.closeForRestore();
+        await _removeSqliteSidecars(liveDatabase.path);
         if (await liveDatabase.exists()) await liveDatabase.delete();
         if (hadDatabase && await backupDatabase.exists()) {
           await backupDatabase.copy(liveDatabase.path);
@@ -396,4 +401,12 @@ class BackupService {
       }
     }
   }
+  static Future<void> _removeSqliteSidecars(String databasePath) async {
+    for (final suffix in const ['-wal', '-shm', '-journal']) {
+      final file = File('$databasePath$suffix');
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+
 }
