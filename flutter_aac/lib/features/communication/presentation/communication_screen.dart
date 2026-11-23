@@ -561,6 +561,7 @@ class _GridCell extends StatefulWidget {
 
 class _GridCellState extends State<_GridCell> {
   Timer? _caregiverHoldTimer;
+  bool _longHoldTriggered = false;
 
   @override
   void dispose() {
@@ -570,7 +571,11 @@ class _GridCellState extends State<_GridCell> {
 
   void _startCaregiverHold() {
     _caregiverHoldTimer?.cancel();
-    _caregiverHoldTimer = Timer(const Duration(seconds: 3), widget.onLongHold);
+    _longHoldTriggered = false;
+    _caregiverHoldTimer = Timer(const Duration(seconds: 3), () {
+      _longHoldTriggered = true;
+      widget.onLongHold();
+    });
   }
 
   @override
@@ -581,7 +586,11 @@ class _GridCellState extends State<_GridCell> {
       onPointerUp: (_) => _caregiverHoldTimer?.cancel(),
       onPointerCancel: (_) => _caregiverHoldTimer?.cancel(),
       child: GestureDetector(
-        onTap: widget.tapOnRelease ? null : widget.onTap,
+        onTap: widget.tapOnRelease
+            ? null
+            : () {
+                if (!_longHoldTriggered) widget.onTap();
+              },
         child: Container(
           key: widget.cellKey,
           clipBehavior: Clip.antiAlias,
