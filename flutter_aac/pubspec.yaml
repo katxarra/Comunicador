@@ -3,7 +3,7 @@ description: Offline-first bilingual AAC communicator for Android tablets.
 publish_to: none
 version: 1.0.0+1
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.8.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
