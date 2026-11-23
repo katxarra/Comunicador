@@ -117,3 +117,17 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - Physical-device testing is still mandatory; CI cannot prove Device Owner provisioning or real Lock Task exit behavior on the target tablet.
 - Add UI tests for caregiver PIN-gated kiosk controls and a safe, documented caregiver recovery process.
 - Do not treat the debug APK as a signed production release or the app as clinically validated.
+
+
+## 2026-11-23 — Category-first AAC board expansion
+
+### Changed
+- Expanded the home board from 24 to 32 stable slots, preserving the original core vocabulary and appending eight category folders.
+- Added bilingual People, Actions, Things, Feelings, Describing, Social, Body and Time boards, each with 12 starter vocabulary items.
+- Kept the existing Food and Places folders and their vocabulary.
+- Folder tiles now use a white background, a clear orange outline and a folder marker, visually separating navigation from coloured communication words.
+- Added a version 3 SQLite migration that appends the new folders and vocabulary to existing installations without deleting caregiver-created boards, buttons or photos.
+
+### Verification
+- Automated formatting, static analysis, tests and Android debug build are running through the PR workflow.
+- The new folder layout and migration still require visual and data-preservation testing on the target tablet.
