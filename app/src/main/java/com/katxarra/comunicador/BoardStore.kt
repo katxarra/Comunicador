@@ -1,15 +1,89 @@
 package com.katxarra.comunicador
 
 import android.content.Context
+import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * Room-backed board storage.
+ *
+ * On the first read, existing SharedPreferences JSON is imported into Room in
+ * one transaction. The legacy value is deliberately retained as a recovery
+ * copy; it is never removed as part of migration.
+ */
 class BoardStore(context: Context) {
-    private val prefs = context.getSharedPreferences("comunicador_boards", Context.MODE_PRIVATE)
+    private val database = BoardDatabase.getInstance(context)
+    private val dao = database.boardDao()
+    private val prefs = context.applicationContext.getSharedPreferences(
+        "comunicador_boards",
+        Context.MODE_PRIVATE
+    )
     private val key = "boards"
 
-    fun load(): List<CommunicationBoard> {
-        val raw = prefs.getString(key, null) ?: return DefaultBoards.all
+    suspend fun load(): List<CommunicationBoard> = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            val stored = dao.getBoardsWithButtons()
+            if (stored.isNotEmpty()) {
+                stored.toCommunicationBoards()
+            } else {
+                val initial = readLegacyBoards() ?: DefaultBoards.all
+                writeBoardsInCurrentTransaction(initial)
+                dao.getBoardsWithButtons().toCommunicationBoards()
+            }
+        }
+    }
+
+    suspend fun save(boards: List<CommunicationBoard>) = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            writeBoardsInCurrentTransaction(boards)
+        }
+    }
+
+    /** Restores factory boards in Room. The legacy JSON recovery copy is retained. */
+    suspend fun reset() = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            writeBoardsInCurrentTransaction(DefaultBoards.all)
+        }
+    }
+
+    private suspend fun writeBoardsInCurrentTransaction(
+        boards: List<CommunicationBoard>
+    ) {
+        dao.deleteButtons()
+        dao.deleteBoards()
+
+        dao.insertBoards(boards.mapIndexed { index, board ->
+            BoardEntity(
+                id = board.id,
+                title = board.title,
+                parentBoardId = board.parentBoardId,
+                position = index
+            )
+        })
+
+        val buttonRows = boards.flatMap { board ->
+            board.buttons.mapIndexed { index, button ->
+                ButtonEntity(
+                    boardId = board.id,
+                    id = button.id,
+                    label = button.label,
+                    speech = button.speech,
+                    icon = button.icon,
+                    visualType = button.visualType.name,
+                    visualRef = button.visualRef,
+                    targetBoardId = button.targetBoardId,
+                    position = index
+                )
+            }
+        }
+        if (buttonRows.isNotEmpty()) dao.insertButtons(buttonRows)
+    }
+
+    private fun readLegacyBoards(): List<CommunicationBoard>? {
+        val raw = prefs.getString(key, null) ?: return null
         return runCatching {
             val array = JSONArray(raw)
             buildList {
@@ -19,53 +93,54 @@ class BoardStore(context: Context) {
                     val buttons = buildList {
                         for (j in 0 until items.length()) {
                             val item = items.getJSONObject(j)
-                            add(CommunicationButton(
-                                id = item.getString("id"),
-                                label = item.getString("label"),
-                                speech = item.optString("speech", item.getString("label")),
-                                icon = item.optString("icon", "💬"),
-                                visualType = runCatching { VisualType.valueOf(item.optString("visualType", "EMOJI")) }.getOrDefault(VisualType.EMOJI),
-                                visualRef = item.optString("visualRef").ifBlank { null },
-                                targetBoardId = item.optString("targetBoardId").ifBlank { null }
-                            ))
+                            val label = item.getString("label")
+                            add(
+                                CommunicationButton(
+                                    id = item.getString("id"),
+                                    label = label,
+                                    speech = item.optString("speech", label),
+                                    icon = item.optString("icon", "💬"),
+                                    visualType = runCatching {
+                                        VisualType.valueOf(item.optString("visualType", "EMOJI"))
+                                    }.getOrDefault(VisualType.EMOJI),
+                                    visualRef = item.optString("visualRef").ifBlank { null },
+                                    targetBoardId = item.optString("targetBoardId").ifBlank { null }
+                                )
+                            )
                         }
                     }
-                    add(CommunicationBoard(
-                        id = board.getString("id"),
-                        title = board.getString("title"),
-                        parentBoardId = board.optString("parentBoardId").ifBlank { null },
-                        buttons = buttons
-                    ))
+                    add(
+                        CommunicationBoard(
+                            id = board.getString("id"),
+                            title = board.getString("title"),
+                            parentBoardId = board.optString("parentBoardId").ifBlank { null },
+                            buttons = buttons
+                        )
+                    )
                 }
             }
-        }.getOrElse { DefaultBoards.all }
+        }.getOrNull()
     }
 
-    fun save(boards: List<CommunicationBoard>) {
-        val array = JSONArray()
-        boards.forEach { board ->
-            val buttons = JSONArray()
-            board.buttons.forEach { button ->
-                buttons.put(JSONObject()
-                    .put("id", button.id)
-                    .put("label", button.label)
-                    .put("speech", button.speech)
-                    .put("icon", button.icon)
-                    .put("visualType", button.visualType.name)
-                    .put("visualRef", button.visualRef ?: "")
-                    .put("targetBoardId", button.targetBoardId ?: ""))
-            }
-            array.put(JSONObject()
-                .put("id", board.id)
-                .put("title", board.title)
-                .put("parentBoardId", board.parentBoardId ?: "")
-                .put("buttons", buttons))
+    private fun List<BoardWithButtons>.toCommunicationBoards(): List<CommunicationBoard> =
+        sortedBy { it.board.position }.map { stored ->
+            CommunicationBoard(
+                id = stored.board.id,
+                title = stored.board.title,
+                parentBoardId = stored.board.parentBoardId,
+                buttons = stored.buttons.sortedBy { it.position }.map { button ->
+                    CommunicationButton(
+                        id = button.id,
+                        label = button.label,
+                        speech = button.speech,
+                        icon = button.icon,
+                        visualType = runCatching {
+                            VisualType.valueOf(button.visualType)
+                        }.getOrDefault(VisualType.EMOJI),
+                        visualRef = button.visualRef,
+                        targetBoardId = button.targetBoardId
+                    )
+                }
+            )
         }
-        prefs.edit().putString(key, array.toString()).apply()
-    }
-
-    /** Restaura los tableros originales de fábrica descartando los cambios guardados. */
-    fun reset() {
-        prefs.edit().remove(key).apply()
-    }
 }
