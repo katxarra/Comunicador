@@ -21,7 +21,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: flutter_aac
@@ -34,6 +34,22 @@ jobs:
         with:
           channel: stable
           cache: false
+
+      - name: Download and verify bundled offline voice models
+        run: |
+          mkdir -p assets/tts
+          curl --fail --location --retry 3 --output /tmp/voice-en.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-joe-medium-int8.tar.bz2
+          echo "644527f29eca0ada5595d7b6e4daf6388f5ac0c4870b4d42996a6687fcefeb37  /tmp/voice-en.tar.bz2" | sha256sum --check
+          curl --fail --location --retry 3 --output /tmp/voice-es.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_ES-davefx-medium-int8.tar.bz2
+          echo "8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125  /tmp/voice-es.tar.bz2" | sha256sum --check
+          tar -xjf /tmp/voice-en.tar.bz2 -C assets/tts
+          tar -xjf /tmp/voice-es.tar.bz2 -C assets/tts
+          test -s assets/tts/vits-piper-en_US-joe-medium-int8/en_US-joe-medium-int8.onnx
+          test -s assets/tts/vits-piper-en_US-joe-medium-int8/tokens.txt
+          test -s assets/tts/vits-piper-en_US-joe-medium-int8/MODEL_CARD
+          test -s assets/tts/vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium-int8.onnx
+          test -s assets/tts/vits-piper-es_ES-davefx-medium-int8/tokens.txt
+          test -s assets/tts/vits-piper-es_ES-davefx-medium-int8/MODEL_CARD
 
       - name: Generate Android platform scaffold when missing
         run: |
@@ -56,7 +72,6 @@ jobs:
             exit 1
           fi
           grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
-          grep -q "android.intent.action.TTS_SERVICE" android/app/src/main/AndroidManifest.xml
           query_count=$(grep -o "<queries>" android/app/src/main/AndroidManifest.xml | wc -l)
           if [ "$query_count" -ne 1 ]; then
             echo "Android main manifest must contain exactly one <queries> element"
