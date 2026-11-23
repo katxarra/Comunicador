@@ -29,7 +29,7 @@ class AppDatabase {
     final file = await databaseFile;
     _db = await openDatabase(
       file.path,
-      version: 2,
+      version: 3,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''
@@ -60,11 +60,15 @@ class AppDatabase {
         ''');
         await db.execute('CREATE INDEX buttons_board_order ON buttons(board_id, position_index)');
         await _seed(db);
+        await _seedExpandedFolders(db);
         await _createSettings(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createSettings(db);
+        }
+        if (oldVersion < 3) {
+          await _seedExpandedFolders(db);
         }
       },
     );
@@ -199,6 +203,178 @@ class AppDatabase {
     for (var i = 0; i < 8; i++) {
       await _insertSeedButton(db, food, i, foodWords[i]);
       await _insertSeedButton(db, places, i, placeWords[i]);
+    }
+  }
+
+  // Adds a category-first AAC vocabulary without deleting any caregiver data.
+  // The migration only appends new folders and boards to the existing database.
+  Future<void> _seedExpandedFolders(DatabaseExecutor db) async {
+    final homeRows = await db.query(
+      'boards',
+      columns: ['id'],
+      where: 'is_home = 1',
+      limit: 1,
+    );
+    if (homeRows.isEmpty) return;
+    final homeId = homeRows.first['id'] as int;
+    await db.update('boards', {'grid_columns': 8, 'grid_rows': 4},
+        where: 'id = ?', whereArgs: [homeId]);
+
+    const categories = <Map<String, Object>>[
+      {
+        'en': 'People', 'es': 'Personas', 'icon': 'groups',
+        'words': [
+          ['Mum','Mamá','mum','mamá','woman','noun'],
+          ['Dad','Papá','dad','papá','man','noun'],
+          ['Family','Familia','family','familia','groups','noun'],
+          ['Friend','Amigo','friend','amigo','person','noun'],
+          ['Teacher','Profesor','teacher','profesor','school','noun'],
+          ['Child','Niño','child','niño','child-care','noun'],
+          ['Grandma','Abuela','grandma','abuela','elderly','noun'],
+          ['Grandpa','Abuelo','grandpa','abuelo','elderly','noun'],
+          ['Boy','Niño','boy','niño','boy','noun'],
+          ['Girl','Niña','girl','niña','girl','noun'],
+          ['Baby','Bebé','baby','bebé','child-friendly','noun'],
+          ['People','Personas','people','personas','groups','noun'],
+        ],
+      },
+      {
+        'en': 'Actions', 'es': 'Acciones', 'icon': 'directions-run',
+        'words': [
+          ['Go','Ir','go','ir','directions-walk','verb'],
+          ['Come','Venir','come','venir','login','verb'],
+          ['Eat','Comer','eat','comer','restaurant','verb'],
+          ['Drink','Beber','drink','beber','local-drink','verb'],
+          ['Play','Jugar','play','jugar','toys','verb'],
+          ['Look','Mirar','look','mirar','visibility','verb'],
+          ['Listen','Escuchar','listen','escuchar','hearing','verb'],
+          ['Sleep','Dormir','sleep','dormir','bedtime','verb'],
+          ['Stop','Parar','stop','parar','stop-circle','verb'],
+          ['Open','Abrir','open','abrir','door-front','verb'],
+          ['Close','Cerrar','close','cerrar','close','verb'],
+          ['Help','Ayudar','help','ayudar','help','verb'],
+        ],
+      },
+      {
+        'en': 'Things', 'es': 'Cosas', 'icon': 'category',
+        'words': [
+          ['Toy','Juguete','toy','juguete','toys','noun'],
+          ['Book','Libro','book','libro','menu-book','noun'],
+          ['Phone','Teléfono','phone','teléfono','phone-android','noun'],
+          ['Tablet','Tableta','tablet','tableta','tablet','noun'],
+          ['Ball','Pelota','ball','pelota','sports-soccer','noun'],
+          ['Clothes','Ropa','clothes','ropa','checkroom','noun'],
+          ['Shoes','Zapatos','shoes','zapatos','steps','noun'],
+          ['Bag','Bolso','bag','bolso','shopping-bag','noun'],
+          ['Music','Música','music','música','music-note','noun'],
+          ['TV','Tele','TV','tele','tv','noun'],
+          ['Keys','Llaves','keys','llaves','key','noun'],
+          ['Chair','Silla','chair','silla','chair','noun'],
+        ],
+      },
+      {
+        'en': 'Feelings', 'es': 'Emociones', 'icon': 'mood',
+        'words': [
+          ['Happy','Contento','happy','contento','sentiment-satisfied','adjective'],
+          ['Sad','Triste','sad','triste','sentiment-dissatisfied','adjective'],
+          ['Angry','Enfadado','angry','enfadado','mood-bad','adjective'],
+          ['Scared','Asustado','scared','asustado','sentiment-very-dissatisfied','adjective'],
+          ['Tired','Cansado','tired','cansado','bedtime','adjective'],
+          ['Sick','Enfermo','sick','enfermo','sick','adjective'],
+          ['Excited','Ilusionado','excited','ilusionado','celebration','adjective'],
+          ['Calm','Tranquilo','calm','tranquilo','self-improvement','adjective'],
+          ['Worried','Preocupado','worried','preocupado','psychology','adjective'],
+          ['Bored','Aburrido','bored','aburrido','sentiment-neutral','adjective'],
+          ['Surprised','Sorprendido','surprised','sorprendido','sentiment-surprised','adjective'],
+          ['Love','Amor','love','amor','favorite','adjective'],
+        ],
+      },
+      {
+        'en': 'Describing', 'es': 'Describir', 'icon': 'palette',
+        'words': [
+          ['Big','Grande','big','grande','zoom-out-map','adjective'],
+          ['Small','Pequeño','small','pequeño','zoom-in-map','adjective'],
+          ['Hot','Caliente','hot','caliente','local-fire-department','adjective'],
+          ['Cold','Frío','cold','frío','ac-unit','adjective'],
+          ['Good','Bueno','good','bueno','thumb-up','adjective'],
+          ['Bad','Malo','bad','malo','thumb-down','adjective'],
+          ['Fast','Rápido','fast','rápido','speed','adjective'],
+          ['Slow','Lento','slow','lento','slow-motion-video','adjective'],
+          ['More','Más','more','más','add-circle','adjective'],
+          ['Different','Diferente','different','diferente','change-circle','adjective'],
+          ['Same','Igual','same','igual','drag-handle','adjective'],
+          ['Beautiful','Bonito','beautiful','bonito','auto-awesome','adjective'],
+        ],
+      },
+      {
+        'en': 'Social', 'es': 'Social', 'icon': 'waving-hand',
+        'words': [
+          ['Hello','Hola','hello','hola','waving-hand','social'],
+          ['Goodbye','Adiós','goodbye','adiós','waving-hand','social'],
+          ['Please','Por favor','please','por favor','volunteer-activism','social'],
+          ['Thank you','Gracias','thank you','gracias','favorite','social'],
+          ['Sorry','Perdón','sorry','perdón','sentiment-sad','social'],
+          ['Yes','Sí','yes','sí','check-circle','social'],
+          ['No','No','no','no','cancel','social'],
+          ['Maybe','Quizá','maybe','quizá','help-outline','social'],
+          ['I like','Me gusta','I like','me gusta','favorite','social'],
+          ['I don’t like','No me gusta','I don’t like','no me gusta','heart-broken','social'],
+          ['Wait','Espera','wait','espera','hourglass-empty','social'],
+          ['Again','Otra vez','again','otra vez','replay','social'],
+        ],
+      },
+      {
+        'en': 'Body', 'es': 'Cuerpo', 'icon': 'accessibility-new',
+        'words': [
+          ['Head','Cabeza','head','cabeza','face','noun'],
+          ['Hand','Mano','hand','mano','back-hand','noun'],
+          ['Foot','Pie','foot','pie','footprint','noun'],
+          ['Eyes','Ojos','eyes','ojos','visibility','noun'],
+          ['Mouth','Boca','mouth','boca','face','noun'],
+          ['Ears','Orejas','ears','orejas','hearing','noun'],
+          ['Tummy','Barriga','tummy','barriga','stomach','noun'],
+          ['Toilet','Aseo','toilet','aseo','wc','noun'],
+          ['Pain','Dolor','pain','dolor','healing','noun'],
+          ['Hungry','Tengo hambre','hungry','tengo hambre','restaurant','adjective'],
+          ['Thirsty','Tengo sed','thirsty','tengo sed','water-drop','adjective'],
+          ['Wash','Lavar','wash','lavar','wash','verb'],
+        ],
+      },
+      {
+        'en': 'Time', 'es': 'Tiempo', 'icon': 'schedule',
+        'words': [
+          ['Now','Ahora','now','ahora','schedule','noun'],
+          ['Later','Luego','later','luego','update','noun'],
+          ['Today','Hoy','today','hoy','today','noun'],
+          ['Tomorrow','Mañana','tomorrow','mañana','event','noun'],
+          ['Yesterday','Ayer','yesterday','ayer','history','noun'],
+          ['Morning','Mañana','morning','mañana','wb-sunny','noun'],
+          ['Afternoon','Tarde','afternoon','tarde','wb-cloudy','noun'],
+          ['Night','Noche','night','noche','bedtime','noun'],
+          ['Soon','Pronto','soon','pronto','hourglass-top','noun'],
+          ['Wait','Esperar','wait','esperar','hourglass-empty','verb'],
+          ['Finished','Terminado','finished','terminado','done-all','adjective'],
+          ['Again','Otra vez','again','otra vez','replay','adjective'],
+        ],
+      },
+    ];
+
+    for (var i = 0; i < categories.length; i++) {
+      final category = categories[i];
+      final nameEn = category['en']! as String;
+      final nameEs = category['es']! as String;
+      final existing = await db.query('boards', where: 'name = ?', whereArgs: [nameEn], limit: 1);
+      if (existing.isNotEmpty) continue;
+      final boardId = await db.insert('boards', {
+        'name': nameEn, 'grid_columns': 4, 'grid_rows': 3, 'is_home': 0,
+      });
+      await _insertSeedButton(db, homeId, 24 + i, [
+        nameEn, nameEs, nameEn, nameEs, category['icon']!, 'folder', boardId,
+      ]);
+      final words = category['words']! as List<List<String>>;
+      for (var index = 0; index < words.length; index++) {
+        await _insertSeedButton(db, boardId, index, words[index]);
+      }
     }
   }
 

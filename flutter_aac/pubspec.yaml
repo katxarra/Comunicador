@@ -11,7 +11,9 @@ dependencies:
   sqflite: ^2.4.1
   path_provider: ^2.1.5
   path: ^1.9.0
-  flutter_tts: ^4.2.2
+  audioplayers: ^6.5.1
+  sherpa_onnx: ^2.0.3
+  piper_phonemize: ^1.6.1
   image_picker: ^1.1.2
   file_selector: ^1.1.0
   archive: ^4.0.2
@@ -23,3 +25,10 @@ dev_dependencies:
   flutter_lints: ^5.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tts/bundled-en-us/model.onnx
+    - assets/tts/bundled-en-us/tokens.txt
+    - assets/tts/bundled-en-us/MODEL_CARD
+    - assets/tts/bundled-es-es/model.onnx
+    - assets/tts/bundled-es-es/tokens.txt
+    - assets/tts/bundled-es-es/MODEL_CARD

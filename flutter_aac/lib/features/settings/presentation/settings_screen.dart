@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../communication/providers/communication_providers.dart';
 import '../../caregiver/services/caregiver_auth_service.dart';
+import '../services/kiosk_mode_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -69,6 +71,108 @@ class SettingsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error.message?.toString() ?? 'Invalid PIN')),
+      );
+    }
+  }
+
+  Future<void> _manageKiosk(BuildContext context) async {
+    final auth = CaregiverAuthService.instance;
+    if (!await auth.hasPin()) {
+      if (!context.mounted) return;
+      await _changeCaregiverPin(context);
+      return;
+    }
+
+    final remaining = await auth.lockoutRemaining();
+    if (!context.mounted) return;
+    if (remaining != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Caregiver access is locked for ${remaining.inSeconds + 1} seconds.')),
+      );
+      return;
+    }
+
+    final pin = await _askPin(
+      context,
+      title: 'Caregiver verification',
+      label: 'Enter caregiver PIN to change kiosk mode',
+    );
+    if (pin == null || !context.mounted) return;
+    if (!await auth.verifyPin(pin)) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Incorrect PIN')),
+      );
+      return;
+    }
+
+    final kiosk = KioskModeService.instance;
+    try {
+      final owner = await kiosk.isDeviceOwner();
+      if (!context.mounted) return;
+      if (!owner) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Kiosk setup required'),
+            content: const SingleChildScrollView(
+              child: Text(
+                'This tablet is not provisioned as Device Owner, so Android will not allow the app to pin itself securely. '
+                'Provisioning normally requires a factory-reset or newly prepared tablet before normal setup is completed. '
+                'After setup, connect ADB and run:\n\n'
+                'adb shell dpm set-device-owner com.example.offline_aac/.AacDeviceAdminReceiver\n\n'
+                'Do not run this on a tablet you cannot safely reset. Back up its data first. '
+                'Then reopen this screen and enable kiosk mode. The app cannot grant itself Device Owner privileges.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      final active = await kiosk.isLockTaskActive();
+      if (!context.mounted) return;
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(active ? 'Exit kiosk mode?' : 'Enable kiosk mode?'),
+          content: Text(
+            active
+                ? 'This will release the tablet from the AAC-only lock so the caregiver can use Android normally.'
+                : 'The tablet will be restricted to this AAC app. A caregiver can return here and enter the PIN to exit.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(active ? 'Exit kiosk' : 'Enable kiosk'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !context.mounted) return;
+      if (active) {
+        await kiosk.disable();
+      } else {
+        await kiosk.enable();
+      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(active ? 'Kiosk mode disabled' : 'Kiosk mode enabled')),
+      );
+    } on PlatformException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to change kiosk mode')),
       );
     }
   }
@@ -151,6 +255,16 @@ class SettingsScreen extends ConsumerWidget {
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _changeCaregiverPin(context),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          leading: const Icon(Icons.tablet_android),
+          title: const Text('Kiosk mode'),
+          subtitle: const Text(
+            'Restrict this tablet to the AAC app. Requires Android Device Owner provisioning and caregiver PIN verification.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _manageKiosk(context),
         ),
         const SizedBox(height: 12),
         const ListTile(

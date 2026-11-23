@@ -1,42 +1,73 @@
 # Offline AAC — Flutter Android MVP
 
-Bilingual English/Spanish AAC communicator for Android tablets. App features do not call external APIs and do not require cloud accounts or in-app AI. Board data is stored in local SQLite; picked photos are copied into app-private storage.
+Bilingual English/Spanish AAC communicator for Android tablets. Board data, photos, speech synthesis and settings run locally. The app does not require cloud accounts, external APIs, or an Internet connection at runtime.
 
 ## Implemented
 - Riverpod state providers and feature-first project structure.
 - Local SQLite schema with stable button slots and a unique board/position constraint.
-- First-run seed: 24-button 6×4 Core Words board, plus Food and Places sub-boards with eight items each.
-- Fitzgerald Key pastel colours and a non-scrolling, responsive communication grid.
-- English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
+- First-run category-first board with core words and dedicated bilingual category folders.
+- Fitzgerald Key pastel colours for communication words, with distinct white pictogram folder tiles.
+- English/Spanish toggle updates board labels and the assembled phrase strip without moving slots.
 - Phrase assembly, speak, per-word speech highlighting, backspace and clear.
-- Caregiver editor protected by a caregiver-created 6–8 digit PIN. The PIN is stored locally as a salted PBKDF2-HMAC-SHA256 hash; five failed attempts trigger a one-minute lockout. Caregivers can set a PIN on first unlock and change it later from settings.
-- Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
-- Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
-- Caregiver three-second press-and-hold gesture opens the PIN prompt; it does not bypass authentication.
-- ZIP export and import using the Android file picker. Restore preflights the ZIP central directory before extraction, validates allowed paths and size limits, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
+- **Built-in offline speech:** American English and Castilian Spanish neural voices are bundled inside the APK. Speech is generated locally with sherpa-onnx and Piper phonemization; Android system TTS is not used.
+- Caregiver editor protected by a caregiver-created 6–8 digit PIN, stored locally as a salted PBKDF2-HMAC-SHA256 hash. Five failed attempts trigger a one-minute lockout.
+- Camera/gallery photos copied into app-private storage.
+- Touch accommodations, caregiver authentication, ZIP backup/restore with validation and rollback safeguards.
+- Optional Android Device Owner / Lock Task kiosk mode, inactive until explicitly provisioned and enabled by a caregiver.
 
-## Offline speech setup
-The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
+## Built-in offline voices
+
+The APK includes two quantized Piper VITS voices:
+
+| Language | Bundled voice | Voice model license |
+|---|---|---|
+| English (United States) | en_US-joe-medium-int8 | CC0 |
+| Spanish (Spain) | es_ES-davefx-medium-int8 | CC0 |
+
+The model archives are pinned by SHA-256 in `tool/prepare_voice_assets.sh`. The build script verifies each archive, discovers the actual ONNX model/token filenames and copies them into stable asset paths. Each upstream MODEL_CARD is bundled with the app to retain provenance and license information.
+
+**No Android voice installation is required.** Both voices are packaged into the APK and speech works without a network connection after installation.
+
+### Voice dependency licenses
+- sherpa-onnx: Apache-2.0.
+- piper_phonemize: GPL-3.0-or-later.
+- Selected English and Spanish voice models: CC0, according to their upstream model cards.
+
+Review and comply with each dependency and model license before distributing the app. The model cards are retained in the APK assets.
+
+## Android kiosk mode
+
+The app includes an optional Android Lock Task integration. It is deliberately inactive until the tablet is provisioned as Device Owner; the app cannot grant itself this privilege. Settings requires the caregiver PIN before enabling or disabling kiosk mode.
+
+For a dedicated tablet, provision Device Owner during initial device setup (normally after a factory reset and before adding accounts or completing normal setup). With USB debugging/ADB available, run:
+
+```bash
+adb shell dpm set-device-owner com.example.offline_aac/.AacDeviceAdminReceiver
+```
+
+Then open the app, go to Settings → Kiosk mode, and enable it. The app allowlists only itself for Lock Task. Test the caregiver exit path on the actual tablet before enabling kiosk mode.
+
+**Important recovery warning:** there is currently no in-app PIN reset or emergency kiosk-exit bypass. If the caregiver PIN is forgotten or the Settings exit route fails, regaining normal tablet access may require administrator recovery or a factory reset, potentially erasing local boards, photos and settings. Export and verify a backup first.
 
 ## Build
-Requires Flutter and Dart installed on the build computer. The Android platform scaffold is generated and committed by GitHub Actions.
+
+Requires Flutter, Dart, Bash, curl, tar and sha256sum. Voice model archives are fetched and checksum-verified at build time, then embedded in the APK. The installed app never downloads voice models.
 
 ```bash
 cd flutter_aac
+bash tool/prepare_voice_assets.sh
 flutter pub get
 dart run tool/prepare_android_manifest.dart
+dart format lib test tool
 flutter analyze
 flutter test
 flutter build apk --debug
+flutter build apk --release
 ```
 
-The GitHub Actions workflow generates the Android scaffold, applies the offline manifest configuration, and verifies that the app source manifest contains no `android.permission.INTERNET` permission while retaining the camera and TTS declarations. The gallery picker uses Android's system photo picker and does not require broad storage permission. Re-check the merged manifest when adding or upgrading plugins.
-
-## Development notes
-- See [`CHANGELOG.md`](CHANGELOG.md) for dated implementation notes, verification status, known limitations and the next work items. Update it with every substantial code change so development can resume from the repository.
+GitHub Actions runs the same voice preparation script, formatting, static analysis, tests, and debug/release APK builds. It checks that neither merged APK requests `android.permission.INTERNET`. The release APK uses temporary debug signing for evaluation; it is **not a signed production release**.
 
 ## Verification and release notes
-- GitHub Actions runs formatting, static analysis, unit tests and a debug APK build when Flutter source changes.
-- The Android Gradle project is committed under `android/`, so the Flutter app can be opened directly in Android Studio.
-- A successful debug build is not clinical validation. Test button size, dwell/touch settings, vocabulary, speech voices and grid motor-planning consistency with the intended user and their speech-language therapist before real-world deployment.
-- Before a production release, configure a release application ID, signing key, app icon, privacy notice, data retention policy and a tested recovery process for interrupted imports.
+- Test both bundled voices in airplane mode on the target tablet, including pronunciation, phrase length, startup time and audio interruption.
+- A successful build is not clinical validation. Test vocabulary, access method, speech intelligibility and motor-planning consistency with the intended user and their speech-language therapist.
+- Before production release, configure a release application ID, protected signing key, app icon, privacy notice, data retention policy and a tested recovery process.
