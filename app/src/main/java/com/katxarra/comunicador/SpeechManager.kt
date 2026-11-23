@@ -33,13 +33,12 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
     }
 
     /** Elige el mejor idioma disponible para no quedarse en silencio si falta es-ES. */
-    private fun selectLanguage() {
-        val candidates = listOf(
-            Locale("es", "ES"),
-            Locale("es"),
-            Locale.getDefault(),
-            Locale.US
-        )
+    private fun selectLanguage(language: String) {
+        val candidates = if (language == "en") {
+            listOf(Locale.US, Locale.UK, Locale.getDefault(), Locale("es", "ES"))
+        } else {
+            listOf(Locale("es", "ES"), Locale("es"), Locale.getDefault(), Locale.US)
+        }
         for (locale in candidates) {
             val result = textToSpeech.setLanguage(locale)
             if (result != TextToSpeech.LANG_MISSING_DATA &&
@@ -50,7 +49,12 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    fun isReady(): Boolean = ready\n\n    fun setLanguage(value: String) {\n        language = if (value == "en") "en" else "es"\n        if (ready) selectLanguage(language)\n    }
+    fun isReady(): Boolean = ready
+
+    fun setLanguage(value: String) {
+        language = if (value == "en") "en" else "es"
+        if (ready) selectLanguage(language)
+    }
 
     fun setSpeechRate(rate: Float) {
         speechRate = rate.coerceIn(0.5f, 1.5f)
