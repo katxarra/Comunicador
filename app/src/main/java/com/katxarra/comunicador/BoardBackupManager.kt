@@ -69,7 +69,7 @@ class BoardBackupManager(context: Context) {
         }
     }
 
-    fun import(input: InputStream): List<CommunicationBoard> {
+    fun importBackup(input: InputStream): List<CommunicationBoard> {
         val entries = linkedMapOf<String, ByteArray>()
         ZipInputStream(input.buffered()).use { zip ->
             var total = 0L
