@@ -55,10 +55,10 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: ./gradlew --no-daemon test
+        run: bash ./gradlew --no-daemon test
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: bash ./gradlew --no-daemon assembleDebug
 
       - name: Verify packaged APK has no INTERNET permission
         shell: bash
