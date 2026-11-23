@@ -386,6 +386,30 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       ),
       child: Row(
         children: [
+          FilledButton.icon(
+            onPressed: _speak,
+            icon: const Icon(Icons.directions_walk, size: 18),
+            label: Text(language == 'es' ? 'Ir' : 'Go'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFA8D8B0),
+              foregroundColor: const Color(0xFF14251A),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 6),
+          FilledButton.icon(
+            onPressed: () => unawaited(SpeechService.instance.stop()),
+            icon: const Icon(Icons.stop_circle, size: 18),
+            label: Text(language == 'es' ? 'Parar' : 'Stop'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFED91B2),
+              foregroundColor: const Color(0xFF32121F),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: GestureDetector(
               onTap: _speak,
