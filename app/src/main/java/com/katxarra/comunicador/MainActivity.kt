@@ -73,7 +73,6 @@ fun CommunicatorScreen(
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
-    val boardForUi = board.localized(language)
     LaunchedEffect(language) { speechManager.setLanguage(language) }
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
@@ -81,6 +80,7 @@ fun CommunicatorScreen(
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
+    val boardForUi = board.localized(language)
 
     fun updateBoard(updated: CommunicationBoard) {
         boards = boards.map { if (it.id == updated.id) updated else it }
