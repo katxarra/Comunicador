@@ -358,6 +358,30 @@ class BackupService {
       throw const FormatException('Database contains invalid AAC display or touch settings.');
     }
 
+    final encodedSalt = savedSettings['caregiver_pin_salt'];
+    final encodedHash = savedSettings['caregiver_pin_hash'];
+    if ((encodedSalt == null) != (encodedHash == null)) {
+      throw const FormatException('Caregiver PIN data is incomplete.');
+    }
+    if (encodedSalt != null && encodedHash != null) {
+      try {
+        final salt = base64Url.decode(encodedSalt);
+        final hash = base64Url.decode(encodedHash);
+        if (salt.length != 16 || hash.length != 32) {
+          throw const FormatException('Caregiver PIN salt or hash has an invalid length.');
+        }
+      } on FormatException {
+        throw const FormatException('Caregiver PIN data is malformed.');
+      }
+    }
+
+    final failedAttempts = int.tryParse(savedSettings['caregiver_pin_failed_attempts'] ?? '0');
+    final lockoutUntil = int.tryParse(savedSettings['caregiver_pin_lockout_until'] ?? '0');
+    if (failedAttempts == null || failedAttempts < 0 || failedAttempts >= 5 ||
+        lockoutUntil == null || lockoutUntil < 0) {
+      throw const FormatException('Caregiver PIN lockout settings are invalid.');
+    }
+
     final homes = await database.rawQuery(
       'SELECT COUNT(*) AS count FROM boards WHERE is_home = 1',
     );
