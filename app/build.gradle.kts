@@ -43,10 +43,9 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
 
-    // On-device neural TTS runtime. Voice models are added separately after
-    // their exact files, checksums, pronunciation and redistribution licences
-    // have been verified. The app does not download models at runtime.
-    implementation("com.github.k2-fsa:sherpa-onnx:v2.0.1")
+    // Official Android AAR (includes Android API classes and native ABIs).
+    // Run scripts/prepare_sherpa_android.py before building.
+    implementation(files("libs/sherpa-onnx-2.0.1.aar"))
 
     testImplementation("junit:junit:4.13.2")
 }
