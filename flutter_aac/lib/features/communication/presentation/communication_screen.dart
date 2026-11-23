@@ -395,7 +395,17 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     child: Row(
       children: [
         FilledButton.icon(
-          onPressed: BackupService.exportBackup,
+          onPressed: () async {
+            try {
+              await BackupService.exportBackup();
+            } catch (error) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Backup export failed: $error')),
+                );
+              }
+            }
+          },
           icon: const Icon(Icons.upload_file),
           label: const Text('Export ZIP'),
         ),
@@ -403,11 +413,21 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         OutlinedButton.icon(
           onPressed: () async {
             try {
-              await BackupService.importBackup();
-            } on UnsupportedError catch (error) {
+              final restored = await BackupService.importBackup();
+              if (restored && mounted) {
+                _phrase.clear();
+                _currentBoardId = await AppDatabase.instance.homeBoardId();
+                ref.invalidate(boardsProvider);
+                ref.invalidate(buttonsProvider(_currentBoardId!));
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('AAC backup restored successfully')),
+                );
+              }
+            } catch (error) {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(error.message ?? 'Import is not ready')),
+                  SnackBar(content: Text('Backup restore failed: $error')),
                 );
               }
             }
