@@ -574,7 +574,7 @@ class _GridCellState extends State<_GridCell> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: widget.adultMode ? 15 : 19,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: widget.adultMode ? FontWeight.w600 : FontWeight.w800,
                                 color: Colors.black87,
                               ),
                             ),
