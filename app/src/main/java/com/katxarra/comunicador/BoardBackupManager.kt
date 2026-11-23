@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -76,10 +77,18 @@ class BoardBackupManager(context: Context) {
                     "La copia contiene una ruta no permitida"
                 }
                 require(entry.name !in entries) { "La copia contiene archivos duplicados" }
-                val bytes = zip.readBytes()
-                total += bytes.size
-                require(total <= MAX_BACKUP_BYTES) { "La copia supera el límite de 100 MB" }
-                entries[entry.name] = bytes
+                val buffer = ByteArrayOutputStream()
+                val chunk = ByteArray(DEFAULT_BUFFER_SIZE)
+                var entrySize = 0L
+                while (true) {
+                    val count = zip.read(chunk)
+                    if (count < 0) break
+                    entrySize += count
+                    total += count
+                    require(total <= MAX_BACKUP_BYTES) { "La copia supera el límite de 100 MB" }
+                    buffer.write(chunk, 0, count)
+                }
+                entries[entry.name] = buffer.toByteArray()
                 zip.closeEntry()
             }
         }
@@ -96,14 +105,11 @@ class BoardBackupManager(context: Context) {
                     for (j in 0 until buttonsJson.length()) {
                         val item = buttonsJson.getJSONObject(j)
                         val visualType = VisualType.valueOf(item.getString("visualType"))
-                        var visualRef = item.optNullableString("visualRef")
+                        val visualRef = item.optNullableString("visualRef")
                         if (visualRef?.startsWith("backup-image:") == true) {
-                            val entryName = visualRef.removePrefix("backup-image:")
-                            val bytes = entries[entryName] ?: error("Falta una imagen de la copia")
-                            val destination = File(imageDirectory, "${UUID.randomUUID()}.img")
-                            imageDirectory.mkdirs()
-                            FileOutputStream(destination).use { it.write(bytes) }
-                            visualRef = destination.absolutePath
+                            require(visualRef.removePrefix("backup-image:") in entries) {
+                                "Falta una imagen de la copia"
+                            }
                         }
                         add(CommunicationButton(
                             id = item.getString("id"),
@@ -125,7 +131,18 @@ class BoardBackupManager(context: Context) {
             }
         }
         BoardBackupValidator.validate(boards)
-        return boards
+        return boards.map { board ->
+            board.copy(buttons = board.buttons.map { button ->
+                val ref = button.visualRef
+                if (ref?.startsWith("backup-image:") == true) {
+                    val bytes = entries[ref.removePrefix("backup-image:")]!!
+                    imageDirectory.mkdirs()
+                    val destination = File(imageDirectory, "${UUID.randomUUID()}.img")
+                    FileOutputStream(destination).use { it.write(bytes) }
+                    button.copy(visualRef = destination.absolutePath)
+                } else button
+            })
+        }
     }
 
     private companion object {
