@@ -44,6 +44,7 @@ internal object CategoryOperations {
 
     fun deleteTree(boards: List<CommunicationBoard>, categoryId: String): List<CommunicationBoard> {
         require(categoryId != "home") { "No se puede eliminar el tablero de inicio." }
+        require(boards.any { it.id == categoryId }) { "La categoría ya no existe." }
         val descendants = mutableSetOf(categoryId)
         var changed: Boolean
         do {
