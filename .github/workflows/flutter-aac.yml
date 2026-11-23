@@ -1,0 +1,57 @@
+name: Flutter AAC checks
+
+on:
+  push:
+    paths:
+      - "flutter_aac/**"
+      - ".github/workflows/flutter-aac.yml"
+  pull_request:
+    paths:
+      - "flutter_aac/**"
+      - ".github/workflows/flutter-aac.yml"
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_aac
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform scaffold
+        run: flutter create . --platforms=android
+
+      - name: Enforce offline Android permissions
+        run: dart run tool/prepare_android_manifest.dart
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Format source
+        run: dart format lib test tool
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-aac-debug-apk
+          path: flutter_aac/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
