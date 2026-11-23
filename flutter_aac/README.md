@@ -9,7 +9,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Fitzgerald Key pastel colours and a non-scrolling, responsive communication grid.
 - English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
 - Phrase assembly, speak, per-word speech highlighting, backspace and clear.
-- Caregiver editor protected by a caregiver-created 6–8 digit PIN. The PIN is stored locally as a salted PBKDF2-HMAC-SHA256 hash; five failed attempts trigger a one-minute lockout. PIN setup is required on first caregiver unlock.
+- Caregiver editor protected by a caregiver-created 6–8 digit PIN. The PIN is stored locally as a salted PBKDF2-HMAC-SHA256 hash; five failed attempts trigger a one-minute lockout. Caregivers can set a PIN on first unlock and change it later from settings.
 - Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
 - Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
 - Caregiver three-second press-and-hold gesture opens the PIN prompt; it does not bypass authentication.
