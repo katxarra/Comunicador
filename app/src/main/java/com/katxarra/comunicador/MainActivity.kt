@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
@@ -58,7 +59,10 @@ fun CommunicatorScreen(
 ) {
     var phraseTokens by remember { mutableStateOf(emptyList<PhraseToken>()) }
     var navigation by remember { mutableStateOf(listOf("home")) }
-    var boards by remember { mutableStateOf(boardStore.load()) }
+    var boards by remember { mutableStateOf(DefaultBoards.all) }
+    var boardsLoaded by remember { mutableStateOf(false) }
+    var storageError by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -72,8 +76,22 @@ fun CommunicatorScreen(
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
     val speechStatus by speechManager.status.collectAsState()
 
+    if (!boardsLoaded) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
+    LaunchedEffect(boardStore) {
+        boards = runCatching { boardStore.load() }.getOrElse {
+            storageError = true
+            DefaultBoards.all
+        }
+        boardsLoaded = true
+    }
     LaunchedEffect(language) { speechManager.setLanguage(language) }
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
@@ -84,8 +102,11 @@ fun CommunicatorScreen(
     val boardForUi = board.localized(language)
 
     fun updateBoard(updated: CommunicationBoard) {
-        boards = boards.map { if (it.id == updated.id) updated else it }
-        boardStore.save(boards)
+        val updatedBoards = boards.map { if (it.id == updated.id) updated else it }
+        boards = updatedBoards
+        coroutineScope.launch {
+            if (runCatching { boardStore.save(updatedBoards) }.isFailure) storageError = true
+        }
     }
 
     fun goHome() {
@@ -100,11 +121,19 @@ fun CommunicatorScreen(
     }
 
     fun restoreBoards() {
-        boardStore.reset()
-        boards = boardStore.load()
-        navigation = listOf("home")
-        phraseTokens = emptyList()
-        editing = false
+        coroutineScope.launch {
+            runCatching {
+                boardStore.reset()
+                boardStore.load()
+            }.onSuccess { restored ->
+                boards = restored
+                navigation = listOf("home")
+                phraseTokens = emptyList()
+                editing = false
+            }.onFailure {
+                storageError = true
+            }
+        }
     }
 
     if (showPinDialog) {
@@ -118,6 +147,19 @@ fun CommunicatorScreen(
                 } else {
                     pinError = true
                 }
+            }
+        )
+    }
+
+    if (storageError) {
+        AlertDialog(
+            onDismissRequest = { storageError = false },
+            title = { Text("Error de almacenamiento") },
+            text = {
+                Text("No se han podido guardar o cargar los tableros. Los datos antiguos se conservan para intentar recuperarlos.")
+            },
+            confirmButton = {
+                Button(onClick = { storageError = false }) { Text("Entendido") }
             }
         )
     }
