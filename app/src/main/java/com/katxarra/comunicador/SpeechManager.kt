@@ -17,6 +17,7 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
     private var ready = false
     private var speechRate = 0.9f
     private var volume = 1.0f
+    private var language = "es"
 
     private val speechAttributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
@@ -27,7 +28,7 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         ready = status == TextToSpeech.SUCCESS
         if (!ready) return
         runCatching { textToSpeech.setAudioAttributes(speechAttributes) }
-        selectLanguage()
+        selectLanguage(language)
         textToSpeech.setSpeechRate(speechRate)
     }
 
@@ -49,7 +50,7 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    fun isReady(): Boolean = ready
+    fun isReady(): Boolean = ready\n\n    fun setLanguage(value: String) {\n        language = if (value == "en") "en" else "es"\n        if (ready) selectLanguage(language)\n    }
 
     fun setSpeechRate(rate: Float) {
         speechRate = rate.coerceIn(0.5f, 1.5f)
