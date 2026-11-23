@@ -153,7 +153,7 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
                   value: boards.any((board) => board.id == targetBoardId) ? targetBoardId : null,
                   decoration: const InputDecoration(labelText: 'Destination board'),
                   items: boards
-                      .where((board) => board.id != widget.button?.boardId)
+                      .where((board) => board.id != (widget.button?.boardId ?? widget.boardId))
                       .map((board) => DropdownMenuItem(value: board.id, child: Text(board.name)))
                       .toList(),
                   onChanged: (value) => setState(() => targetBoardId = value),
