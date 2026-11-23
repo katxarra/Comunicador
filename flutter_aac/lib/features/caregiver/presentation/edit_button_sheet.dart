@@ -26,8 +26,11 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
   static const iconChoices = <String>[
     'person', 'favorite', 'add-circle', 'stop-circle', 'directions-walk',
     'help', 'check-circle', 'cancel', 'restaurant', 'local-drink',
-    'mood', 'groups', 'wc', 'place', 'toys', 'home', 'school',
-    'park', 'store', 'water-drop', 'cookie', 'apple',
+    'favorite-border', 'mood', 'person-outline', 'groups', 'handshake',
+    'change-circle', 'sentiment-satisfied', 'sentiment-dissatisfied',
+    'waving-hand', 'volunteer-activism', 'wc', 'restaurant-menu', 'place',
+    'toys', 'home', 'school', 'park', 'store', 'local-hospital', 'elderly',
+    'bakery-dining', 'water-drop', 'rice-bowl', 'lunch-dining', 'cookie', 'apple', 'eco',
   ];
 
   @override
@@ -208,9 +211,17 @@ IconData _iconFor(String name) {
     'stop-circle': Icons.stop_circle, 'directions-walk': Icons.directions_walk,
     'help': Icons.help, 'check-circle': Icons.check_circle, 'cancel': Icons.cancel,
     'restaurant': Icons.restaurant, 'local-drink': Icons.local_drink,
-    'mood': Icons.mood, 'groups': Icons.groups, 'wc': Icons.wc, 'place': Icons.place,
-    'toys': Icons.toys, 'home': Icons.home, 'school': Icons.school, 'park': Icons.park,
-    'store': Icons.store, 'water-drop': Icons.water_drop, 'cookie': Icons.cookie, 'apple': Icons.apple,
+    'favorite-border': Icons.favorite_border, 'mood': Icons.mood,
+    'person-outline': Icons.person_outline, 'groups': Icons.groups, 'handshake': Icons.handshake,
+    'change-circle': Icons.change_circle, 'sentiment-satisfied': Icons.sentiment_satisfied,
+    'sentiment-dissatisfied': Icons.sentiment_dissatisfied, 'waving-hand': Icons.waving_hand,
+    'volunteer-activism': Icons.volunteer_activism, 'wc': Icons.wc,
+    'restaurant-menu': Icons.restaurant_menu, 'place': Icons.place, 'toys': Icons.toys,
+    'home': Icons.home, 'school': Icons.school, 'park': Icons.park, 'store': Icons.store,
+    'local-hospital': Icons.local_hospital, 'elderly': Icons.elderly,
+    'bakery-dining': Icons.bakery_dining, 'water-drop': Icons.water_drop,
+    'rice-bowl': Icons.rice_bowl, 'lunch-dining': Icons.lunch_dining,
+    'cookie': Icons.cookie, 'apple': Icons.apple, 'eco': Icons.eco,
   };
   return icons[name] ?? Icons.image;
 }
