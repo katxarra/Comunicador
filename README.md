@@ -24,7 +24,7 @@ La implementación nativa Android es ahora la línea principal de desarrollo. El
 - Jetpack Compose + Material 3
 - Android SDK
 - Room/SQLite (migración de almacenamiento pendiente)
-- Motor de voz neural local empaquetado con la aplicación (pendiente de integrar y validar en Android).
+- Voz neural local Supertonic 3 integrada en `SpeechManager`, con español e inglés; la calidad de pronunciación regional y el audio deben validarse en una tablet física.
 
 ## Estructura
 
