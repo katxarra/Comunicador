@@ -39,11 +39,11 @@ void main() {
         if (xml.contains('<queries>')) {
           // Flutter's Android template already declares <queries> for
           // ACTION_PROCESS_TEXT. Add the TTS query inside the same element.
-          xml = xml.replaceFirst('<queries>', '<queries>\\n$ttsIntent');
+          xml = xml.replaceFirst('<queries>', '<queries>\n$ttsIntent');
         } else {
           xml = xml.replaceFirst(
             '<application',
-            '    <queries>\\n$ttsIntent    </queries>\\n\\n    <application',
+            '    <queries>\n$ttsIntent    </queries>\n\n    <application',
           );
         }
       }
