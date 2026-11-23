@@ -1,0 +1,85 @@
+name: Android Kotlin Compose checks
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - ".github/workflows/android-compose.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - ".github/workflows/android-compose.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-compose-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify app does not request internet access
+        shell: bash
+        run: |
+          if grep -R -n "android.permission.INTERNET" app/src; then
+            echo "The offline AAC app must not request INTERNET permission."
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon test
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify packaged APK has no INTERNET permission
+        shell: bash
+        run: |
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ]; then
+            echo "Android aapt tool was not found."
+            exit 1
+          fi
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          "$AAPT" dump permissions "$APK" > /tmp/aac-permissions.txt
+          if grep -q "android.permission.INTERNET" /tmp/aac-permissions.txt; then
+            cat /tmp/aac-permissions.txt
+            echo "The packaged AAC APK unexpectedly requests INTERNET permission."
+            exit 1
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: comunicador-kotlin-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
