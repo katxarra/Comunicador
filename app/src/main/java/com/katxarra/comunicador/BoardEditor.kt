@@ -1,6 +1,7 @@
 package com.katxarra.comunicador
 
 import android.content.Intent
+import java.util.UUID
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -13,34 +14,52 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) -> Unit) {
     var editingButton by remember { mutableStateOf<CommunicationButton?>(null) }
+    var pendingDelete by remember { mutableStateOf<CommunicationButton?>(null) }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Modo edición")
+        Text("Modo edición", style = MaterialTheme.typography.titleMedium)
         Text("Cada botón debe tener un apoyo visual: pictograma, foto o emoji provisional.")
 
-        board.buttons.forEach { button ->
+        board.buttons.forEachIndexed { index, button ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
-                Button(onClick = { editingButton = button }, modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(button.icon + " " + button.label)
+                    Text(
+                        if (button.targetBoardId != null) "Abre la categoría: ${button.targetBoardId}" else button.speech,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Button(onClick = {
-                    onBoardChanged(board.copy(buttons = board.buttons.filterNot { it.id == button.id }))
-                }) {
-                    Text("Eliminar")
-                }
+                OutlinedButton(
+                    onClick = { moveButton(board, index, index - 1, onBoardChanged) },
+                    enabled = index > 0,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) { Text("↑") }
+                OutlinedButton(
+                    onClick = { moveButton(board, index, index + 1, onBoardChanged) },
+                    enabled = index < board.buttons.lastIndex,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                ) { Text("↓") }
+                Button(onClick = { editingButton = button }) { Text("Editar") }
+                OutlinedButton(onClick = { pendingDelete = button }) { Text("Eliminar") }
             }
+            HorizontalDivider()
         }
 
         Button(
             onClick = {
                 editingButton = CommunicationButton(
-                    id = "new-button-" + (board.buttons.size + 1),
+                    id = "button-${UUID.randomUUID()}",
                     label = "Nuevo",
                     speech = "nuevo",
                     icon = "💬"
@@ -71,6 +90,44 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
             }
         )
     }
+
+    pendingDelete?.let { button ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Eliminar botón") },
+            text = {
+                Text(
+                    if (button.targetBoardId != null) {
+                        "¿Quieres quitar «${button.label}» de este tablero? El contenido de la categoría no se eliminará."
+                    } else {
+                        "¿Quieres eliminar «${button.label}» de este tablero? Esta acción no se puede deshacer."
+                    }
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onBoardChanged(board.copy(buttons = board.buttons.filterNot { it.id == button.id }))
+                    pendingDelete = null
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+private fun moveButton(
+    board: CommunicationBoard,
+    from: Int,
+    to: Int,
+    onBoardChanged: (CommunicationBoard) -> Unit
+) {
+    if (from !in board.buttons.indices || to !in board.buttons.indices) return
+    val reordered = board.buttons.toMutableList()
+    val moved = reordered.removeAt(from)
+    reordered.add(to, moved)
+    onBoardChanged(board.copy(buttons = reordered))
 }
 
 @Composable
@@ -142,22 +199,16 @@ private fun EditButtonDialog(
 
                 if (visualType == VisualType.PHOTO) {
                     Button(
-                        onClick = {
-                            photoPicker.launch(arrayOf("image/*"))
-                        },
+                        onClick = { photoPicker.launch(arrayOf("image/*")) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (visualRef.isBlank()) "📷 Elegir foto" else "📷 Cambiar foto")
                     }
-
                     photoError?.let {
                         Text(it, color = MaterialTheme.colorScheme.error)
                     }
                     if (visualRef.isNotBlank()) {
-                        Text(
-                            "Foto guardada en el dispositivo.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text("Foto guardada en el dispositivo.", style = MaterialTheme.typography.bodySmall)
                     }
                 } else if (visualType == VisualType.PICTOGRAM) {
                     Text("Pictograma")
@@ -203,12 +254,10 @@ private fun EditButtonDialog(
                         )
                     )
                 }
-            ) {
-                Text("Guardar")
-            }
+            ) { Text("Guardar") }
         },
         dismissButton = {
-            Button(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }
