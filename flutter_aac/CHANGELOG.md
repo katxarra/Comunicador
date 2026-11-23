@@ -100,3 +100,18 @@ This file records the implementation state so work can resume without relying on
 ### Verification
 - The corrected preparation script has been committed.
 - Re-run CI to verify archive extraction, Flutter analysis/tests, APK packaging and the offline permission checks.
+
+
+## 2026-11-23 — Full landscape reference layout
+
+### Changed
+- Reworked the landscape home board to follow the supplied communicator reference: a wide everyday-word grid with a separate category section below it.
+- All folder buttons are filtered into the category section, including the original Food and Places folders as well as the eight added categories.
+- Everyday words use six columns; category folders use a two-row, five-column layout so all ten categories are visible together on a landscape tablet.
+- Changed tile corners from pill-like cards to compact rounded rectangles closer to the reference interface.
+- Added prominent Go and Stop controls to the phrase bar; Stop interrupts local speech playback.
+
+### Verification still required
+- CI formatting, analysis, tests and APK builds.
+- Visual check on the actual tablet in landscape and portrait.
+- Confirm all ten category folders are visible, open correctly and preserve the back/home navigation.
