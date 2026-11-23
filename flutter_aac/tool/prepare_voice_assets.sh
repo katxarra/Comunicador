@@ -20,10 +20,10 @@ download_and_verify \
   "8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125" \
   "/tmp/aac-voice-es.tar.bz2"
 for required in \
-  "vits-piper-en_US-joe-medium-int8/en_US-joe-medium-int8.onnx" \
+  "vits-piper-en_US-joe-medium-int8/en_US-joe-medium.int8.onnx" \
   "vits-piper-en_US-joe-medium-int8/tokens.txt" \
   "vits-piper-en_US-joe-medium-int8/MODEL_CARD" \
-  "vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium-int8.onnx" \
+  "vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium.int8.onnx" \
   "vits-piper-es_ES-davefx-medium-int8/tokens.txt" \
   "vits-piper-es_ES-davefx-medium-int8/MODEL_CARD"; do
   test -s "$VOICE_DIR/$required" || { echo "Missing voice file: $required" >&2; exit 1; }
