@@ -52,7 +52,6 @@ class BackupService {
       throw StateError('AAC backup exceeds the 100 MB uncompressed size limit.');
     }
     final zipped = ZipEncoder().encode(archive);
-    if (zipped == null) throw StateError('Could not encode backup ZIP');
     if (zipped.length > _maxArchiveBytes) {
       throw StateError('AAC backup exceeds the 50 MB ZIP limit. Remove or resize some custom photos.');
     }
@@ -66,7 +65,7 @@ class BackupService {
   /// Existing database and images are backed up first and restored if installation
   /// fails.
   static Future<bool> importBackup() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['zip'],
       allowMultiple: false,
@@ -112,13 +111,9 @@ class BackupService {
           throw const FormatException('Database file is larger than the allowed limit.');
         }
 
-        final rawContent = entry.content;
-        if (rawContent is! List<int>) {
-          throw const FormatException('Backup contains an unsupported file entry.');
-        }
         final destination = File(p.join(stage.path, normalized));
         await destination.parent.create(recursive: true);
-        await destination.writeAsBytes(rawContent, flush: true);
+        await destination.writeAsBytes(entry.content, flush: true);
         if (normalized == 'offline_aac.db') stagedDatabase = destination;
       }
 
