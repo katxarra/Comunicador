@@ -311,14 +311,16 @@ class BackupService {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
     );
     final tableNames = tables.map((row) => row['name'] as String).toSet();
-    if (!tableNames.containsAll({'boards', 'buttons'}) || tableNames.length != 2) {
-      throw const FormatException('Database must contain only the expected AAC tables.');
+    if (!tableNames.containsAll({'boards', 'buttons', 'app_settings'}) || tableNames.length != 3) {
+      throw const FormatException('Database must contain only the expected AAC tables and settings.');
     }
 
     final boardColumns = await database.rawQuery('PRAGMA table_info(boards)');
     final buttonColumns = await database.rawQuery('PRAGMA table_info(buttons)');
+    final settingColumns = await database.rawQuery('PRAGMA table_info(app_settings)');
     final boardColumnNames = boardColumns.map((row) => row['name'] as String).toSet();
     final buttonColumnNames = buttonColumns.map((row) => row['name'] as String).toSet();
+    final settingColumnNames = settingColumns.map((row) => row['name'] as String).toSet();
 
     const requiredBoardColumns = {
       'id', 'name', 'grid_columns', 'grid_rows', 'is_home',
@@ -328,9 +330,28 @@ class BackupService {
       'speech_text_en', 'speech_text_es', 'icon_name', 'custom_image_path',
       'word_type', 'target_board_id',
     };
+    const requiredSettingColumns = {'setting_key', 'setting_value'};
     if (!boardColumnNames.containsAll(requiredBoardColumns) ||
-        !buttonColumnNames.containsAll(requiredButtonColumns)) {
+        !buttonColumnNames.containsAll(requiredButtonColumns) ||
+        !settingColumnNames.containsAll(requiredSettingColumns)) {
       throw const FormatException('Database schema does not match the AAC board format.');
+    }
+
+    final settingsRows = await database.query('app_settings');
+    final savedSettings = <String, String>{
+      for (final row in settingsRows)
+        row['setting_key'] as String: row['setting_value'] as String,
+    };
+    const requiredSettings = {
+      'language', 'adult_mode', 'tap_on_release', 'hold_delay_ms',
+    };
+    final delay = int.tryParse(savedSettings['hold_delay_ms'] ?? '');
+    if (!savedSettings.keys.toSet().containsAll(requiredSettings) ||
+        savedSettings['language'] != 'en' && savedSettings['language'] != 'es' ||
+        savedSettings['adult_mode'] != '0' && savedSettings['adult_mode'] != '1' ||
+        savedSettings['tap_on_release'] != '0' && savedSettings['tap_on_release'] != '1' ||
+        delay == null || delay < 0 || delay > 1000) {
+      throw const FormatException('Database contains invalid AAC display or touch settings.');
     }
 
     final homes = await database.rawQuery(
