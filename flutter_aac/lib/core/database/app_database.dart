@@ -354,7 +354,7 @@ class AppDatabase {
           ['Soon','Pronto','soon','pronto','hourglass-top','noun'],
           ['Wait','Esperar','wait','esperar','hourglass-empty','verb'],
           ['Finished','Terminado','finished','terminado','done-all','adjective'],
-          ['Again','Otra vez','again','otra vez','replay','adverb'],
+          ['Again','Otra vez','again','otra vez','replay','adjective'],
         ],
       },
     ];
