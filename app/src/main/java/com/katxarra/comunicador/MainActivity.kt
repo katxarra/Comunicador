@@ -185,10 +185,10 @@ fun CommunicatorScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            SmallTopButton("⌂ Inicio", onClick = { goHome() })
-            SmallTopButton(if (editing) "✓ Listo" else "← Atrás", onClick = { if (editing) editing = false else goBack() })
+            SmallTopButton(if (language == "en") "⌂ Home" else "⌂ Inicio", onClick = { goHome() })
+            SmallTopButton(if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "← Back" else "← Atrás"), onClick = { if (editing) editing = false else goBack() })
             SmallTopButton(
-                if (editing) "✓ Listo" else "🔊 Hablar",
+                if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "🔊 Speak" else "🔊 Hablar"),
                 enabled = editing || phrase.isNotBlank(),
                 onClick = {
                     if (editing) {
