@@ -170,8 +170,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                           editMode: editMode,
                           landscape: landscape,
                           tapOnRelease: tapOnRelease,
-                          holdDelayMs: holdDelayMs,
-                        ),
+                                    ),
                       ),
                     ),
                     if (editMode) _buildBackupActions(),
@@ -480,7 +479,6 @@ class _GridCell extends StatefulWidget {
     required this.adultMode,
     required this.editMode,
     required this.tapOnRelease,
-    required this.holdDelayMs,
     required this.onTap,
     required this.onLongHold,
   });
@@ -489,7 +487,6 @@ class _GridCell extends StatefulWidget {
   final AacButton? button;
   final String language;
   final bool adultMode, editMode, tapOnRelease;
-  final int holdDelayMs;
   final VoidCallback onTap, onLongHold;
 
   @override
