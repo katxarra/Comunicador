@@ -23,6 +23,7 @@ class CommunicationScreen extends ConsumerStatefulWidget {
 
 class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   int? _currentBoardId;
+  final List<int> _boardHistory = <int>[];
   final List<AacButton> _phrase = <AacButton>[];
   int _speakingIndex = -1;
   final Map<int, GlobalKey> _slotKeys = <int, GlobalKey>{};
@@ -77,7 +78,20 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
 
   Future<void> _goHome() async {
     final id = await AppDatabase.instance.homeBoardId();
-    if (mounted) setState(() => _currentBoardId = id);
+    if (mounted) {
+      setState(() {
+        _boardHistory.clear();
+        _currentBoardId = id;
+      });
+    }
+  }
+
+  void _goBack() {
+    if (_boardHistory.isEmpty) {
+      unawaited(_goHome());
+      return;
+    }
+    setState(() => _currentBoardId = _boardHistory.removeLast());
   }
 
   Future<void> _tapButton(AacButton button) async {
@@ -91,7 +105,10 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       return;
     }
     if (button.wordType == WordType.folder && button.targetBoardId != null) {
-      setState(() => _currentBoardId = button.targetBoardId);
+      setState(() {
+        _boardHistory.add(_currentBoardId ?? button.boardId);
+        _currentBoardId = button.targetBoardId;
+      });
       return;
     }
     setState(() => _phrase.add(button));
@@ -262,7 +279,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 final landscape = constraints.maxWidth > constraints.maxHeight;
                 return Column(
                   children: [
-                    _buildUtilityHeader(language, editMode),
+                    _buildUtilityHeader(language, editMode, showBack: boardId != home.id),
                     SizedBox(
                       height: constraints.maxHeight * (landscape ? 0.21 : 0.20),
                       child: _buildSpeechBar(language, adultMode),
@@ -293,13 +310,19 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     );
   }
 
-  Widget _buildUtilityHeader(String language, bool editMode) {
+  Widget _buildUtilityHeader(String language, bool editMode, {bool showBack = false}) {
     return Material(
       color: const Color(0xFF263A43),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(
           children: [
+            if (showBack)
+              IconButton(
+                tooltip: 'Back to previous folder',
+                onPressed: _goBack,
+                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+              ),
             IconButton(
               tooltip: 'Home',
               onPressed: _goHome,
@@ -720,9 +743,9 @@ class _GridCellState extends State<_GridCell> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: widget.adultMode ? 15 : 19,
-                                fontWeight: widget.adultMode ? FontWeight.w600 : FontWeight.w800,
-                                color: Colors.black87,
+                                fontSize: item.wordType == WordType.folder ? (widget.adultMode ? 13 : 15) : (widget.adultMode ? 15 : 19),
+                                fontWeight: item.wordType == WordType.folder ? FontWeight.w800 : (widget.adultMode ? FontWeight.w600 : FontWeight.w800),
+                                color: item.wordType == WordType.folder ? const Color(0xFF80511F) : Colors.black87,
                               ),
                             ),
                           ),
