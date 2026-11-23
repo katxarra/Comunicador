@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../communication/providers/communication_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -18,7 +19,10 @@ class SettingsScreen extends ConsumerWidget {
             'Slide across the grid and activate the button under your finger when you lift.',
           ),
           value: ref.watch(tapOnReleaseProvider),
-          onChanged: (value) => ref.read(tapOnReleaseProvider.notifier).state = value,
+          onChanged: (value) {
+            ref.read(tapOnReleaseProvider.notifier).state = value;
+            AppDatabase.instance.saveSetting('tap_on_release', value ? '1' : '0');
+          },
         ),
         const SizedBox(height: 12),
         Text('Hold delay / tap debounce: ${ref.watch(holdDelayProvider)} ms'),
@@ -28,7 +32,11 @@ class SettingsScreen extends ConsumerWidget {
           divisions: 20,
           value: ref.watch(holdDelayProvider).toDouble(),
           label: '${ref.watch(holdDelayProvider)} ms',
-          onChanged: (value) => ref.read(holdDelayProvider.notifier).state = value.round(),
+          onChanged: (value) {
+            final milliseconds = value.round();
+            ref.read(holdDelayProvider.notifier).state = milliseconds;
+            AppDatabase.instance.saveSetting('hold_delay_ms', milliseconds.toString());
+          },
         ),
         const Text(
           'After a button activates, repeated contacts inside this interval are ignored. '
@@ -39,7 +47,7 @@ class SettingsScreen extends ConsumerWidget {
           leading: Icon(Icons.offline_bolt),
           title: Text('Offline operation'),
           subtitle: Text(
-            'Boards, button text and custom photos stay on this tablet. '
+            'Boards, button text, custom photos and these preferences stay on this tablet. '
             'Download Android English and Spanish offline speech voices before disconnecting.',
           ),
         ),
