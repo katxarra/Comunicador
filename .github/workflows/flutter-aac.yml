@@ -34,8 +34,13 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate Android platform scaffold
-        run: flutter create . --platforms=android
+      - name: Generate Android platform scaffold when missing
+        run: |
+          if [ ! -f android/app/src/main/AndroidManifest.xml ]; then
+            flutter create . --platforms=android
+          else
+            echo "Android scaffold already committed; preserving native project files."
+          fi
 
       - name: Resolve packages
         run: flutter pub get
