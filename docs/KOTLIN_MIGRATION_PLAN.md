@@ -41,13 +41,14 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 - Rebuild the caregiver editor, PIN security, import/export and settings.
 
 ### Phase 4 — Offline speech
-- Integrate an Android-compatible local inference runtime and bundled voice assets.
-- Current candidate: sherpa-onnx Java/Kotlin API with Piper VITS voices. The official Gradle TTS guide documents the JitPack dependency and local VITS inference; the Android guide documents the Android dependency and native runtime packaging.
-- Pin one tested sherpa-onnx release consistently across the Android dependency, native libraries and API calls. Do not mix API examples from v1.x and v2.x.
-- Each voice package must include the ONNX model, tokens, model metadata/configuration, phonemizer data or lexicon as required by that model, and its model card/licence.
-- Validate the exact Castilian Spanish and English voice model licences before redistribution. sherpa-onnx's code licence does not automatically cover third-party voice models.
-- Copy model assets to app-private storage on first run, initialize inference off the UI thread, and synthesize/play PCM locally. Support stop/cancel, speech-rate control and language switching.
-- Verify speech in airplane mode on a physical tablet; no Android system TTS fallback.
+- [x] Integrate the official sherpa-onnx v2.0.1 Android AAR with a pinned SHA-256 digest and ARM64 native-library check.
+- [x] Bundle the Supertonic 3 INT8 multilingual voice model at build time with a pinned SHA-256 digest; the installed app performs no model downloads.
+- [x] Add an app-owned Kotlin speech manager with off-main-thread initialization and synthesis, Spanish/English routing, speed and app-only volume controls, audio focus, stop/cancel and native-resource cleanup.
+- [x] Expose LOADING/READY/ERROR state to the Compose UI.
+- [ ] Finish CI unit tests, APK build and packaged native/model/permission checks.
+- [ ] Add an instrumentation/smoke test that loads the model and synthesizes a short phrase in both languages.
+- [ ] Evaluate Spanish pronunciation on a physical tablet. Supertonic's generic `es` language option does not guarantee a Spain-specific accent; retain a Spain-specific model alternative if the target voice is not acceptable.
+- [ ] Verify speech in airplane mode on the target physical tablet; no Android system TTS fallback.
 
 ### Phase 5 — Kiosk and release readiness
 - Implement Device Owner / Lock Task with safe provisioning and a verified exit flow.
@@ -64,11 +65,11 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 - [x] English/Spanish selection is persisted and the current vocabulary has an initial translation map.\n- [ ] Complete translation coverage for every board, editor and settings screen.
 - [ ] Verify pictograms and user photos load offline on a physical tablet.
 - [ ] Existing caregiver content survives schema upgrades.
-- [ ] Bundled voices work in airplane mode without Android system voices.\n- [ ] TTS dependency, native ABI packaging, model metadata, lexicon/phonemizer data and voice licences are pinned and verified.
+- [ ] Bundled voices work in airplane mode without Android system voices.\n- [ ] TTS dependency, native ABI packaging, model metadata, voice licence and model checksum are pinned and verified.
 - [ ] Caregiver lock cannot be bypassed through ordinary app navigation.
 - [ ] Kiosk mode has a tested caregiver exit and recovery procedure.
 - [ ] Physical tablet tests pass before production release.
 
 ## Current known gaps
 
-The Kotlin prototype is still an early migration milestone. Android `TextToSpeech` currently depends on voices supplied by the operating system and therefore does **not** meet the bundled-voice requirement. Board persistence still uses a JSON blob in SharedPreferences rather than Room. The caregiver PIN has now moved to salted PBKDF2-HMAC-SHA256 with a persisted five-attempt cooldown, and legacy SHA-256 PINs are upgraded after successful verification; safe recovery still needs design. Selected photos are copied into app-private storage with file-size and image-dimension validation. The vocabulary and editor remain a subset of the Flutter MVP, and language translation coverage is incomplete. None of these interim features should be described as production-ready.
+The Kotlin prototype is still an early migration milestone. The neural speech implementation is now in place, but CI compilation and physical-device audio validation are not yet complete. Board persistence still uses a JSON blob in SharedPreferences rather than Room. The caregiver PIN has now moved to salted PBKDF2-HMAC-SHA256 with a persisted five-attempt cooldown, and legacy SHA-256 PINs are upgraded after successful verification; safe recovery still needs design. Selected photos are copied into app-private storage with file-size and image-dimension validation. The vocabulary and editor remain a subset of the Flutter MVP, and language translation coverage is incomplete. None of these interim features should be described as production-ready.
