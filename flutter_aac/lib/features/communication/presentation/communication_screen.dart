@@ -30,6 +30,23 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   DateTime? _lastActivation;
   bool _holdTriggered = false;
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPersistedSettings());
+  }
+
+  Future<void> _loadPersistedSettings() async {
+    final saved = await AppDatabase.instance.settings();
+    if (!mounted) return;
+    ref.read(languageProvider.notifier).state =
+        saved['language'] == 'es' ? 'es' : 'en';
+    ref.read(adultModeProvider.notifier).state = saved['adult_mode'] == '1';
+    ref.read(tapOnReleaseProvider.notifier).state = saved['tap_on_release'] == '1';
+    final delay = int.tryParse(saved['hold_delay_ms'] ?? '0') ?? 0;
+    ref.read(holdDelayProvider.notifier).state = delay.clamp(0, 1000);
+  }
+
   void _activateWithDebounce(VoidCallback action, int delayMs) {
     final now = DateTime.now();
     final delay = Duration(milliseconds: delayMs);
@@ -216,8 +233,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             ),
             TextButton(
               onPressed: () {
-                ref.read(languageProvider.notifier).state =
-                    language == 'en' ? 'es' : 'en';
+                final nextLanguage = language == 'en' ? 'es' : 'en';
+                ref.read(languageProvider.notifier).state = nextLanguage;
+                unawaited(AppDatabase.instance.saveSetting('language', nextLanguage));
               },
               child: Text(
                 language == 'en' ? '🇬🇧 EN  ⇄  ES 🇪🇸' : '🇪🇸 ES  ⇄  EN 🇬🇧',
@@ -227,7 +245,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             IconButton(
               tooltip: 'Toggle display theme',
               onPressed: () {
-                ref.read(adultModeProvider.notifier).state = !ref.read(adultModeProvider);
+                final nextMode = !ref.read(adultModeProvider);
+                ref.read(adultModeProvider.notifier).state = nextMode;
+                unawaited(AppDatabase.instance.saveSetting('adult_mode', nextMode ? '1' : '0'));
               },
               icon: const Icon(Icons.palette, color: Colors.white),
             ),
@@ -463,6 +483,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 _currentBoardId = await AppDatabase.instance.homeBoardId();
                 ref.invalidate(boardsProvider);
                 ref.invalidate(buttonsProvider(_currentBoardId!));
+                await _loadPersistedSettings();
+                if (!mounted) return;
                 setState(() {});
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('AAC backup restored successfully')),
