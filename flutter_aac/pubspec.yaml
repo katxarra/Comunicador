@@ -26,9 +26,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/tts/vits-piper-en_US-joe-medium-int8/en_US-joe-medium-int8.onnx
+    - assets/tts/vits-piper-en_US-joe-medium-int8/en_US-joe-medium.int8.onnx
     - assets/tts/vits-piper-en_US-joe-medium-int8/tokens.txt
     - assets/tts/vits-piper-en_US-joe-medium-int8/MODEL_CARD
-    - assets/tts/vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium-int8.onnx
+    - assets/tts/vits-piper-es_ES-davefx-medium-int8/es_ES-davefx-medium.int8.onnx
     - assets/tts/vits-piper-es_ES-davefx-medium-int8/tokens.txt
     - assets/tts/vits-piper-es_ES-davefx-medium-int8/MODEL_CARD
