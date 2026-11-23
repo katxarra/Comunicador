@@ -55,10 +55,10 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 - [ ] Debug APK builds in GitHub Actions.
 - [ ] APK requests no `android.permission.INTERNET`.
 - [ ] Landscape home screen visually matches the supplied reference at common tablet resolutions.
-- [ ] All 10 category folders are reachable and populated.
-- [ ] Phrase selection, edit, speak, stop and clear work.
-- [ ] English and Spanish content persists across relaunch.
-- [ ] Pictograms and user photos load offline.
+- [x] All 10 category folders are reachable and populated in the default board model.
+- [x] Phrase selection, token removal, stop and clear are wired in the Compose prototype.\n- [ ] Verify phrase speech and all controls on a physical tablet.
+- [x] English/Spanish selection is persisted and the current vocabulary has an initial translation map.\n- [ ] Complete translation coverage for every board, editor and settings screen.
+- [ ] Verify pictograms and user photos load offline on a physical tablet.
 - [ ] Existing caregiver content survives schema upgrades.
 - [ ] Bundled voices work in airplane mode without Android system voices.
 - [ ] Caregiver lock cannot be bypassed through ordinary app navigation.
@@ -67,4 +67,4 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 
 ## Current known gaps
 
-The Kotlin prototype predates the more complete Flutter MVP. Its current Android `TextToSpeech` wrapper depends on voices supplied by the operating system and therefore does **not** meet the bundled-voice requirement. Its SharedPreferences board store, simple PIN hashing, limited vocabulary boards and current editor are also interim implementations. They must not be described as production-ready.
+The Kotlin prototype is still an early migration milestone. Android `TextToSpeech` currently depends on voices supplied by the operating system and therefore does **not** meet the bundled-voice requirement. Board persistence still uses a JSON blob in SharedPreferences rather than Room. The caregiver PIN has now moved to salted PBKDF2-HMAC-SHA256 with a persisted five-attempt cooldown, and legacy SHA-256 PINs are upgraded after successful verification; safe recovery still needs design. Selected photos are copied into app-private storage with file-size and image-dimension validation. The vocabulary and editor remain a subset of the Flutter MVP, and language translation coverage is incomplete. None of these interim features should be described as production-ready.
