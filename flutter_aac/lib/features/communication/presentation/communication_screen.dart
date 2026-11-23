@@ -669,13 +669,15 @@ class _GridCellState extends State<_GridCell> {
           key: widget.cellKey,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: item == null
-                ? Colors.white.withValues(alpha: 0.65)
+            color: item == null || item.wordType == WordType.folder
+                ? Colors.white
                 : wordColor(item.wordType, adult: widget.adultMode),
             borderRadius: BorderRadius.circular(widget.adultMode ? 12 : 18),
             border: Border.all(
-              color: const Color(0xFF52636A).withValues(alpha: 0.28),
-              width: 1.2,
+              color: item?.wordType == WordType.folder
+                  ? const Color(0xFFE38B45)
+                  : const Color(0xFF52636A).withValues(alpha: 0.28),
+              width: item?.wordType == WordType.folder ? 2.2 : 1.2,
             ),
             boxShadow: const [
               BoxShadow(color: Color(0x10000000), blurRadius: 3, offset: Offset(0, 2)),
@@ -697,7 +699,7 @@ class _GridCellState extends State<_GridCell> {
                             child: Padding(
                               padding: const EdgeInsets.only(top: 8, left: 6, right: 6),
                               child: item.customImagePath == null
-                                  ? Icon(_iconFor(item.iconName), size: widget.adultMode ? 27 : 37, color: Colors.black87)
+                                  ? Icon(_iconFor(item.iconName), size: item.wordType == WordType.folder ? 46 : (widget.adultMode ? 27 : 37), color: Colors.black87)
                                   : FutureBuilder(
                                       future: ImageStorage.instance.resolve(item.customImagePath),
                                       builder: (context, snapshot) {
@@ -729,9 +731,9 @@ class _GridCellState extends State<_GridCell> {
               ),
               if (item?.wordType == WordType.folder)
                 const Positioned(
-                  top: 0,
-                  right: 0,
-                  child: Icon(Icons.folder, size: 22, color: Color(0xFF8A641E)),
+                  top: 4,
+                  right: 5,
+                  child: Icon(Icons.folder, size: 19, color: Color(0xFFB77932)),
                 ),
             ],
           ),
@@ -744,6 +746,28 @@ class _GridCellState extends State<_GridCell> {
 IconData _iconFor(String name) {
   const icons = <String, IconData>{
     'person': Icons.person, 'favorite': Icons.favorite, 'add-circle': Icons.add_circle,
+    'woman': Icons.woman, 'man': Icons.man, 'child-care': Icons.child_care,
+    'child-friendly': Icons.child_friendly, 'boy': Icons.boy, 'girl': Icons.girl,
+    'directions-run': Icons.directions_run, 'login': Icons.login, 'visibility': Icons.visibility,
+    'hearing': Icons.hearing, 'bedtime': Icons.bedtime, 'door-front': Icons.door_front_door,
+    'category': Icons.category, 'menu-book': Icons.menu_book, 'phone-android': Icons.phone_android,
+    'tablet': Icons.tablet, 'sports-soccer': Icons.sports_soccer, 'checkroom': Icons.checkroom,
+    'steps': Icons.directions_walk, 'shopping-bag': Icons.shopping_bag, 'music-note': Icons.music_note,
+    'tv': Icons.tv, 'key': Icons.key, 'chair': Icons.chair, 'mood-bad': Icons.mood_bad,
+    'sentiment-very-dissatisfied': Icons.sentiment_very_dissatisfied, 'celebration': Icons.celebration,
+    'self-improvement': Icons.self_improvement, 'psychology': Icons.psychology,
+    'sentiment-neutral': Icons.sentiment_neutral, 'sentiment-surprised': Icons.sentiment_very_satisfied,
+    'palette': Icons.palette, 'zoom-out-map': Icons.zoom_out_map, 'zoom-in-map': Icons.zoom_in_map,
+    'local-fire-department': Icons.local_fire_department, 'ac-unit': Icons.ac_unit,
+    'thumb-up': Icons.thumb_up, 'thumb-down': Icons.thumb_down, 'speed': Icons.speed,
+    'slow-motion-video': Icons.slow_motion_video, 'drag-handle': Icons.drag_handle,
+    'auto-awesome': Icons.auto_awesome, 'sentiment-sad': Icons.sentiment_dissatisfied,
+    'help-outline': Icons.help_outline, 'heart-broken': Icons.heart_broken, 'hourglass-empty': Icons.hourglass_empty,
+    'replay': Icons.replay, 'accessibility-new': Icons.accessibility_new, 'face': Icons.face,
+    'back-hand': Icons.back_hand, 'footprint': Icons.footprint, 'stomach': Icons.sick,
+    'healing': Icons.healing, 'wash': Icons.wash, 'schedule': Icons.schedule, 'update': Icons.update,
+    'today': Icons.today, 'event': Icons.event, 'history': Icons.history, 'wb-sunny': Icons.wb_sunny,
+    'wb-cloudy': Icons.wb_cloudy, 'hourglass-top': Icons.hourglass_top, 'done-all': Icons.done_all,
     'stop-circle': Icons.stop_circle, 'directions-walk': Icons.directions_walk,
     'help': Icons.help, 'check-circle': Icons.check_circle, 'cancel': Icons.cancel,
     'restaurant': Icons.restaurant, 'local-drink': Icons.local_drink,
