@@ -1,31 +1,31 @@
 # Offline AAC — Flutter MVP source
 
-Bilingual English/Spanish AAC starter for Android tablets. It has no app API integrations, cloud services, analytics or in-app AI. Communication boards and buttons are persisted in local SQLite.
+Bilingual English/Spanish AAC starter for Android tablets. No app API integrations, cloud services, analytics or in-app AI. Board data is stored in local SQLite.
 
 ## Included
 - Riverpod providers and feature-first folder structure.
 - SQLite schema with stable slot indices and a unique board/slot constraint.
-- First-run seeding: 24 Core Words buttons, Food folder and Places folder, each with eight vocabulary items.
-- Fitzgerald Key pastel colours and responsive fixed-grid communication view.
+- First-run seed: 24 Core Words buttons, Food folder and Places folder with eight words each.
+- Fitzgerald Key colours and a fixed responsive communication grid.
 - Phrase strip, English/Spanish toggle, speak, undo and clear.
-- Offline Android TTS through flutter_tts (uses installed OS voice packs).
-- Caregiver PIN editor (default 1234), bilingual labels and speech text, word type and folder target selection.
-- Camera/gallery image-picker entry points.
-- ZIP export for the SQLite database and app-private aac_images folder.
+- Android TTS via flutter_tts; device voice packs must be downloaded for offline speech.
+- Caregiver PIN editor (default 1234), bilingual labels, word types and folder destination.
+- Camera/gallery image picker entry points.
+- ZIP export for database and the app-private aac_images folder.
 
-## MVP limitations before production / clinical deployment
-- Import/restore is not wired yet. A safe restore needs file selection, ZIP path traversal checks, database close/reopen, transactional replacement and rollback.
-- Image picking currently stores the picked path in the button record; copying the image into a managed app-private folder and rendering that file in the grid remain to be implemented.
-- Tap-on-release and hold-delay settings are currently preference placeholders, not applied to grid interaction.
-- The three-second caregiver hold lock is not separately implemented; caregiver access currently uses PIN 1234.
-- Offline speech requires English (US) and Spanish (Spain) TTS voice packs downloaded in Android settings on the tablet before disconnecting it.
-- This directory is Flutter source, not a generated Android scaffold or signed APK.
+## Gaps before production or clinical deployment
+- ZIP import/restore is deliberately disabled. Safe restore needs file selection, archive path traversal validation, database close/reopen, replacement transaction and rollback.
+- Picked images are currently stored as paths in SQLite, not copied into managed app-private storage or rendered on the grid.
+- Tap-on-release and hold-delay are stored in settings but are not yet applied to the grid recognizer.
+- The caregiver 3-second hold gesture is not implemented; edit access currently uses PIN 1234.
+- Offline speech depends on voice packs installed in Android system settings. Download English (US) and Spanish (Spain) before disconnecting.
+- This folder is source code only, not a generated Android scaffold or signed APK.
 
-## Run
+## Create Android scaffold and run
 ```bash
 cd flutter_aac
 flutter create . --platforms=android
 flutter pub get
 flutter run
 ```
-No INTERNET permission is required. Add CAMERA permission to the Android manifest when using camera capture.
+No INTERNET permission is needed by the app. Add CAMERA permission to the Android manifest when camera capture is enabled.
