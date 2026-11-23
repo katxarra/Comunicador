@@ -14,7 +14,7 @@ Status: the official sherpa-onnx v2.0.1 Android AAR is now fetched and checksum-
 ## Runtime
 
 - Runtime: official Android AAR `sherpa-onnx-2.0.1.aar` from the upstream v2.0.1 GitHub release.
-- Build preparation: `python3 scripts/prepare_sherpa_android.py` downloads the AAR and upstream checksum, verifies SHA-256, and refuses to continue unless arm64-v8a native libraries are present.
+- Build preparation: `python3 scripts/prepare_sherpa_android.py` downloads the AAR, verifies it against the SHA-256 digest published in the upstream GitHub Release API, and refuses to continue unless arm64-v8a native libraries are present.
 - Gradle consumes the verified local AAR from `app/libs/`; the binary is intentionally not committed to Git.
 - The app build does not download anything at runtime. Network access is only needed by the developer/CI build preparation step.
 - Official Android examples expose `OfflineTts`, `getOfflineTtsConfig`, model-specific configuration and `GeneratedAudio`.
