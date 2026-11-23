@@ -1,5 +1,9 @@
 name: Flutter AAC checks
 
+concurrency:
+  group: flutter-aac-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
