@@ -84,6 +84,7 @@ private fun EditButtonDialog(
     var icon by remember(button.id) { mutableStateOf(button.icon) }
     var visualType by remember(button.id) { mutableStateOf(button.visualType) }
     var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
+    var photoError by remember(button.id) { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
 
@@ -91,12 +92,15 @@ private fun EditButtonDialog(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                context.contentResolver.takePersistableUriPermission(uri, flags)
-            }
-            visualType = VisualType.PHOTO
-            visualRef = uri.toString()
+            runCatching { LocalImageStore(context).importImage(uri) }
+                .onSuccess { privatePath ->
+                    visualType = VisualType.PHOTO
+                    visualRef = privatePath
+                    photoError = null
+                }
+                .onFailure { error ->
+                    photoError = error.message ?: "No se pudo importar la imagen"
+                }
         }
     }
 
