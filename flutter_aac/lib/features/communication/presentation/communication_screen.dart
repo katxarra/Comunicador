@@ -168,7 +168,6 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                           language: language,
                           adultMode: adultMode,
                           editMode: editMode,
-                          landscape: landscape,
                           tapOnRelease: tapOnRelease,
                                     ),
                       ),
@@ -314,7 +313,6 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     required String language,
     required bool adultMode,
     required bool editMode,
-    required bool landscape,
     required bool tapOnRelease,
     required int holdDelayMs,
   }) {
@@ -339,14 +337,19 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       onPointerCancel: (event) => _activePointers.remove(event.pointer),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-        child: GridView.builder(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final tileWidth = (constraints.maxWidth - 7 * (board.gridColumns - 1)) / board.gridColumns;
+            final tileHeight = (constraints.maxHeight - 7 * (board.gridRows - 1)) / board.gridRows;
+            final fittedAspectRatio = tileWidth / tileHeight;
+            return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           itemCount: slots.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: board.gridColumns,
             crossAxisSpacing: 7,
             mainAxisSpacing: 7,
-            childAspectRatio: landscape ? 1.18 : 0.92,
+            childAspectRatio: fittedAspectRatio,
           ),
           itemBuilder: (context, index) {
             final button = slots[index];
@@ -383,6 +386,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 _holdTriggered = true;
                 _unlockEdit();
               },
+            );
+          },
             );
           },
         ),
