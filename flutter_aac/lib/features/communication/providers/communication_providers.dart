@@ -1,0 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/models/aac_board.dart';
+import '../../../core/models/aac_button.dart';
+final boardsProvider = FutureProvider<List<AacBoard>>((ref) => AppDatabase.instance.boards());
+final buttonsProvider = FutureProvider.family<List<AacButton>, int>((ref, id) => AppDatabase.instance.buttons(id));
+final languageProvider = StateProvider<String>((ref) => 'en');
+final adultModeProvider = StateProvider<bool>((ref) => false);
+final editModeProvider = StateProvider<bool>((ref) => false);
+final tapOnReleaseProvider = StateProvider<bool>((ref) => false);
+final holdDelayProvider = StateProvider<int>((ref) => 0);
