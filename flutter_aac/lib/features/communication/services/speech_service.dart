@@ -31,6 +31,7 @@ class SpeechService {
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<void>? _completionSubscription;
   Future<void>? _initializing;
+  Completer<void>? _workerReady;
   bool _phonemizerReady = false;
   int _requestId = 0;
   int _activeRequest = 0;
@@ -64,6 +65,7 @@ class SpeechService {
     _phonemizerReady = true;
 
     _workerMessages = ReceivePort();
+    _workerReady = Completer<void>();
     _workerMessages!.listen(_handleWorkerMessage);
     _worker = await Isolate.spawn(
       _speechWorkerMain,
@@ -74,17 +76,9 @@ class SpeechService {
       debugName: 'aac-offline-speech',
     );
 
-    // Wait for the worker's command port before accepting speech requests.
-    final ready = Completer<void>();
-    late final StreamSubscription subscription;
-    subscription = _workerMessages!.listen((message) {
-      if (message is SendPort) {
-        _workerSendPort = message;
-        if (!ready.isCompleted) ready.complete();
-      }
-    });
-    await ready.future.timeout(const Duration(seconds: 30));
-    await subscription.cancel();
+    // ReceivePort is single-subscription; the shared handler completes this
+    // readiness future when the worker announces its command port.
+    await _workerReady!.future.timeout(const Duration(seconds: 30));
   }
 
   Future<String> _copyAsset(String assetPath, Directory root) async {
@@ -104,6 +98,9 @@ class SpeechService {
   void _handleWorkerMessage(dynamic message) {
     if (message is SendPort) {
       _workerSendPort = message;
+      if (_workerReady != null && !_workerReady!.isCompleted) {
+        _workerReady!.complete();
+      }
       return;
     }
     if (message is! Map) return;
@@ -176,7 +173,7 @@ class SpeechService {
     await wavFile.writeAsBytes(wav, flush: true);
 
     final durationMs = samples.length * 1000 ~/ sampleRate;
-    final weights = cleanedWords.map((word) => word.length.clamp(1, 30)).toList();
+    final weights = cleanedWords.map((word) => word.length.clamp(1, 30).toInt()).toList();
     final totalWeight = weights.fold<int>(0, (sum, value) => sum + value);
     var lastHighlighted = -1;
 
@@ -262,7 +259,11 @@ Uint8List _encodeWav(Float32List samples, int sampleRate) {
   return data.buffer.asUint8List();
 }
 
-Future<void> _speechWorkerMain(Map<String, Object> args) async {
+void _speechWorkerMain(Map<String, Object> args) {
+  unawaited(_runSpeechWorker(args));
+}
+
+Future<void> _runSpeechWorker(Map<String, Object> args) async {
   final replyPort = args['replyPort'] as SendPort;
   await sherpa.initBindingsAsync();
 
