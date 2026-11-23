@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun AacPhraseBar(
-    tokens: List<PhraseToken>,\n    language: String = "es",
+    tokens: List<PhraseToken>,
+    language: String = "es",
     onRemove: (Int) -> Unit,
     onClear: () -> Unit,
     onSpeak: () -> Unit,
