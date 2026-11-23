@@ -222,66 +222,49 @@ fun CommunicatorScreen(
                 }) { Text("✏️", color = Color.White, fontSize = 22.sp) }
             }
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(board.buttons, key = { it.id }) { button ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            if (button.targetBoardId != null) {
-                                navigation = navigation + button.targetBoardId
-                            } else {
-                                val pronounContext = mapOf(
-                                    "pronoun_i" to (1 to 1),
-                                    "pronoun_you" to (2 to 1),
-                                    "pronoun_he" to (3 to 1),
-                                    "pronoun_she" to (3 to 1),
-                                    "pronoun_we" to (1 to 2),
-                                    "pronoun_you_plural" to (2 to 2),
-                                    "pronoun_they" to (3 to 2)
-                                )[button.id]
+            AacBoardLayout(
+                board = board,
+                preferredColumns = columns,
+                onButtonClick = { button ->
+                    if (button.targetBoardId != null) {
+                        navigation = navigation + button.targetBoardId
+                    } else {
+                        val pronounContext = mapOf(
+                            "pronoun_i" to (1 to 1),
+                            "pronoun_you" to (2 to 1),
+                            "pronoun_he" to (3 to 1),
+                            "pronoun_she" to (3 to 1),
+                            "pronoun_we" to (1 to 2),
+                            "pronoun_you_plural" to (2 to 2),
+                            "pronoun_they" to (3 to 2)
+                        )[button.id]
 
-                                if (pronounContext != null) {
-                                    phraseTokens = phraseTokens.filterNot { it.type == WordType.PRONOUN } +
-                                        PhraseToken(
-                                            id = button.id,
-                                            text = button.speech,
-                                            type = WordType.PRONOUN,
-                                            person = pronounContext.first,
-                                            number = pronounContext.second
-                                        )
-                                } else {
-                                    val type = if (button.id in setOf(
-                                        "want_action", "eat", "drink_action", "go", "sleep_action",
-                                        "have_action", "make_action", "need_action", "can_action",
-                                        "see_action", "stop"
-                                    )) WordType.VERB else WordType.WORD
+                        if (pronounContext != null) {
+                            phraseTokens = phraseTokens.filterNot { it.type == WordType.PRONOUN } +
+                                PhraseToken(
+                                    id = button.id,
+                                    text = button.speech,
+                                    type = WordType.PRONOUN,
+                                    person = pronounContext.first,
+                                    number = pronounContext.second
+                                )
+                        } else {
+                            val type = if (button.id in setOf(
+                                "want_action", "eat", "drink_action", "go", "sleep_action",
+                                "have_action", "make_action", "need_action", "can_action",
+                                "see_action", "stop"
+                            )) WordType.VERB else WordType.WORD
 
-                                    phraseTokens = phraseTokens + PhraseToken(
-                                        id = button.id,
-                                        text = button.speech,
-                                        lemma = button.speech,
-                                        type = type
-                                    )
-                                }
-                            }
-                        },
-                        color = buttonColor(button),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            ButtonVisual(button = button, modifier = Modifier.size(52.dp))
-                            Text(button.label, fontSize = 14.sp, color = Color.Black, maxLines = 1)
+                            phraseTokens = phraseTokens + PhraseToken(
+                                id = button.id,
+                                text = button.speech,
+                                lemma = button.speech,
+                                type = type
+                            )
                         }
                     }
                 }
+            )
             }
         }
     }
