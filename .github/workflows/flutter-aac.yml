@@ -15,6 +15,9 @@ on:
       - ".github/workflows/flutter-aac.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
@@ -39,6 +42,16 @@ jobs:
 
       - name: Enforce offline Android permissions
         run: dart run tool/prepare_android_manifest.dart
+
+      - name: Commit generated Android platform scaffold
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flutter_aac/android
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add generated Android scaffold [skip ci]"
+            git push
+          fi
 
       - name: Format source
         run: dart format lib test tool
