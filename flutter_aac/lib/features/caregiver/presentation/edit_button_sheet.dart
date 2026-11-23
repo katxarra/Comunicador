@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/models/aac_button.dart';
+import '../../communication/providers/communication_providers.dart';
+
+class EditButtonSheet extends ConsumerStatefulWidget {
+  const EditButtonSheet({super.key, this.button, this.boardId, this.positionIndex});
+  final AacButton? button;
+  final int? boardId, positionIndex;
+  @override ConsumerState<EditButtonSheet> createState() => _EditButtonSheetState();
+}
+class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
+  late final TextEditingController en, es, speechEn, speechEs, icon;
+  late WordType type;
+  String? imagePath;
+  int? targetBoardId;
+  bool saving = false;
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.button;
+    en = TextEditingController(text: b?.labelEn ?? '');
+    es = TextEditingController(text: b?.labelEs ?? '');
+    speechEn = TextEditingController(text: b?.speechTextEn ?? '');
+    speechEs = TextEditingController(text: b?.speechTextEs ?? '');
+    icon = TextEditingController(text: b?.iconName ?? 'circle');
+    type = b?.wordType ?? WordType.noun;
+    imagePath = b?.customImagePath;
+    targetBoardId = b?.targetBoardId;
+  }
+  @override
+  void dispose() { en.dispose(); es.dispose(); speechEn.dispose(); speechEs.dispose(); icon.dispose(); super.dispose(); }
+  Future<void> pick(ImageSource source) async {
+    final file = await ImagePicker().pickImage(source: source, imageQuality: 85, maxWidth: 1200);
+    if (file != null) setState(() => imagePath = file.path);
+  }
+  Future<void> save() async {
+    if (en.text.trim().isEmpty || es.text.trim().isEmpty || saving) return;
+    setState(() => saving = true);
+    final original = widget.button;
+    final board = original?.boardId ?? widget.boardId!;
+    await AppDatabase.instance.saveButton(AacButton(
+      id: original?.id, boardId: board,
+      positionIndex: original?.positionIndex ?? widget.positionIndex!,
+      labelEn: en.text.trim(), labelEs: es.text.trim(),
+      speechTextEn: speechEn.text.trim().isEmpty ? en.text.trim() : speechEn.text.trim(),
+      speechTextEs: speechEs.text.trim().isEmpty ? es.text.trim() : speechEs.text.trim(),
+      iconName: icon.text.trim().isEmpty ? 'circle' : icon.text.trim(),
+      customImagePath: imagePath, wordType: type,
+      targetBoardId: type == WordType.folder ? targetBoardId : null,
+    ));
+    ref.invalidate(buttonsProvider(board));
+    if (mounted) Navigator.pop(context);
+  }
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.viewInsetsOf(context).bottom + 20),
+    child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(widget.button == null ? 'Create AAC button' : 'Edit AAC button', style: Theme.of(context).textTheme.headlineSmall),
+      TextField(controller: en, decoration: const InputDecoration(labelText: 'English label')),
+      TextField(controller: es, decoration: const InputDecoration(labelText: 'Spanish label')),
+      TextField(controller: speechEn, decoration: const InputDecoration(labelText: 'English speech text (optional)')),
+      TextField(controller: speechEs, decoration: const InputDecoration(labelText: 'Spanish speech text (optional)')),
+      TextField(controller: icon, decoration: const InputDecoration(labelText: 'Material icon key')),
+      DropdownButtonFormField<WordType>(value: type, decoration: const InputDecoration(labelText: 'Word type'),
+        items: WordType.values.map((v) => DropdownMenuItem(value: v, child: Text(v.name))).toList(),
+        onChanged: (v) => setState(() => type = v ?? WordType.noun)),
+      if (type == WordType.folder) FutureBuilder(
+        future: AppDatabase.instance.boards(),
+        builder: (context, snapshot) {
+          final boards = snapshot.data ?? [];
+          return DropdownButtonFormField<int>(
+            value: boards.any((b) => b.id == targetBoardId) ? targetBoardId : null,
+            decoration: const InputDecoration(labelText: 'Destination board'),
+            items: boards.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+            onChanged: (v) => setState(() => targetBoardId = v),
+          );
+        },
+      ),
+      Wrap(spacing: 8, children: [
+        OutlinedButton.icon(onPressed: () => pick(ImageSource.camera), icon: const Icon(Icons.camera_alt), label: const Text('Camera')),
+        OutlinedButton.icon(onPressed: () => pick(ImageSource.gallery), icon: const Icon(Icons.photo_library), label: const Text('Gallery')),
+      ]),
+      if (imagePath != null) Text('Selected image: ${imagePath!.split('/').last}'),
+      const SizedBox(height: 16),
+      FilledButton(onPressed: saving ? null : save, child: Text(saving ? 'Saving…' : 'Save button')),
+    ])),
+  );
+}
