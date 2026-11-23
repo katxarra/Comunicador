@@ -13,7 +13,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
 - Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
 - Caregiver three-second press-and-hold lock gesture.
-- ZIP export and import. Restore validates allowed archive paths and payload sizes, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
+- ZIP export and import using the Android file picker. Restore preflights the ZIP central directory before extraction, validates allowed paths and size limits, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
 
 ## Offline speech setup
 The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
@@ -25,6 +25,7 @@ Requires Flutter and Dart installed on the build computer.
 cd flutter_aac
 flutter create . --platforms=android
 flutter pub get
+dart run tool/prepare_android_manifest.dart
 flutter analyze
 flutter test
 flutter build apk --debug
