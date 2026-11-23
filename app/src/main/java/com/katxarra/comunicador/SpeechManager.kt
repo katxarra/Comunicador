@@ -3,69 +3,97 @@ package com.katxarra.comunicador
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.os.Bundle
-import android.speech.tts.TextToSpeech
-import java.util.Locale
+import android.media.AudioTrack
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.getOfflineTtsConfig
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
-class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
+/**
+ * Offline neural speech for the AAC communicator.
+ *
+ * The Supertonic 3 model is bundled in app assets. Initialization, inference
+ * and PCM playback run on a dedicated worker thread; no Android system TTS
+ * engine or network service is used.
+ */
+class SpeechManager(context: Context) {
     private val appContext = context.applicationContext
     private val audioManager =
         appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    private val textToSpeech = TextToSpeech(appContext, this)
+    private val worker = Executors.newSingleThreadExecutor()
+    private val closed = AtomicBoolean(false)
+    private val utteranceGeneration = AtomicLong(0L)
+
+    @Volatile
     private var ready = false
-    private var speechRate = 0.9f
-    private var volume = 1.0f
+
+    @Volatile
+    private var initializationError: String? = null
+
+    @Volatile
     private var language = "es"
 
-    private val speechAttributes: AudioAttributes = AudioAttributes.Builder()
+    @Volatile
+    private var speechRate = 0.9f
+
+    @Volatile
+    private var volume = 1.0f
+
+    @Volatile
+    private var activeTrack: AudioTrack? = null
+
+    // Accessed only on worker.
+    private var tts: OfflineTts? = null
+
+    private val speechAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    override fun onInit(status: Int) {
-        ready = status == TextToSpeech.SUCCESS
-        if (!ready) return
-        runCatching { textToSpeech.setAudioAttributes(speechAttributes) }
-        selectLanguage(language)
-        textToSpeech.setSpeechRate(speechRate)
-    }
-
-    /** Elige el mejor idioma disponible para no quedarse en silencio si falta es-ES. */
-    private fun selectLanguage(language: String) {
-        val candidates = if (language == "en") {
-            listOf(Locale.US, Locale.UK, Locale.getDefault(), Locale("es", "ES"))
-        } else {
-            listOf(Locale("es", "ES"), Locale("es"), Locale.getDefault(), Locale.US)
-        }
-        for (locale in candidates) {
-            val result = textToSpeech.setLanguage(locale)
-            if (result != TextToSpeech.LANG_MISSING_DATA &&
-                result != TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
-                return
+    init {
+        worker.execute {
+            try {
+                val config = getOfflineTtsConfig(
+                    modelDir = MODEL_ASSET_DIR,
+                    isSupertonic = true,
+                    durationPredictor = "duration_predictor.int8.onnx",
+                    textEncoder = "text_encoder.int8.onnx",
+                    vectorEstimator = "vector_estimator.int8.onnx",
+                    supertonicVocoder = "vocoder.int8.onnx",
+                    ttsJson = "tts.json",
+                    unicodeIndexer = "unicode_indexer.bin",
+                    voiceStyle = "voice.bin",
+                    numThreads = 2
+                )
+                tts = OfflineTts(
+                    assetManager = appContext.assets,
+                    config = config
+                )
+                ready = true
+            } catch (error: Throwable) {
+                initializationError = error.message ?: error.javaClass.simpleName
+                ready = false
             }
         }
     }
 
     fun isReady(): Boolean = ready
 
+    fun getInitializationError(): String? = initializationError
+
     fun setLanguage(value: String) {
         language = if (value == "en") "en" else "es"
-        if (ready) selectLanguage(language)
     }
 
     fun setSpeechRate(rate: Float) {
-        speechRate = rate.coerceIn(0.5f, 1.5f)
-        if (ready) textToSpeech.setSpeechRate(speechRate)
+        speechRate = rate.coerceIn(0.65f, 1.35f)
     }
 
-    /**
-     * Ajusta el volumen de la voz (0..1).
-     * Si [applyToStream] es true, aplica también el volumen multimedia del sistema,
-     * de modo que el control tenga efecto real en la salida de audio.
-     */
     fun setVolume(value: Float, applyToStream: Boolean = false) {
         volume = value.coerceIn(0f, 1f)
         if (applyToStream) {
@@ -78,37 +106,134 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
                 )
             }
         }
+        activeTrack?.let { track -> runCatching { track.setVolume(volume) } }
     }
 
     fun speak(text: String) {
-        if (!ready || text.isBlank()) return
-        requestAudioFocus()
-        val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
+        if (closed.get() || !ready || text.isBlank()) return
+
+        val generation = utteranceGeneration.incrementAndGet()
+        worker.execute {
+            if (closed.get() || generation != utteranceGeneration.get()) return@execute
+            synthesizeAndPlay(text.trim(), generation)
         }
-        textToSpeech.speak(
-            text.trim(),
-            TextToSpeech.QUEUE_FLUSH,
-            params,
-            "comunicador-phrase"
-        )
     }
 
-    private fun requestAudioFocus() {
-        val request = AudioFocusRequest
-            .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(speechAttributes)
-            .setWillPauseWhenDucked(false)
-            .build()
-        runCatching { audioManager.requestAudioFocus(request) }
+    private fun synthesizeAndPlay(text: String, generation: Long) {
+        val engine = tts ?: return
+        val currentLanguage = language
+        var track: AudioTrack? = null
+        var focusRequest: AudioFocusRequest? = null
+
+        try {
+            val sampleRate = engine.sampleRate()
+            val minBuffer = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            check(minBuffer > 0) { "Android no pudo crear el búfer de audio" }
+
+            track = AudioTrack.Builder()
+                .setAudioAttributes(speechAttributes)
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(maxOf(minBuffer, sampleRate / 4 * 2))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            track.setVolume(volume)
+            activeTrack = track
+
+            focusRequest = AudioFocusRequest.Builder(
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            )
+                .setAudioAttributes(speechAttributes)
+                .setWillPauseWhenDucked(false)
+                .build()
+            audioManager.requestAudioFocus(focusRequest)
+
+            track.play()
+
+            val generationConfig = GenerationConfig(
+                sid = DEFAULT_SPEAKER_ID,
+                speed = speechRate,
+                numSteps = 8,
+                extra = mapOf("lang" to currentLanguage)
+            )
+
+            engine.generateWithConfigAndCallback(
+                text = text,
+                config = generationConfig
+            ) { samples ->
+                if (closed.get() || generation != utteranceGeneration.get()) {
+                    return@generateWithConfigAndCallback 0
+                }
+
+                val pcm = ShortArray(samples.size) { index ->
+                    (samples[index].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                }
+
+                var offset = 0
+                while (offset < pcm.size) {
+                    if (closed.get() || generation != utteranceGeneration.get()) {
+                        return@generateWithConfigAndCallback 0
+                    }
+                    val written = track.write(
+                        pcm,
+                        offset,
+                        pcm.size - offset,
+                        AudioTrack.WRITE_BLOCKING
+                    )
+                    if (written <= 0) {
+                        return@generateWithConfigAndCallback 0
+                    }
+                    offset += written
+                }
+                1
+            }
+        } catch (error: Throwable) {
+            initializationError = error.message ?: error.javaClass.simpleName
+        } finally {
+            runCatching {
+                if (track != null && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.stop()
+                }
+            }
+            runCatching { track?.release() }
+            if (activeTrack === track) activeTrack = null
+            focusRequest?.let { request ->
+                runCatching { audioManager.abandonAudioFocusRequest(request) }
+            }
+        }
     }
 
     fun stop() {
-        textToSpeech.stop()
+        utteranceGeneration.incrementAndGet()
+        activeTrack?.let { track ->
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+        }
     }
 
     fun shutdown() {
-        textToSpeech.stop()
-        textToSpeech.shutdown()
+        if (!closed.compareAndSet(false, true)) return
+        stop()
+        worker.execute {
+            runCatching { tts?.free() }
+            tts = null
+            ready = false
+        }
+        worker.shutdown()
+    }
+
+    private companion object {
+        const val MODEL_ASSET_DIR =
+            "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+        const val DEFAULT_SPEAKER_ID = 0
     }
 }
