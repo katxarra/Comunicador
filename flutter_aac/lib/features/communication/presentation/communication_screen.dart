@@ -746,8 +746,8 @@ class _GridCellState extends State<_GridCell> {
 IconData _iconFor(String name) {
   const icons = <String, IconData>{
     'person': Icons.person, 'favorite': Icons.favorite, 'add-circle': Icons.add_circle,
-    'woman': Icons.woman, 'man': Icons.man, 'child-care': Icons.child_care,
-    'child-friendly': Icons.child_friendly, 'boy': Icons.boy, 'girl': Icons.girl,
+    'woman': Icons.person, 'man': Icons.person_outline, 'child-care': Icons.child_care,
+    'child-friendly': Icons.child_friendly, 'boy': Icons.person, 'girl': Icons.person_outline,
     'directions-run': Icons.directions_run, 'login': Icons.login, 'visibility': Icons.visibility,
     'hearing': Icons.hearing, 'bedtime': Icons.bedtime, 'door-front': Icons.door_front_door,
     'category': Icons.category, 'menu-book': Icons.menu_book, 'phone-android': Icons.phone_android,
@@ -764,8 +764,8 @@ IconData _iconFor(String name) {
     'auto-awesome': Icons.auto_awesome, 'sentiment-sad': Icons.sentiment_dissatisfied,
     'help-outline': Icons.help_outline, 'heart-broken': Icons.heart_broken, 'hourglass-empty': Icons.hourglass_empty,
     'replay': Icons.replay, 'accessibility-new': Icons.accessibility_new, 'face': Icons.face,
-    'back-hand': Icons.back_hand, 'footprint': Icons.footprint, 'stomach': Icons.sick,
-    'healing': Icons.healing, 'wash': Icons.wash, 'schedule': Icons.schedule, 'update': Icons.update,
+    'back-hand': Icons.back_hand, 'footprint': Icons.directions_walk, 'stomach': Icons.sick,
+    'healing': Icons.healing, 'wash': Icons.cleaning_services, 'schedule': Icons.schedule, 'update': Icons.update,
     'today': Icons.today, 'event': Icons.event, 'history': Icons.history, 'wb-sunny': Icons.wb_sunny,
     'wb-cloudy': Icons.wb_cloudy, 'hourglass-top': Icons.hourglass_top, 'done-all': Icons.done_all,
     'stop-circle': Icons.stop_circle, 'directions-walk': Icons.directions_walk,
