@@ -45,4 +45,22 @@ class CommunicationModelsTest {
     fun grammarOffPreservesConfiguredText() {
         assertEquals("querer", GrammarEngine.apply("querer", GrammarMode.OFF))
     }
+
+    @Test
+    fun phraseBuilderConjugatesVerbUsingSelectedPronoun() {
+        val tokens = listOf(
+            PhraseToken("pronoun_you_plural", "vosotros", type = WordType.PRONOUN, person = 2, number = 2),
+            PhraseToken("eat", "comer", lemma = "comer", type = WordType.VERB)
+        )
+        assertEquals("vosotros coméis", PhraseBuilder.render(tokens, grammarEnabled = true))
+    }
+
+    @Test
+    fun phraseBuilderLeavesConfiguredWordsUntouchedWhenGrammarIsOff() {
+        val tokens = listOf(
+            PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("want_action", "querer", lemma = "querer", type = WordType.VERB)
+        )
+        assertEquals("yo querer", PhraseBuilder.render(tokens, grammarEnabled = false))
+    }
 }
