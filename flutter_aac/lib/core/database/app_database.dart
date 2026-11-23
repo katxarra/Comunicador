@@ -29,7 +29,7 @@ class AppDatabase {
     final file = await databaseFile;
     _db = await openDatabase(
       file.path,
-      version: 1,
+      version: 2,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''
@@ -60,6 +60,12 @@ class AppDatabase {
         ''');
         await db.execute('CREATE INDEX buttons_board_order ON buttons(board_id, position_index)');
         await _seed(db);
+        await _createSettings(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createSettings(db);
+        }
       },
     );
     return _db!;
@@ -76,6 +82,50 @@ class AppDatabase {
   Future<void> reopen() async {
     await closeForRestore();
     await database;
+  }
+
+  Future<void> _createSettings(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value TEXT NOT NULL
+      )
+    ''');
+    const defaults = <String, String>{
+      'language': 'en',
+      'adult_mode': '0',
+      'tap_on_release': '0',
+      'hold_delay_ms': '0',
+    };
+    for (final entry in defaults.entries) {
+      await db.insert(
+        'app_settings',
+        {'setting_key': entry.key, 'setting_value': entry.value},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
+
+  Future<Map<String, String>> settings() async {
+    final rows = await (await database).query('app_settings');
+    return {
+      for (final row in rows)
+        row['setting_key'] as String: row['setting_value'] as String,
+    };
+  }
+
+  Future<void> saveSetting(String key, String value) async {
+    const allowedKeys = {
+      'language', 'adult_mode', 'tap_on_release', 'hold_delay_ms',
+    };
+    if (!allowedKeys.contains(key)) {
+      throw ArgumentError.value(key, 'key', 'Unknown AAC setting');
+    }
+    await (await database).insert(
+      'app_settings',
+      {'setting_key': key, 'setting_value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> _seed(Database db) async {
