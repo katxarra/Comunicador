@@ -1,26 +1,58 @@
 # Comunicador
 
-Aplicación Android de Comunicación Aumentativa y Alternativa (CAA).
+Aplicación Android de Comunicación Aumentativa y Alternativa (CAA), desarrollada con **Kotlin + Jetpack Compose**.
 
-## Objetivo
+## Dirección técnica
 
-Crear un comunicador configurable para Android, inspirado en las necesidades de CAA, con:
+La implementación nativa Android es ahora la línea principal de desarrollo. El proyecto Flutter anterior se conserva temporalmente en `flutter_aac/` como referencia funcional y respaldo durante la migración; no se elimina ni se considera la versión Android definitiva.
 
-- Tableros de pictogramas
-- Texto a voz (TTS)
-- Frases y palabras
-- Categorías y navegación
-- Botones configurables
-- Editor de tableros
-- Almacenamiento local
-- Accesibilidad
+## Objetivos del producto
 
-## Estado
-
-🚧 Proyecto inicial.
+- Tableros AAC con pictogramas y fotografías locales.
+- Construcción de frases con controles de hablar, repetir, detener y borrar.
+- Categorías y subtableros, con una pantalla de inicio optimizada para tablet en horizontal.
+- Interfaz y vocabulario en español e inglés.
+- Editor protegido para cuidadores mediante PIN.
+- Almacenamiento local y funcionamiento sin conexión.
+- Voz incluida en la aplicación: no depender de las voces instaladas en Android ni de servicios en la nube.
+- Modo quiosco Android opcional mediante Device Owner / Lock Task, desactivado por defecto.
+- Importación y exportación local de tableros.
 
 ## Tecnología
 
 - Kotlin
-- Jetpack Compose
-- Material 3
+- Jetpack Compose + Material 3
+- Android SDK
+- Room/SQLite (migración de almacenamiento pendiente)
+- Motor de voz neural local empaquetado con la aplicación (pendiente de integrar y validar en Android).
+
+## Estructura
+
+- `app/`: aplicación nativa Kotlin.
+- `flutter_aac/`: implementación Flutter anterior, conservada durante la migración.
+- `docs/KOTLIN_MIGRATION_PLAN.md`: plan de paridad y criterios de aceptación.
+- `docs/IDEAS_Y_REFERENCIAS.md`: requisitos y referencias de diseño.
+
+## Estado de migración
+
+La rama `feature/kotlin-compose-migration` inicia la migración. La existencia de código Kotlin previo no significa que todas las funciones estén migradas ni verificadas. Consulta el plan de migración y las ejecuciones de GitHub Actions antes de instalar una compilación.
+
+## Desarrollo
+
+Requisitos: Android Studio/JDK 17 y Android SDK 35.
+
+En Windows:
+
+```powershell
+.\gradlew.bat test
+.\gradlew.bat assembleDebug
+```
+
+En macOS/Linux:
+
+```bash
+./gradlew test
+./gradlew assembleDebug
+```
+
+La aplicación debe seguir sin permiso `INTERNET`. Las pruebas de funcionamiento real, audio sin conexión, modo quiosco y actualización de datos deben realizarse también en una tablet física.
