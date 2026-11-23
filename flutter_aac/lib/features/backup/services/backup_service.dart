@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,16 +19,15 @@ class BackupService {
 
   static Future<void> exportBackup() async {
     final root = await getApplicationDocumentsDirectory();
+    final databaseHandle = await AppDatabase.instance.database;
+    await databaseHandle.rawQuery('PRAGMA wal_checkpoint(FULL)');
     final archive = Archive();
+    var expandedBytes = 0;
+
     final database = File(p.join(root.path, 'offline_aac.db'));
     if (await database.exists()) {
       final data = await database.readAsBytes();
-      archive.addFile(ArchiveFile('offline_aac.db', data.length, data));
-    } else {
-      // Ensure the database has been initialized before packaging.
-      final opened = await AppDatabase.instance.database;
-      await opened.rawQuery('PRAGMA wal_checkpoint(FULL)');
-      final data = await database.readAsBytes();
+      expandedBytes += data.length;
       archive.addFile(ArchiveFile('offline_aac.db', data.length, data));
     }
 
@@ -35,25 +36,35 @@ class BackupService {
       await for (final entity in images.list(recursive: true, followLinks: false)) {
         if (entity is File) {
           final data = await entity.readAsBytes();
+          expandedBytes += data.length;
           final archivePath = p.posix.join(
             'aac_images',
             p.relative(entity.path, from: images.path).split(p.separator).join('/'),
           );
           archive.addFile(ArchiveFile(archivePath, data.length, data));
+        } else if (entity is Link) {
+          throw const FileSystemException('Symbolic links are not supported in backups.');
         }
       }
     }
 
+    if (expandedBytes > _maxExpandedBytes) {
+      throw StateError('AAC backup exceeds the 100 MB uncompressed size limit.');
+    }
     final zipped = ZipEncoder().encode(archive);
     if (zipped == null) throw StateError('Could not encode backup ZIP');
+    if (zipped.length > _maxArchiveBytes) {
+      throw StateError('AAC backup exceeds the 50 MB ZIP limit. Remove or resize some custom photos.');
+    }
     final output = File(p.join(root.path, 'aac_backup.zip'));
     await output.writeAsBytes(zipped, flush: true);
     await Share.shareXFiles([XFile(output.path)], text: 'Offline AAC boards and images backup');
   }
 
-  /// Restores a ZIP created by this app. Untrusted paths and unexpected files
-  /// are rejected. Existing database and images are backed up first and restored
-  /// if installing the imported database or image set fails.
+  /// Restores a ZIP created by this app. The ZIP central directory is inspected
+  /// before decompression to bound memory use. Unexpected paths/files are rejected.
+  /// Existing database and images are backed up first and restored if installation
+  /// fails.
   static Future<bool> importBackup() async {
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -73,6 +84,7 @@ class BackupService {
       throw const FormatException('Backup is too large to import (50 MB maximum).');
     }
 
+    _preflightZip(zipBytes);
     final Archive archive;
     try {
       archive = ZipDecoder().decodeBytes(zipBytes);
@@ -83,7 +95,6 @@ class BackupService {
       throw const FormatException('Backup contains too many files.');
     }
 
-    final root = await getApplicationDocumentsDirectory();
     final stage = await Directory.systemTemp.createTemp('aac_restore_');
     final stageImages = Directory(p.join(stage.path, 'aac_images'));
     File? stagedDatabase;
@@ -159,6 +170,94 @@ class BackupService {
     }
   }
 
+  static void _preflightZip(Uint8List bytes) {
+    if (bytes.length < 22) throw const FormatException('ZIP file is truncated.');
+    final data = ByteData.sublistView(bytes);
+    int u16(int offset) => data.getUint16(offset, Endian.little);
+    int u32(int offset) => data.getUint32(offset, Endian.little);
+
+    final minimum = (bytes.length - 22 - 65535).clamp(0, bytes.length);
+    var endRecord = -1;
+    for (var offset = bytes.length - 22; offset >= minimum; offset--) {
+      if (u32(offset) == 0x06054b50) {
+        endRecord = offset;
+        break;
+      }
+    }
+    if (endRecord < 0) throw const FormatException('ZIP end-of-directory record is missing.');
+
+    final diskNumber = u16(endRecord + 4);
+    final centralDisk = u16(endRecord + 6);
+    final diskEntries = u16(endRecord + 8);
+    final totalEntries = u16(endRecord + 10);
+    final centralSize = u32(endRecord + 12);
+    final centralOffset = u32(endRecord + 16);
+    final commentLength = u16(endRecord + 20);
+
+    if (diskNumber != 0 || centralDisk != 0 || diskEntries != totalEntries) {
+      throw const FormatException('Multi-disk ZIP backups are not supported.');
+    }
+    if (totalEntries == 0 || totalEntries > _maxEntries) {
+      throw const FormatException('Backup has an invalid number of entries.');
+    }
+    if (endRecord + 22 + commentLength != bytes.length ||
+        centralOffset + centralSize > endRecord) {
+      throw const FormatException('ZIP directory bounds are invalid.');
+    }
+
+    var cursor = centralOffset;
+    var uncompressedTotal = 0;
+    var databaseSize = 0;
+    final names = <String>{};
+    for (var index = 0; index < totalEntries; index++) {
+      if (cursor + 46 > endRecord || u32(cursor) != 0x02014b50) {
+        throw const FormatException('ZIP central directory is malformed.');
+      }
+      final flags = u16(cursor + 8);
+      if ((flags & 0x0001) != 0) {
+        throw const FormatException('Encrypted ZIP entries are not supported.');
+      }
+      final compressedSize = u32(cursor + 20);
+      final uncompressedSize = u32(cursor + 24);
+      final nameLength = u16(cursor + 28);
+      final extraLength = u16(cursor + 30);
+      final entryCommentLength = u16(cursor + 32);
+      final entryEnd = cursor + 46 + nameLength + extraLength + entryCommentLength;
+      if (entryEnd > endRecord) {
+        throw const FormatException('ZIP central directory entry exceeds file bounds.');
+      }
+      final nameBytes = bytes.sublist(cursor + 46, cursor + 46 + nameLength);
+      final String name;
+      try {
+        name = utf8.decode(nameBytes);
+      } catch (_) {
+        throw const FormatException('ZIP file name is not valid UTF-8.');
+      }
+      final directory = name.endsWith('/');
+      _validateArchiveEntry(name, isDirectory: directory);
+      if (!names.add(name)) {
+        throw const FormatException('ZIP contains duplicate file paths.');
+      }
+      if (uncompressedSize == 0xffffffff || compressedSize == 0xffffffff) {
+        throw const FormatException('ZIP64 entries are not supported by this backup format.');
+      }
+      uncompressedTotal += uncompressedSize;
+      if (uncompressedTotal > _maxExpandedBytes) {
+        throw const FormatException('Backup expands beyond the 100 MB safety limit.');
+      }
+      if (name == 'offline_aac.db') {
+        databaseSize = uncompressedSize;
+        if (databaseSize > _maxDatabaseBytes) {
+          throw const FormatException('Database file is larger than the allowed limit.');
+        }
+      }
+      cursor = entryEnd;
+    }
+    if (cursor != centralOffset + centralSize) {
+      throw const FormatException('ZIP central directory size does not match its entries.');
+    }
+  }
+
   static String _validateArchiveEntry(String rawName, {required bool isDirectory}) {
     if (rawName.isEmpty || rawName.contains(r'\') || rawName.startsWith('/') || rawName.contains(':')) {
       throw const FormatException('Backup contains an unsafe file path.');
@@ -203,9 +302,7 @@ class BackupService {
     final tables = await database.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('boards', 'buttons')",
     );
-    if (tables.length != 2) {
-      throw const FormatException('Database is missing AAC tables.');
-    }
+    if (tables.length != 2) throw const FormatException('Database is missing AAC tables.');
     final homes = await database.rawQuery('SELECT COUNT(*) AS count FROM boards WHERE is_home = 1');
     if ((homes.first['count'] as int? ?? 0) != 1) {
       throw const FormatException('Database must contain exactly one Home board.');
