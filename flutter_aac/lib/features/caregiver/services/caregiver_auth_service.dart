@@ -31,7 +31,7 @@ class CaregiverAuthService {
   }
 
   Future<void> setPin(String pin) async {
-    if (!RegExp(r'^\d{6,8}.hasMatch(pin)) {
+    if (!RegExp(r'^\d{6,8}$').hasMatch(pin)) {
       throw ArgumentError('PIN must contain 6 to 8 digits');
     }
 
