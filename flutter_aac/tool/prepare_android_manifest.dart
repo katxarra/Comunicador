@@ -35,5 +35,12 @@ void main() {
     exitCode = 1;
     return;
   }
+
+  // flutter create generates a generic counter-app widget test. Remove it:
+  // the AAC package has focused model and clinical-colour tests instead.
+  final generatedTest = File('test/widget_test.dart');
+  if (generatedTest.existsSync()) generatedTest.deleteSync();
+
   stdout.writeln('Prepared $processed Android manifest(s): INTERNET removed; CAMERA added to main.');
+  stdout.writeln('Removed Flutter counter-app demo test.');
 }
