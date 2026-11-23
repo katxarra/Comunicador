@@ -12,7 +12,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Caregiver editor with PIN 1234, bilingual labels/speech, built-in Material icon selection, word type and folder destination.
 - Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
 - Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
-- Caregiver three-second press-and-hold lock gesture.
+- Caregiver three-second press-and-hold gesture opens the PIN prompt; it does not bypass authentication.
 - ZIP export and import using the Android file picker. Restore preflights the ZIP central directory before extraction, validates allowed paths and size limits, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
 
 ## Offline speech setup
@@ -30,7 +30,10 @@ flutter test
 flutter build apk --debug
 ```
 
-For the strict offline requirement, inspect the generated `android/app/src/main/AndroidManifest.xml` and remove the `android.permission.INTERNET` permission. Add `android.permission.CAMERA` to enable the camera picker. The gallery picker uses Android's system photo picker and does not require broad storage permission.
+The GitHub Actions workflow generates the Android scaffold, applies the offline manifest configuration, and verifies that the app source manifest contains no `android.permission.INTERNET` permission while retaining the camera and TTS declarations. The gallery picker uses Android's system photo picker and does not require broad storage permission. Re-check the merged manifest when adding or upgrading plugins.
+
+## Development notes
+- See [`CHANGELOG.md`](CHANGELOG.md) for dated implementation notes, verification status, known limitations and the next work items. Update it with every substantial code change so development can resume from the repository.
 
 ## Verification and release notes
 - GitHub Actions runs formatting, static analysis, unit tests and a debug APK build when Flutter source changes.
