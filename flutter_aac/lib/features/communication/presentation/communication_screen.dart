@@ -120,13 +120,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     }
   }
 
+  // The three-second hold is a discreet way to open caregiver authentication.
+  // It must never grant edit access by itself: the PIN check remains mandatory.
   void _unlockEditByCaregiverHold() {
     if (!mounted) return;
-    ref.read(editModeProvider.notifier).state = true;
-    _refresh();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Caregiver edit mode unlocked')),
-    );
+    unawaited(_unlockEdit());
   }
 
   Future<void> _unlockEdit() async {
