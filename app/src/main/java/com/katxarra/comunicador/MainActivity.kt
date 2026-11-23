@@ -101,12 +101,17 @@ fun CommunicatorScreen(
         ?: DefaultBoards.all.first()
     val boardForUi = board.localized(language)
 
-    fun updateBoard(updated: CommunicationBoard) {
-        val updatedBoards = boards.map { if (it.id == updated.id) updated else it }
+    fun updateBoards(updatedBoards: List<CommunicationBoard>) {
         boards = updatedBoards
+        val validNavigation = navigation.takeWhile { id -> updatedBoards.any { it.id == id } }
+        navigation = validNavigation.ifEmpty { listOf("home") }
         coroutineScope.launch {
             if (runCatching { boardStore.save(updatedBoards) }.isFailure) storageError = true
         }
+    }
+
+    fun updateBoard(updated: CommunicationBoard) {
+        updateBoards(boards.map { if (it.id == updated.id) updated else it })
     }
 
     fun goHome() {
@@ -284,7 +289,19 @@ fun CommunicatorScreen(
         }
 
         if (editing) {
-            BoardEditor(board = board, onBoardChanged = ::updateBoard)
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CategoryManager(
+                    boards = boards,
+                    parentBoardId = board.id,
+                    onBoardsChanged = ::updateBoards,
+                    onOpenCategory = { categoryId -> navigation = navigation + categoryId }
+                )
+                HorizontalDivider(color = Color.DarkGray)
+                BoardEditor(board = board, onBoardChanged = ::updateBoard)
+            }
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
