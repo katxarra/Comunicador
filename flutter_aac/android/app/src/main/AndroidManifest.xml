@@ -25,7 +25,6 @@
         </activity>
         <receiver
             android:name=".AacDeviceAdminReceiver"
-            android:description="@string/app_name"
             android:exported="true"
             android:label="AAC Device Administrator"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
