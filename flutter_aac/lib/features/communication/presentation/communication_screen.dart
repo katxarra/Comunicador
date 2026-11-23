@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/models/aac_button.dart';
 import '../../../core/theme/fitzgerald_colors.dart';
 import '../../backup/services/backup_service.dart';
 import '../../caregiver/presentation/edit_button_sheet.dart';
+import '../../caregiver/services/image_storage.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../providers/communication_providers.dart';
 import '../services/speech_service.dart';
@@ -22,6 +24,38 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   int? _currentBoardId;
   final List<AacButton> _phrase = <AacButton>[];
   int _speakingIndex = -1;
+  final Map<int, GlobalKey> _slotKeys = <int, GlobalKey>{};
+  final Map<int, VoidCallback> _slotActions = <int, VoidCallback>{};
+  final Set<int> _activePointers = <int>{};
+  DateTime? _lastActivation;
+  bool _holdTriggered = false;
+
+  void _activateWithDebounce(VoidCallback action, int delayMs) {
+    final now = DateTime.now();
+    final delay = Duration(milliseconds: delayMs);
+    if (_lastActivation != null && now.difference(_lastActivation!) < delay) return;
+    _lastActivation = now;
+    action();
+  }
+
+  void _activateReleasedPointer(PointerEvent event, int delayMs) {
+    if (!_activePointers.remove(event.pointer)) return;
+    if (_holdTriggered) {
+      _holdTriggered = false;
+      return;
+    }
+    for (final entry in _slotKeys.entries) {
+      final renderObject = entry.value.currentContext?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) continue;
+      final topLeft = renderObject.localToGlobal(Offset.zero);
+      final rect = topLeft & renderObject.size;
+      if (rect.contains(event.position)) {
+        final action = _slotActions[entry.key];
+        if (action != null) _activateWithDebounce(action, delayMs);
+        return;
+      }
+    }
+  }
 
   Future<void> _goHome() async {
     final id = await AppDatabase.instance.homeBoardId();
@@ -102,6 +136,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final language = ref.watch(languageProvider);
     final adultMode = ref.watch(adultModeProvider);
     final editMode = ref.watch(editModeProvider);
+    final tapOnRelease = ref.watch(tapOnReleaseProvider);
+    final holdDelayMs = ref.watch(holdDelayProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -132,6 +168,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                           adultMode: adultMode,
                           editMode: editMode,
                           landscape: landscape,
+                          tapOnRelease: tapOnRelease,
+                          holdDelayMs: holdDelayMs,
                         ),
                       ),
                     ),
@@ -277,6 +315,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     required bool adultMode,
     required bool editMode,
     required bool landscape,
+    required bool tapOnRelease,
+    required int holdDelayMs,
   }) {
     final slots = List<AacButton?>.filled(board.slotCount, null);
     for (final button in buttons) {
@@ -284,25 +324,35 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         slots[button.positionIndex] = button;
       }
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: slots.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: board.gridColumns,
-          crossAxisSpacing: 7,
-          mainAxisSpacing: 7,
-          childAspectRatio: landscape ? 1.18 : 0.92,
-        ),
-        itemBuilder: (context, index) {
-          final button = slots[index];
-          return _GridCell(
-            button: button,
-            language: language,
-            adultMode: adultMode,
-            editMode: editMode,
-            onTap: () async {
+    _slotActions.clear();
+    _slotKeys.clear();
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) {
+        _activePointers.add(event.pointer);
+        _holdTriggered = false;
+      },
+      onPointerUp: (event) {
+        if (tapOnRelease) _activateReleasedPointer(event, holdDelayMs);
+        else _activePointers.remove(event.pointer);
+      },
+      onPointerCancel: (event) => _activePointers.remove(event.pointer),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: slots.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: board.gridColumns,
+            crossAxisSpacing: 7,
+            mainAxisSpacing: 7,
+            childAspectRatio: landscape ? 1.18 : 0.92,
+          ),
+          itemBuilder: (context, index) {
+            final button = slots[index];
+            final cellKey = GlobalKey();
+            _slotKeys[index] = cellKey;
+            final action = () async {
               if (button == null) {
                 if (editMode) {
                   await showModalBottomSheet<void>(
@@ -318,10 +368,24 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               } else {
                 await _tapButton(button);
               }
-            },
-            onLongPress: _unlockEdit,
-          );
-        },
+            };
+            _slotActions[index] = action;
+            return _GridCell(
+              cellKey: cellKey,
+              button: button,
+              language: language,
+              adultMode: adultMode,
+              editMode: editMode,
+              tapOnRelease: tapOnRelease,
+              holdDelayMs: holdDelayMs,
+              onTap: () => _activateWithDebounce(action, holdDelayMs),
+              onLongHold: () {
+                _holdTriggered = true;
+                _unlockEdit();
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -387,68 +451,123 @@ class _ActionButton extends StatelessWidget {
   );
 }
 
-class _GridCell extends StatelessWidget {
+class _GridCell extends StatefulWidget {
   const _GridCell({
-    required this.button, required this.language, required this.adultMode,
-    required this.editMode, required this.onTap, required this.onLongPress,
+    required this.cellKey,
+    required this.button,
+    required this.language,
+    required this.adultMode,
+    required this.editMode,
+    required this.tapOnRelease,
+    required this.holdDelayMs,
+    required this.onTap,
+    required this.onLongHold,
   });
+
+  final GlobalKey cellKey;
   final AacButton? button;
   final String language;
-  final bool adultMode, editMode;
-  final VoidCallback onTap, onLongPress;
+  final bool adultMode, editMode, tapOnRelease;
+  final int holdDelayMs;
+  final VoidCallback onTap, onLongHold;
+
+  @override
+  State<_GridCell> createState() => _GridCellState();
+}
+
+class _GridCellState extends State<_GridCell> {
+  Timer? _caregiverHoldTimer;
+
+  @override
+  void dispose() {
+    _caregiverHoldTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startCaregiverHold() {
+    _caregiverHoldTimer?.cancel();
+    _caregiverHoldTimer = Timer(const Duration(seconds: 3), widget.onLongHold);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final item = button;
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: item == null
-              ? Colors.white.withValues(alpha: 0.65)
-              : wordColor(item.wordType, adult: adultMode),
-          borderRadius: BorderRadius.circular(adultMode ? 12 : 18),
-          border: Border.all(color: const Color(0xFF52636A).withValues(alpha: 0.28), width: 1.2),
-          boxShadow: const [
-            BoxShadow(color: Color(0x10000000), blurRadius: 3, offset: Offset(0, 2)),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Center(
-              child: item == null
-                  ? Icon(editMode ? Icons.add : Icons.circle_outlined, color: Colors.black26, size: 26)
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(_iconFor(item.iconName), size: adultMode ? 27 : 37, color: Colors.black87),
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: Text(
-                            item.label(language),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: adultMode ? 15 : 19,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+    final item = widget.button;
+    return Listener(
+      onPointerDown: (_) => _startCaregiverHold(),
+      onPointerUp: (_) => _caregiverHoldTimer?.cancel(),
+      onPointerCancel: (_) => _caregiverHoldTimer?.cancel(),
+      child: GestureDetector(
+        onTap: widget.tapOnRelease ? null : widget.onTap,
+        child: Container(
+          key: widget.cellKey,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: item == null
+                ? Colors.white.withValues(alpha: 0.65)
+                : wordColor(item.wordType, adult: widget.adultMode),
+            borderRadius: BorderRadius.circular(widget.adultMode ? 12 : 18),
+            border: Border.all(
+              color: const Color(0xFF52636A).withValues(alpha: 0.28),
+              width: 1.2,
+            ),
+            boxShadow: const [
+              BoxShadow(color: Color(0x10000000), blurRadius: 3, offset: Offset(0, 2)),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Center(
+                child: item == null
+                    ? Icon(
+                        widget.editMode ? Icons.add : Icons.circle_outlined,
+                        color: Colors.black26,
+                        size: 26,
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 8, left: 6, right: 6),
+                              child: item.customImagePath == null
+                                  ? Icon(_iconFor(item.iconName), size: widget.adultMode ? 27 : 37, color: Colors.black87)
+                                  : FutureBuilder(
+                                      future: ImageStorage.instance.resolve(item.customImagePath),
+                                      builder: (context, snapshot) {
+                                        final file = snapshot.data;
+                                        if (file == null) {
+                                          return Icon(_iconFor(item.iconName), size: widget.adultMode ? 27 : 37);
+                                        }
+                                        return Image.file(file, fit: BoxFit.contain);
+                                      },
+                                    ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-            ),
-            if (item?.wordType == WordType.folder)
-              const Positioned(
-                top: 0,
-                right: 0,
-                child: Icon(Icons.folder, size: 22, color: Color(0xFF8A641E)),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(3, 2, 3, 8),
+                            child: Text(
+                              item.label(widget.language),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: widget.adultMode ? 15 : 19,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
-          ],
+              if (item?.wordType == WordType.folder)
+                const Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Icon(Icons.folder, size: 22, color: Color(0xFF8A641E)),
+                ),
+            ],
+          ),
         ),
       ),
     );
