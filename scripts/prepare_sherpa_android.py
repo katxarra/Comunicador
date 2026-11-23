@@ -7,7 +7,6 @@ models or libraries and does not request INTERNET permission.
 from __future__ import annotations
 
 import hashlib
-import re
 import sys
 import urllib.request
 import zipfile
@@ -15,48 +14,29 @@ from pathlib import Path
 
 VERSION = "2.0.1"
 ASSET = f"sherpa-onnx-{VERSION}.aar"
-BASE_URL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/v{VERSION}"
-CHECKSUM_URL = f"{BASE_URL}/checksum.txt"
-AAR_URL = f"{BASE_URL}/{ASSET}"
+AAR_URL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/v{VERSION}/{ASSET}"
+# SHA-256 digest published by the GitHub Release API for this exact asset.
+EXPECTED_SHA256 = "a8d09d1d32f3eb8520482c6d3d43fae674681c5b050385967c70a3c2c9bf0ee7"
 DESTINATION = Path(__file__).resolve().parents[1] / "app" / "libs" / ASSET
-
-
-def download(url: str, destination: Path) -> None:
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Comunicador-AAC-build/1.0"},
-    )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        destination.write_bytes(response.read())
-
-
-def expected_sha256(checksum_text: str) -> str:
-    for line in checksum_text.splitlines():
-        if ASSET not in line:
-            continue
-        match = re.search(r"\b([0-9a-fA-F]{64})\b", line)
-        if match:
-            return match.group(1).lower()
-    raise RuntimeError(f"No SHA-256 entry for {ASSET} in upstream checksum.txt")
 
 
 def main() -> int:
     DESTINATION.parent.mkdir(parents=True, exist_ok=True)
-    checksum_file = DESTINATION.parent / "sherpa-onnx-checksum.txt"
     try:
-        print(f"Downloading upstream checksum for sherpa-onnx v{VERSION}...")
-        download(CHECKSUM_URL, checksum_file)
-        expected = expected_sha256(checksum_file.read_text(encoding="utf-8"))
-
         if not DESTINATION.exists():
-            print(f"Downloading Android AAR ({ASSET})...")
-            download(AAR_URL, DESTINATION)
+            print(f"Downloading official Android AAR {ASSET}...")
+            request = urllib.request.Request(
+                AAR_URL,
+                headers={"User-Agent": "Comunicador-AAC-build/1.0"},
+            )
+            with urllib.request.urlopen(request, timeout=180) as response:
+                DESTINATION.write_bytes(response.read())
 
         actual = hashlib.sha256(DESTINATION.read_bytes()).hexdigest()
-        if actual != expected:
+        if actual != EXPECTED_SHA256:
             DESTINATION.unlink(missing_ok=True)
             raise RuntimeError(
-                f"SHA-256 mismatch for {ASSET}: expected {expected}, got {actual}"
+                f"SHA-256 mismatch for {ASSET}: expected {EXPECTED_SHA256}, got {actual}"
             )
 
         with zipfile.ZipFile(DESTINATION) as aar:
