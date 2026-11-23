@@ -124,6 +124,7 @@ class SpeechManager(context: Context) {
         val currentLanguage = language
         var track: AudioTrack? = null
         var focusRequest: AudioFocusRequest? = null
+        var samplesQueued = 0L
 
         try {
             val sampleRate = engine.sampleRate()
@@ -194,8 +195,17 @@ class SpeechManager(context: Context) {
                         return@generateWithConfigAndCallback 0
                     }
                     offset += written
+                    samplesQueued += written.toLong()
                 }
                 1
+            }
+
+            // Let AudioTrack drain the queued PCM before releasing it. Calling
+            // stop() immediately after synthesis would truncate the final audio.
+            while (generation == utteranceGeneration.get() &&
+                audioTrack.playbackHeadPosition.toLong() < samplesQueued
+            ) {
+                Thread.sleep(15)
             }
         } catch (error: Throwable) {
             initializationError = error.message ?: error.javaClass.simpleName
