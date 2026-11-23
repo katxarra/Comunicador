@@ -23,3 +23,20 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - Implement and test Android Device Owner / Lock Task kiosk mode; it is not implemented yet.
 - Re-check the generated Android manifest and offline build after the latest commit.
 - This MVP is not clinically validated and must be evaluated with the intended communicator and a qualified speech-language professional before real-world reliance.
+
+## 2026-11-23 — Android manifest consolidation and offline APK verification
+
+### Changed
+- Merged the Android TTS service visibility declaration into Flutter's existing `<queries>` element instead of creating a duplicate.
+- Updated the manifest preparation script so generated scaffolds receive the same single queries element.
+- Added CI checks for exactly one main-manifest `<queries>` element and for the absence of `android.permission.INTERNET` from the final merged debug APK.
+
+### Verification
+- Current main manifest contains the camera permission, TTS service query and Flutter's process-text query in one `<queries>` block.
+- The build/test run for this latest change is pending; do not mark the APK verified until GitHub Actions completes all steps, including the merged-permissions check.
+
+### Known limitations / next work
+- Replace the default caregiver PIN with a caregiver-configurable salted credential and recovery flow.
+- Add widget coverage for the caregiver PIN gate and hold gesture.
+- Configure app identity, release signing and kiosk/device-owner mode before a production release.
+- Evaluate AAC vocabulary, access method, grid positioning, voice intelligibility and motor-planning consistency with the intended user and their speech-language therapist.
