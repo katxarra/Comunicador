@@ -1,6 +1,6 @@
 # Offline neural speech integration — engineering decision
 
-Status: the pinned sherpa-onnx runtime dependency and JitPack repository are now wired into the Kotlin Android build. The voice engine, model assets and model validation are still pending; the current app continues to use Android system TTS temporarily.
+Status: the official sherpa-onnx v2.0.1 Android AAR is now fetched and checksum-verified by the build preparation script, and CI checks its Android ABI packaging. The app-facing neural voice engine, bundled model assets and on-device synthesis validation are still pending; the prototype temporarily continues to use Android system TTS.
 
 ## Product constraints
 
