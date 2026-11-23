@@ -61,7 +61,6 @@ object DefaultBoards {
                 CommunicationButton("places", "Lugares", "Lugares", "🏠", targetBoardId = "places"),
                 CommunicationButton("emotions", "Emociones", "Emociones", "😊", targetBoardId = "emotions"),
                 CommunicationButton("help", "Ayuda", "ayuda", "🆘"),
-                CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases"),
                 CommunicationButton("things", "Cosas", "Cosas", "🧸", targetBoardId = "things"),
                 CommunicationButton("describing", "Describir", "Describir", "🎨", targetBoardId = "describing"),
                 CommunicationButton("social", "Social", "Social", "🤝", targetBoardId = "social"),
