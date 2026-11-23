@@ -22,6 +22,11 @@ android {
         compose = true
     }
 
+    // Keep large ONNX and binary voice assets uncompressed for efficient native loading.
+    androidResources {
+        noCompress += listOf("onnx", "bin")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
