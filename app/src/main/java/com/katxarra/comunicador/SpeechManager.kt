@@ -134,7 +134,7 @@ class SpeechManager(context: Context) {
             )
             check(minBuffer > 0) { "Android no pudo crear el búfer de audio" }
 
-            track = AudioTrack.Builder()
+            val audioTrack = AudioTrack.Builder()
                 .setAudioAttributes(speechAttributes)
                 .setAudioFormat(
                     AudioFormat.Builder()
@@ -146,8 +146,9 @@ class SpeechManager(context: Context) {
                 .setBufferSizeInBytes(maxOf(minBuffer, sampleRate / 4 * 2))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
-            track.setVolume(volume)
-            activeTrack = track
+            track = audioTrack
+            audioTrack.setVolume(volume)
+            activeTrack = audioTrack
 
             focusRequest = AudioFocusRequest.Builder(
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
@@ -157,7 +158,7 @@ class SpeechManager(context: Context) {
                 .build()
             audioManager.requestAudioFocus(focusRequest)
 
-            track.play()
+            audioTrack.play()
 
             val generationConfig = GenerationConfig(
                 sid = DEFAULT_SPEAKER_ID,
@@ -183,7 +184,7 @@ class SpeechManager(context: Context) {
                     if (closed.get() || generation != utteranceGeneration.get()) {
                         return@generateWithConfigAndCallback 0
                     }
-                    val written = track.write(
+                    val written = audioTrack.write(
                         pcm,
                         offset,
                         pcm.size - offset,
