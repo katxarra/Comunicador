@@ -459,9 +459,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       }
     }
 
-    // Keep GlobalKeys stable between rebuilds. Replacing them on every phrase
-    // update can make Flutter detach/reparent live grid elements and trigger
-    // the framework's _dependents.isEmpty assertion on some Android builds.
+    // Stable keys are retained for the lifetime of each slot.
     _slotActions.clear();
 
     Widget buildCells({
@@ -522,7 +520,17 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     }
 
     final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
-    final showCategoryRail = board.isHome && isLandscape && slots.length >= 32;
+    final homeBoard = board.isHome;
+    final wordIndices = <int>[
+      for (var i = 0; i < slots.length; i++)
+        if (slots[i]?.wordType != WordType.folder) i,
+    ];
+    final folderIndices = <int>[
+      for (var i = 0; i < slots.length; i++)
+        if (slots[i]?.wordType == WordType.folder) i,
+    ];
+    final showReferenceLayout =
+        homeBoard && isLandscape && folderIndices.isNotEmpty;
 
     return Listener(
       behavior: HitTestBehavior.opaque,
@@ -542,44 +550,66 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            if (showCategoryRail && constraints.maxWidth >= 900) {
+            if (showReferenceLayout) {
+              // Reference-inspired landscape board: everyday vocabulary gets
+              // the large upper grid; every category folder is grouped in a
+              // dedicated two-row strip beneath it (including Food and Places).
               const gap = 8.0;
-              final railWidth = constraints.maxWidth * 0.25;
-              final mainWidth = constraints.maxWidth - railWidth - gap;
-              final tileWidth = (mainWidth - 5 * gap) / 6;
-              final tileHeight = (constraints.maxHeight - 3 * gap) / 4;
-              final mainRatio = tileWidth / tileHeight;
-              final railTileWidth = (railWidth - gap) / 2;
-              final railRatio = railTileWidth / tileHeight;
+              const wordColumns = 6;
+              const categoryColumns = 5;
+              final categorySectionHeight =
+                  (constraints.maxHeight * 0.27).clamp(112.0, 170.0);
+              final categoryGridHeight = categorySectionHeight - 22;
+              final wordSectionHeight =
+                  constraints.maxHeight - categorySectionHeight - gap;
+              final wordRows = (wordIndices.length / wordColumns).ceil();
+              final wordTileWidth =
+                  (constraints.maxWidth - (wordColumns - 1) * gap) /
+                      wordColumns;
+              final wordTileHeight =
+                  (wordSectionHeight - (wordRows - 1) * gap) / wordRows;
+              final wordRatio =
+                  (wordTileWidth / wordTileHeight).clamp(1.15, 2.15);
+              final categoryTileWidth =
+                  (constraints.maxWidth - (categoryColumns - 1) * gap) /
+                      categoryColumns;
+              final categoryTileHeight =
+                  (categoryGridHeight - gap) / 2;
+              final categoryRatio =
+                  (categoryTileWidth / categoryTileHeight).clamp(1.1, 2.2);
 
-              return Row(
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
                     child: buildCells(
-                      indices: List<int>.generate(24, (index) => index),
-                      columns: 6,
-                      aspectRatio: mainRatio,
+                      indices: wordIndices,
+                      columns: wordColumns,
+                      aspectRatio: wordRatio,
                       scrollable: false,
                     ),
                   ),
-                  const SizedBox(width: gap),
+                  const SizedBox(height: 5),
                   SizedBox(
-                    width: railWidth,
+                    height: categorySectionHeight,
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 5),
+                        SizedBox(
+                          height: 17,
                           child: Row(
                             children: [
-                              const Icon(Icons.folder_open, size: 17,
-                                  color: Color(0xFF9B642B)),
-                              const SizedBox(width: 5),
+                              const Icon(
+                                Icons.folder_open,
+                                size: 16,
+                                color: Color(0xFF9B642B),
+                              ),
+                              const SizedBox(width: 6),
                               Text(
                                 language == 'es' ? 'CATEGORÍAS' : 'CATEGORIES',
                                 style: const TextStyle(
-                                  fontSize: 12,
-                                  letterSpacing: 1.0,
+                                  fontSize: 11,
+                                  letterSpacing: 1.1,
                                   fontWeight: FontWeight.w900,
                                   color: Color(0xFF52636A),
                                 ),
@@ -589,9 +619,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                         ),
                         Expanded(
                           child: buildCells(
-                            indices: List<int>.generate(8, (index) => index + 24),
-                            columns: 2,
-                            aspectRatio: railRatio,
+                            indices: folderIndices,
+                            columns: categoryColumns,
+                            aspectRatio: categoryRatio,
                             scrollable: false,
                           ),
                         ),
@@ -602,9 +632,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               );
             }
 
-            // Portrait phones/tablets use four columns and a vertical scroll
-            // rather than squeezing eight columns into a narrow display.
-            final columns = board.isHome
+            // Portrait mode keeps the complete vocabulary reachable by
+            // scrolling. Landscape sub-boards retain their configured grid.
+            final columns = homeBoard
                 ? (constraints.maxWidth < 900 ? 4 : 6)
                 : board.gridColumns.clamp(2, 6).toInt();
             final tileWidth =
@@ -612,7 +642,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             final rows = (slots.length / columns).ceil();
             final tileHeight =
                 (constraints.maxHeight - (rows - 1) * 8) / rows;
-            final ratio = board.isHome && columns == 4
+            final ratio = homeBoard && columns == 4
                 ? 1.08
                 : (tileWidth / tileHeight).clamp(0.72, 1.35).toDouble();
 
@@ -793,7 +823,7 @@ class _GridCellState extends State<_GridCell> {
             color: item == null || item.wordType == WordType.folder
                 ? Colors.white
                 : wordColor(item.wordType, adult: widget.adultMode),
-            borderRadius: BorderRadius.circular(widget.adultMode ? 12 : 18),
+            borderRadius: BorderRadius.circular(widget.adultMode ? 9 : 11),
             border: Border.all(
               color: item?.wordType == WordType.folder
                   ? const Color(0xFFE38B45)
