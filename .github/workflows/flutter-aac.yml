@@ -43,6 +43,15 @@ jobs:
       - name: Enforce offline Android permissions
         run: dart run tool/prepare_android_manifest.dart
 
+      - name: Verify offline Android manifest
+        run: |
+          if grep -R -n "android.permission.INTERNET" android/app/src; then
+            echo "Unexpected INTERNET permission found in Android source manifests"
+            exit 1
+          fi
+          grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
+          grep -q "android.intent.action.TTS_SERVICE" android/app/src/main/AndroidManifest.xml
+
       - name: Commit generated Android platform scaffold
         run: |
           git config user.name "github-actions[bot]"
