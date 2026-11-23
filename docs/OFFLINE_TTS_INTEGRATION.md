@@ -13,8 +13,10 @@ Status: the pinned sherpa-onnx runtime dependency and JitPack repository are now
 
 ## Runtime
 
-- Runtime: `com.github.k2-fsa:sherpa-onnx:v2.0.1`
-- Repository: JitPack, declared in `settings.gradle.kts`.
+- Runtime: official Android AAR `sherpa-onnx-2.0.1.aar` from the upstream v2.0.1 GitHub release.
+- Build preparation: `python3 scripts/prepare_sherpa_android.py` downloads the AAR and upstream checksum, verifies SHA-256, and refuses to continue unless arm64-v8a native libraries are present.
+- Gradle consumes the verified local AAR from `app/libs/`; the binary is intentionally not committed to Git.
+- The app build does not download anything at runtime. Network access is only needed by the developer/CI build preparation step.
 - Official Android examples expose `OfflineTts`, `getOfflineTtsConfig`, model-specific configuration and `GeneratedAudio`.
 - Pin the exact runtime version. Do not mix 1.x and 2.x API examples.
 
@@ -46,12 +48,10 @@ exact pinned release:
   native resources.
 - The app still has no `INTERNET` permission.
 
-The current sherpa-onnx Gradle dependency is an integration probe only. Do not
-claim Android neural TTS is integrated until the APK ABI inspection and an
-on-device synthesis smoke test pass. If the JitPack artifact does not include
-Android ABIs, switch to the official Android AAR/native-library packaging
-approach for the same pinned sherpa-onnx release rather than assuming the JVM
-artifact is sufficient.
+The official Android AAR is now the selected packaging route. CI verifies its
+checksum and arm64-v8a native libraries before Gradle runs, then inspects the
+APK for the packaged ABI. Do not claim neural TTS is integrated until an
+on-device synthesis smoke test passes.
 
 Official references:
 - Java/JVM Gradle TTS example: https://k2-fsa.github.io/sherpa/onnx/java-api/gradle-kts-tts.html
