@@ -294,15 +294,91 @@ class BackupService {
     if (integrity.isEmpty || integrity.first.values.first != 'ok') {
       throw const FormatException('SQLite integrity check failed.');
     }
-    final tables = await database.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('boards', 'buttons')",
+
+    final unsupportedObjects = await database.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')",
     );
-    if (tables.length != 2) throw const FormatException('Database is missing AAC tables.');
-    final homes = await database.rawQuery('SELECT COUNT(*) AS count FROM boards WHERE is_home = 1');
+    if (unsupportedObjects.isNotEmpty) {
+      throw const FormatException('AAC backup contains unsupported database triggers or views.');
+    }
+
+    final tables = await database.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    );
+    final tableNames = tables.map((row) => row['name'] as String).toSet();
+    if (!tableNames.containsAll({'boards', 'buttons'}) || tableNames.length != 2) {
+      throw const FormatException('Database must contain only the expected AAC tables.');
+    }
+
+    final boardColumns = await database.rawQuery('PRAGMA table_info(boards)');
+    final buttonColumns = await database.rawQuery('PRAGMA table_info(buttons)');
+    final boardColumnNames = boardColumns.map((row) => row['name'] as String).toSet();
+    final buttonColumnNames = buttonColumns.map((row) => row['name'] as String).toSet();
+
+    const requiredBoardColumns = {
+      'id', 'name', 'grid_columns', 'grid_rows', 'is_home',
+    };
+    const requiredButtonColumns = {
+      'id', 'board_id', 'position_index', 'label_en', 'label_es',
+      'speech_text_en', 'speech_text_es', 'icon_name', 'custom_image_path',
+      'word_type', 'target_board_id',
+    };
+    if (!boardColumnNames.containsAll(requiredBoardColumns) ||
+        !buttonColumnNames.containsAll(requiredButtonColumns)) {
+      throw const FormatException('Database schema does not match the AAC board format.');
+    }
+
+    final homes = await database.rawQuery(
+      'SELECT COUNT(*) AS count FROM boards WHERE is_home = 1',
+    );
     if ((homes.first['count'] as int? ?? 0) != 1) {
       throw const FormatException('Database must contain exactly one Home board.');
     }
-    await database.rawQuery('SELECT id, board_id, position_index, label_en, label_es FROM buttons LIMIT 1');
+
+    final invalidBoards = await database.rawQuery('''
+      SELECT COUNT(*) AS count
+      FROM boards
+      WHERE grid_columns NOT IN (4, 6, 8)
+         OR grid_rows < 1
+         OR grid_columns * grid_rows > 48
+         OR is_home NOT IN (0, 1)
+    ''');
+    if ((invalidBoards.first['count'] as int? ?? 0) != 0) {
+      throw const FormatException('Database contains invalid board dimensions or flags.');
+    }
+
+    final invalidButtons = await database.rawQuery('''
+      SELECT COUNT(*) AS count
+      FROM buttons AS b
+      LEFT JOIN boards AS board ON board.id = b.board_id
+      LEFT JOIN boards AS target ON target.id = b.target_board_id
+      WHERE board.id IS NULL
+         OR b.position_index < 0
+         OR b.position_index >= board.grid_columns * board.grid_rows
+         OR TRIM(b.label_en) = ''
+         OR TRIM(b.label_es) = ''
+         OR b.word_type NOT IN ('pronoun','verb','noun','adjective','social','folder')
+         OR (b.word_type = 'folder' AND target.id IS NULL)
+         OR (b.word_type <> 'folder' AND b.target_board_id IS NOT NULL)
+    ''');
+    if ((invalidButtons.first['count'] as int? ?? 0) != 0) {
+      throw const FormatException('Database contains invalid AAC buttons or folder targets.');
+    }
+
+    final duplicateSlots = await database.rawQuery('''
+      SELECT board_id, position_index, COUNT(*) AS count
+      FROM buttons
+      GROUP BY board_id, position_index
+      HAVING COUNT(*) > 1
+    ''');
+    if (duplicateSlots.isNotEmpty) {
+      throw const FormatException('Database contains duplicate button positions.');
+    }
+
+    final foreignKeyErrors = await database.rawQuery('PRAGMA foreign_key_check');
+    if (foreignKeyErrors.isNotEmpty) {
+      throw const FormatException('Database contains broken board references.');
+    }
   }
 
   static Future<void> _copyDirectory(Directory source, Directory destination) async {
