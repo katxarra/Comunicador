@@ -9,6 +9,7 @@ import '../../../core/theme/fitzgerald_colors.dart';
 import '../../backup/services/backup_service.dart';
 import '../../caregiver/presentation/edit_button_sheet.dart';
 import '../../caregiver/services/image_storage.dart';
+import '../../caregiver/services/caregiver_auth_service.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../providers/communication_providers.dart';
 import '../services/speech_service.dart';
@@ -127,18 +128,22 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     unawaited(_unlockEdit());
   }
 
-  Future<void> _unlockEdit() async {
+  Future<String?> _promptCaregiverPin({
+    required String title,
+    required String label,
+  }) async {
     final controller = TextEditingController();
     final pin = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Caregiver unlock'),
+        title: Text(title),
         content: TextField(
           controller: controller,
+          autofocus: true,
           keyboardType: TextInputType.number,
           obscureText: true,
-          maxLength: 4,
-          decoration: const InputDecoration(labelText: '4-digit PIN'),
+          maxLength: 8,
+          decoration: InputDecoration(labelText: label),
         ),
         actions: [
           TextButton(
@@ -147,18 +152,87 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Unlock'),
+            child: const Text('Continue'),
           ),
         ],
       ),
     );
     controller.dispose();
-    if (pin == '1234' && mounted) {
+    return pin;
+  }
+
+  Future<void> _unlockEdit() async {
+    final auth = CaregiverAuthService.instance;
+    if (!await auth.hasPin()) {
+      final pin = await _promptCaregiverPin(
+        title: 'Create caregiver PIN',
+        label: 'Choose 6–8 digits',
+      );
+      if (pin == null || !mounted) return;
+      final confirmation = await _promptCaregiverPin(
+        title: 'Confirm caregiver PIN',
+        label: 'Enter the same PIN again',
+      );
+      if (confirmation == null || !mounted) return;
+      if (pin != confirmation) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('PINs do not match')),
+        );
+        return;
+      }
+      try {
+        await auth.setPin(pin);
+      } on ArgumentError catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(error.message?.toString() ?? 'Invalid PIN')),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
       ref.read(editModeProvider.notifier).state = true;
       _refresh();
-    } else if (pin != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Incorrect PIN')),
+        const SnackBar(content: Text('Caregiver PIN created')),
+      );
+      return;
+    }
+
+    final remaining = await auth.lockoutRemaining();
+    if (!mounted) return;
+    if (remaining != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Too many attempts. Try again in ${remaining.inSeconds + 1} seconds.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final pin = await _promptCaregiverPin(
+      title: 'Caregiver unlock',
+      label: 'Enter your 6–8 digit PIN',
+    );
+    if (pin == null || !mounted) return;
+    final valid = await auth.verifyPin(pin);
+    if (!mounted) return;
+    if (valid) {
+      ref.read(editModeProvider.notifier).state = true;
+      _refresh();
+    } else {
+      final lockout = await auth.lockoutRemaining();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lockout == null
+                ? 'Incorrect PIN'
+                : 'Too many attempts. Editing is locked for one minute.',
+          ),
+        ),
       );
     }
   }
