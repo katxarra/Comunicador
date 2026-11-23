@@ -62,3 +62,9 @@ The previous hold callback enabled caregiver edit mode without checking the PIN.
 - Add a dedicated caregiver security settings page to change the PIN after verifying the existing one.
 - Add widget tests for first-run PIN setup, correct/incorrect PIN entry, lockout and the long-press route.
 - Implement Device Owner / Lock Task kiosk mode with documented provisioning steps.
+
+
+### Follow-up — caregiver credential management
+- Added a caregiver PIN management entry in Settings. Existing PINs must be verified before a change; new PINs are confirmed before replacing the stored hash.
+- First-run PIN setup remains available from the caregiver edit lock.
+- Manual verification on a physical Android tablet and a dedicated UI test suite remain outstanding.
