@@ -68,10 +68,10 @@ fun CommunicatorScreen(
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
-    var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
+    var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }\n    var language by remember { mutableStateOf(communicationSettingsStore.language()) }
 
     val boardId = navigation.last()
-    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled)
+    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")\n    val boardForUi = board.localized(language)\n    LaunchedEffect(language) { speechManager.setLanguage(language) }
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
 
@@ -166,11 +166,17 @@ fun CommunicatorScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (editing) "Editar: " + board.title else phrase.ifBlank { board.title },
+                    text = if (editing) (if (language == "en") "Edit: " else "Editar: ") + boardForUi.title else phrase.ifBlank { boardForUi.title },
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp),
                     modifier = Modifier.weight(1f),
                     color = Color.Black
                 )
+                TextButton(onClick = {
+                    language = if (language == "es") "en" else "es"
+                    communicationSettingsStore.setLanguage(language)
+                }) {
+                    Text(if (language == "es") "ES  |  EN" else "EN  |  ES", color = Color.Black, fontSize = 13.sp)
+                }
                 Text("🔊", fontSize = 28.sp)
             }
         }
@@ -198,7 +204,7 @@ fun CommunicatorScreen(
 
         if (!editing) {
             AacPhraseBar(
-                tokens = phraseTokens,
+                tokens = phraseTokens,\n                language = language,
                 onRemove = { index ->
                     phraseTokens = phraseTokens.filterIndexed { tokenIndex, _ -> tokenIndex != index }
                 },
