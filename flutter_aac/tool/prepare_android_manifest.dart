@@ -31,15 +31,21 @@ void main() {
       // Android 11+ package visibility requires this query for installed TTS
       // engines. It does not grant network permission or initiate network calls.
       if (!xml.contains('android.intent.action.TTS_SERVICE')) {
-        const queries = '''
-    <queries>
+        const ttsIntent = '''
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-    </queries>
-
 ''';
-        xml = xml.replaceFirst('<application', '$queries    <application');
+        if (xml.contains('<queries>')) {
+          // Flutter's Android template already declares <queries> for
+          // ACTION_PROCESS_TEXT. Add the TTS query inside the same element.
+          xml = xml.replaceFirst('<queries>', '<queries>\\n$ttsIntent');
+        } else {
+          xml = xml.replaceFirst(
+            '<application',
+            '    <queries>\\n$ttsIntent    </queries>\\n\\n    <application',
+          );
+        }
       }
     }
 
