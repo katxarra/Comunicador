@@ -24,7 +24,7 @@ The APK includes two quantized Piper VITS voices:
 | English (United States) | en_US-joe-medium-int8 | CC0 |
 | Spanish (Spain) | es_ES-davefx-medium-int8 | CC0 |
 
-The model archives are pinned by SHA-256 in tool/prepare_voice_assets.sh. Their MODEL_CARD files are bundled with the app to retain provenance and license information. sherpa-onnx runs inference locally.
+The model archives are pinned by SHA-256 in `tool/prepare_voice_assets.sh`. The build script verifies each archive, discovers the actual ONNX model/token filenames and copies them into stable asset paths. Each upstream MODEL_CARD is bundled with the app to retain provenance and license information.
 
 **No Android voice installation is required.** Both voices are packaged into the APK and speech works without a network connection after installation.
 
@@ -65,7 +65,7 @@ flutter build apk --debug
 flutter build apk --release
 ```
 
-GitHub Actions runs the same voice preparation script, formatting, static analysis, tests, and debug/release APK builds. It checks that neither merged APK requests android.permission.INTERNET. The release APK uses temporary debug signing for evaluation; it is **not a signed production release**.
+GitHub Actions runs the same voice preparation script, formatting, static analysis, tests, and debug/release APK builds. It checks that neither merged APK requests `android.permission.INTERNET`. The release APK uses temporary debug signing for evaluation; it is **not a signed production release**.
 
 ## Verification and release notes
 - Test both bundled voices in airplane mode on the target tablet, including pronunciation, phrase length, startup time and audio interruption.
