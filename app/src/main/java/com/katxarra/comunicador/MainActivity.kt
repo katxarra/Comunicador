@@ -70,6 +70,7 @@ fun CommunicatorScreen(
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
     var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
+    val speechStatus by speechManager.status.collectAsState()
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
@@ -126,7 +127,7 @@ fun CommunicatorScreen(
             onDismissRequest = { showSpeechWarning = false },
             title = {
                 Text(
-                    if (speechManager.getInitializationError() == null) {
+                    if (speechStatus == SpeechStatus.LOADING) {
                         "🔊 Preparando voz neuronal"
                     } else {
                         "🔇 Voz neuronal no disponible"
@@ -159,7 +160,7 @@ fun CommunicatorScreen(
             onVolumeChanged = {
                 volume = it
                 communicationSettingsStore.setVolume(it)
-                speechManager.setVolume(it, applyToStream = true)
+                speechManager.setVolume(it)
             },
             onRestoreBoards = ::restoreBoards,
             onBack = { showSettings = false }
@@ -192,7 +193,14 @@ fun CommunicatorScreen(
                 }) {
                     Text(if (language == "es") "ES  |  EN" else "EN  |  ES", color = Color.Black, fontSize = 13.sp)
                 }
-                Text("🔊", fontSize = 28.sp)
+                Text(
+                    when (speechStatus) {
+                        SpeechStatus.LOADING -> "⏳"
+                        SpeechStatus.READY -> "🔊"
+                        SpeechStatus.ERROR -> "🔇"
+                    },
+                    fontSize = 28.sp
+                )
             }
         }
 
