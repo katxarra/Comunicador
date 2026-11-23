@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -65,18 +65,18 @@ class BackupService {
   /// Existing database and images are backed up first and restored if installation
   /// fails.
   static Future<bool> importBackup() async {
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['zip'],
-      allowMultiple: false,
-      withData: true,
-    );
-    if (picked == null || picked.files.isEmpty) return false;
+    const zipTypes = <XTypeGroup>[
+      XTypeGroup(
+        label: 'AAC backup ZIP',
+        extensions: <String>['zip'],
+        mimeTypes: <String>['application/zip', 'application/x-zip-compressed'],
+      ),
+    ];
+    final picked = await openFile(acceptedTypeGroups: zipTypes);
+    if (picked == null) return false;
 
-    final platformFile = picked.files.single;
-    final zipBytes = platformFile.bytes ??
-        (platformFile.path == null ? null : await File(platformFile.path!).readAsBytes());
-    if (zipBytes == null || zipBytes.isEmpty) {
+    final zipBytes = await picked.readAsBytes();
+    if (zipBytes.isEmpty) {
       throw const FormatException('The selected ZIP file could not be read.');
     }
     if (zipBytes.length > _maxArchiveBytes) {
