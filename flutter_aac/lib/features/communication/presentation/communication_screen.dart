@@ -542,7 +542,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            if (showCategoryRail) {
+            if (showCategoryRail && constraints.maxWidth >= 900) {
               const gap = 8.0;
               final railWidth = constraints.maxWidth * 0.25;
               final mainWidth = constraints.maxWidth - railWidth - gap;
@@ -605,7 +605,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             // Portrait phones/tablets use four columns and a vertical scroll
             // rather than squeezing eight columns into a narrow display.
             final columns = board.isHome
-                ? (constraints.maxWidth < 700 ? 4 : 6)
+                ? (constraints.maxWidth < 900 ? 4 : 6)
                 : board.gridColumns.clamp(2, 6).toInt();
             final tileWidth =
                 (constraints.maxWidth - (columns - 1) * 8) / columns;
