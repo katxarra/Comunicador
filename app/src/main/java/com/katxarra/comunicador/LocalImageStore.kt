@@ -13,16 +13,16 @@ import java.util.UUID
  * document provider's temporary URI permission.
  */
 class LocalImageStore(context: Context) {
-    private val directory = File(context.applicationContext.filesDir, "pictograms").apply {
+    private val appContext = context.applicationContext
+    private val directory = File(appContext.filesDir, "pictograms").apply {
         if (!exists()) mkdirs()
     }
 
     fun importImage(uri: Uri): String {
-        val resolver = directory // keeps all image files inside app-private storage
-        val destination = File(resolver, "${UUID.randomUUID()}.img")
+        val destination = File(directory, "${UUID.randomUUID()}.img")
         val temp = File(resolver, "${destination.name}.tmp")
         try {
-            val input = directoryContext().contentResolver.openInputStream(uri)
+            val input = appContext.contentResolver.openInputStream(uri)
                 ?: error("No se pudo abrir la imagen seleccionada")
             input.use { source ->
                 FileOutputStream(temp).use { output ->
@@ -52,8 +52,6 @@ class LocalImageStore(context: Context) {
         }
     }
 
-    private fun directoryContext(): Context = contextRef
-    private val contextRef = context.applicationContext
 
     private companion object {
         const val MAX_IMAGE_BYTES = 10L * 1024L * 1024L
