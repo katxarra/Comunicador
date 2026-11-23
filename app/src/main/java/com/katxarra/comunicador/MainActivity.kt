@@ -68,10 +68,13 @@ fun CommunicatorScreen(
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
-    var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }\n    var language by remember { mutableStateOf(communicationSettingsStore.language()) }
+    var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
+    var language by remember { mutableStateOf(communicationSettingsStore.language()) }
 
     val boardId = navigation.last()
-    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")\n    val boardForUi = board.localized(language)\n    LaunchedEffect(language) { speechManager.setLanguage(language) }
+    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
+    val boardForUi = board.localized(language)
+    LaunchedEffect(language) { speechManager.setLanguage(language) }
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
 
@@ -204,7 +207,8 @@ fun CommunicatorScreen(
 
         if (!editing) {
             AacPhraseBar(
-                tokens = phraseTokens,\n                language = language,
+                tokens = phraseTokens,
+                language = language,
                 onRemove = { index ->
                     phraseTokens = phraseTokens.filterIndexed { tokenIndex, _ -> tokenIndex != index }
                 },
