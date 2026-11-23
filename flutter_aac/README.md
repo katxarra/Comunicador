@@ -19,11 +19,10 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
 
 ## Build
-Requires Flutter and Dart installed on the build computer.
+Requires Flutter and Dart installed on the build computer. The Android platform scaffold is generated and committed by GitHub Actions.
 
 ```bash
 cd flutter_aac
-flutter create . --platforms=android
 flutter pub get
 dart run tool/prepare_android_manifest.dart
 flutter analyze
@@ -35,6 +34,6 @@ For the strict offline requirement, inspect the generated `android/app/src/main/
 
 ## Verification and release notes
 - GitHub Actions runs formatting, static analysis, unit tests and a debug APK build when Flutter source changes.
-- This repository commit contains the Flutter source; it is not itself a signed APK.
+- The Android Gradle project is committed under `android/`, so the Flutter app can be opened directly in Android Studio.
 - A successful debug build is not clinical validation. Test button size, dwell/touch settings, vocabulary, speech voices and grid motor-planning consistency with the intended user and their speech-language therapist before real-world deployment.
 - Before a production release, configure a release application ID, signing key, app icon, privacy notice, data retention policy and a tested recovery process for interrupted imports.
