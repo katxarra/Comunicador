@@ -46,3 +46,20 @@ This file records the implementation state so work can resume without relying on
 - Test the app on the actual target tablet: grid readability, touch access, offline speech voices, database migration, backup/restore and kiosk entry/exit.
 - Define a safe caregiver recovery process before kiosk deployment.
 - The MVP is not clinically validated; vocabulary, access method and motor-planning consistency need evaluation with the intended user and a qualified speech-language professional.
+
+## 2026-11-23 — Landscape AAC layout and grid stability
+
+### Changed
+- Reworked the home board for landscape tablets: 24 communication words occupy a six-column main board and the eight category folders sit in a dedicated two-column side rail.
+- Portrait layouts now use four columns with vertical scrolling instead of compressing all 32 buttons into eight narrow columns.
+- Reduced the speech-bar height to give the communication board more usable screen space.
+- Increased pictogram size for clearer symbol recognition.
+- Kept folder navigation and existing button slot IDs intact.
+
+### Stability fix
+- Reused each slot's GlobalKey across rebuilds instead of creating a new key after every phrase update. This addresses a likely cause of the reported Flutter framework `_dependents.isEmpty` assertion; the screenshot alone does not provide a stack trace, so confirm on-device after installing the next build.
+
+### Verification still required
+- Run CI formatting, analysis, tests and both APK builds.
+- Test landscape and portrait layouts, phrase updates, folder navigation and touch-on-release on the target tablet.
+- Confirm the reported framework assertion no longer occurs. Offline speech also needs an installed Android offline voice for each selected language.
