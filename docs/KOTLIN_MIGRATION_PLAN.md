@@ -42,8 +42,12 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 
 ### Phase 4 — Offline speech
 - Integrate an Android-compatible local inference runtime and bundled voice assets.
-- Include the model licences and attribution in the repository/app.
-- Verify speech in airplane mode on a physical tablet; no system TTS fallback.
+- Current candidate: sherpa-onnx Java/Kotlin API with Piper VITS voices. The official Gradle TTS guide documents the JitPack dependency and local VITS inference; the Android guide documents the Android dependency and native runtime packaging.
+- Pin one tested sherpa-onnx release consistently across the Android dependency, native libraries and API calls. Do not mix API examples from v1.x and v2.x.
+- Each voice package must include the ONNX model, tokens, model metadata/configuration, phonemizer data or lexicon as required by that model, and its model card/licence.
+- Validate the exact Castilian Spanish and English voice model licences before redistribution. sherpa-onnx's code licence does not automatically cover third-party voice models.
+- Copy model assets to app-private storage on first run, initialize inference off the UI thread, and synthesize/play PCM locally. Support stop/cancel, speech-rate control and language switching.
+- Verify speech in airplane mode on a physical tablet; no Android system TTS fallback.
 
 ### Phase 5 — Kiosk and release readiness
 - Implement Device Owner / Lock Task with safe provisioning and a verified exit flow.
@@ -60,7 +64,7 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 - [x] English/Spanish selection is persisted and the current vocabulary has an initial translation map.\n- [ ] Complete translation coverage for every board, editor and settings screen.
 - [ ] Verify pictograms and user photos load offline on a physical tablet.
 - [ ] Existing caregiver content survives schema upgrades.
-- [ ] Bundled voices work in airplane mode without Android system voices.
+- [ ] Bundled voices work in airplane mode without Android system voices.\n- [ ] TTS dependency, native ABI packaging, model metadata, lexicon/phonemizer data and voice licences are pinned and verified.
 - [ ] Caregiver lock cannot be bypassed through ordinary app navigation.
 - [ ] Kiosk mode has a tested caregiver exit and recovery procedure.
 - [ ] Physical tablet tests pass before production release.
