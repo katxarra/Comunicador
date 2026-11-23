@@ -132,7 +132,7 @@ class SpeechService {
     final sentence = cleanedWords.join(' ');
     final phonemes = piper.PiperPhonemize.phonemize(
       sentence,
-      voice: isSpanish ? 'es' : 'en-us',
+      voice: isSpanish ? 'es-es' : 'en-us',
     ).where((sentence) => sentence.isNotEmpty).toList();
     if (phonemes.isEmpty) {
       throw StateError('The selected offline voice could not process this phrase.');
