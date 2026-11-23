@@ -1,31 +1,39 @@
-# Offline AAC — Flutter MVP source
+# Offline AAC — Flutter Android MVP
 
-Bilingual English/Spanish AAC starter for Android tablets. No app API integrations, cloud services, analytics or in-app AI. Board data is stored in local SQLite.
+Bilingual English/Spanish AAC communicator for Android tablets. App features do not call external APIs and do not require cloud accounts or in-app AI. Board data is stored in local SQLite; picked photos are copied into app-private storage.
 
-## Included
-- Riverpod providers and feature-first folder structure.
-- SQLite schema with stable slot indices and a unique board/slot constraint.
-- First-run seed: 24 Core Words buttons, Food folder and Places folder with eight words each.
-- Fitzgerald Key colours and a fixed responsive communication grid.
-- Phrase strip, English/Spanish toggle, speak, undo and clear.
-- Android TTS via flutter_tts; device voice packs must be downloaded for offline speech.
-- Caregiver PIN editor (default 1234), bilingual labels, word types and folder destination.
-- Camera/gallery image picker entry points.
-- ZIP export for database and the app-private aac_images folder.
+## Implemented
+- Riverpod state providers and feature-first project structure.
+- Local SQLite schema with stable button slots and a unique board/position constraint.
+- First-run seed: 24-button 6×4 Core Words board, plus Food and Places sub-boards with eight items each.
+- Fitzgerald Key pastel colours and a non-scrolling, responsive communication grid.
+- English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
+- Phrase assembly, speak, per-word speech highlighting, backspace and clear.
+- Caregiver editor with PIN 1234, bilingual labels/speech, built-in Material icon selection, word type and folder destination.
+- Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
+- Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
+- Caregiver three-second press-and-hold lock gesture.
+- ZIP export and import. Restore validates allowed archive paths and payload sizes, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
 
-## Gaps before production or clinical deployment
-- ZIP import/restore is deliberately disabled. Safe restore needs file selection, archive path traversal validation, database close/reopen, replacement transaction and rollback.
-- Picked images are currently stored as paths in SQLite, not copied into managed app-private storage or rendered on the grid.
-- Tap-on-release and hold-delay are stored in settings but are not yet applied to the grid recognizer.
-- The caregiver 3-second hold gesture is not implemented; edit access currently uses PIN 1234.
-- Offline speech depends on voice packs installed in Android system settings. Download English (US) and Spanish (Spain) before disconnecting.
-- This folder is source code only, not a generated Android scaffold or signed APK.
+## Offline speech setup
+The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.
 
-## Create Android scaffold and run
+## Build
+Requires Flutter and Dart installed on the build computer.
+
 ```bash
 cd flutter_aac
 flutter create . --platforms=android
 flutter pub get
-flutter run
+flutter analyze
+flutter test
+flutter build apk --debug
 ```
-No INTERNET permission is needed by the app. Add CAMERA permission to the Android manifest when camera capture is enabled.
+
+For the strict offline requirement, inspect the generated `android/app/src/main/AndroidManifest.xml` and remove the `android.permission.INTERNET` permission. Add `android.permission.CAMERA` to enable the camera picker. The gallery picker uses Android's system photo picker and does not require broad storage permission.
+
+## Verification and release notes
+- GitHub Actions runs formatting, static analysis, unit tests and a debug APK build when Flutter source changes.
+- This repository commit contains the Flutter source; it is not itself a signed APK.
+- A successful debug build is not clinical validation. Test button size, dwell/touch settings, vocabulary, speech voices and grid motor-planning consistency with the intended user and their speech-language therapist before real-world deployment.
+- Before a production release, configure a release application ID, signing key, app icon, privacy notice, data retention policy and a tested recovery process for interrupted imports.
