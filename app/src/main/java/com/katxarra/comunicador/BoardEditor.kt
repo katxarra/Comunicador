@@ -150,9 +150,12 @@ private fun EditButtonDialog(
                         Text(if (visualRef.isBlank()) "📷 Elegir foto" else "📷 Cambiar foto")
                     }
 
+                    photoError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
                     if (visualRef.isNotBlank()) {
                         Text(
-                            "Foto seleccionada correctamente.",
+                            "Foto guardada en el dispositivo.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
