@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class MainActivity : ComponentActivity() {
     private lateinit var speechManager: SpeechManager
@@ -63,6 +65,8 @@ fun CommunicatorScreen(
     var boardsLoaded by remember { mutableStateOf(false) }
     var storageError by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    // Serialize Room writes so rapid edits cannot finish out of order.
+    val boardSaveMutex = remember { Mutex() }
     var editing by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -106,7 +110,9 @@ fun CommunicatorScreen(
         val validNavigation = navigation.takeWhile { id -> updatedBoards.any { it.id == id } }
         navigation = validNavigation.ifEmpty { listOf("home") }
         coroutineScope.launch {
-            if (runCatching { boardStore.save(updatedBoards) }.isFailure) storageError = true
+            if (runCatching { boardSaveMutex.withLock { boardStore.save(updatedBoards) } }.isFailure) {
+                storageError = true
+            }
         }
     }
 
@@ -128,8 +134,10 @@ fun CommunicatorScreen(
     fun restoreBoards() {
         coroutineScope.launch {
             runCatching {
-                boardStore.reset()
-                boardStore.load()
+                boardSaveMutex.withLock {
+                    boardStore.reset()
+                    boardStore.load()
+                }
             }.onSuccess { restored ->
                 boards = restored
                 navigation = listOf("home")
