@@ -196,6 +196,21 @@ fun CommunicatorScreen(
             )
         }
 
+        if (!editing) {
+            AacPhraseBar(
+                tokens = phraseTokens,
+                onRemove = { index ->
+                    phraseTokens = phraseTokens.filterIndexed { tokenIndex, _ -> tokenIndex != index }
+                },
+                onClear = { phraseTokens = emptyList() },
+                onSpeak = {
+                    if (!speechManager.isReady()) showSpeechWarning = true
+                    else speechManager.speak(phrase)
+                },
+                onStop = { speechManager.stop() }
+            )
+        }
+
         if (editing) {
             BoardEditor(board = board, onBoardChanged = ::updateBoard)
         } else {
