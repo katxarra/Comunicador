@@ -163,7 +163,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
 
   Future<void> _unlockEdit() async {
     final auth = CaregiverAuthService.instance;
-    if (!await auth.hasPin()) {
+    final hasPin = await auth.hasPin();
+    if (!mounted) return;
+    if (!hasPin) {
       final pin = await _promptCaregiverPin(
         title: 'Create caregiver PIN',
         label: 'Choose 6–8 digits',
