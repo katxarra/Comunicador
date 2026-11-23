@@ -44,7 +44,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     ref.read(adultModeProvider.notifier).state = saved['adult_mode'] == '1';
     ref.read(tapOnReleaseProvider.notifier).state = saved['tap_on_release'] == '1';
     final delay = int.tryParse(saved['hold_delay_ms'] ?? '0') ?? 0;
-    ref.read(holdDelayProvider.notifier).state = delay.clamp(0, 1000);
+    ref.read(holdDelayProvider.notifier).state = delay.clamp(0, 1000).toInt();
   }
 
   void _activateWithDebounce(VoidCallback action, int delayMs) {
