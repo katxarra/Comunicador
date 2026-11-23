@@ -76,15 +76,6 @@ fun CommunicatorScreen(
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
     val speechStatus by speechManager.status.collectAsState()
 
-    if (!boardsLoaded) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        return
-    }
-
-    val boardId = navigation.last()
-    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
     LaunchedEffect(boardStore) {
         boards = runCatching { boardStore.load() }.getOrElse {
             storageError = true
@@ -96,6 +87,15 @@ fun CommunicatorScreen(
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
 
+    if (!boardsLoaded) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val boardId = navigation.last()
+    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
