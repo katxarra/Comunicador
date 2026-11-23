@@ -5,9 +5,107 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../communication/providers/communication_providers.dart';
+import '../../caregiver/services/caregiver_auth_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  Future<void> _changeCaregiverPin(BuildContext context) async {
+    final auth = CaregiverAuthService.instance;
+    if (await auth.hasPin()) {
+      final remaining = await auth.lockoutRemaining();
+      if (!context.mounted) return;
+      if (remaining != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'PIN changes are locked. Try again in ${remaining.inSeconds + 1} seconds.',
+            ),
+          ),
+        );
+        return;
+      }
+      final current = await _askPin(
+        context,
+        title: 'Verify caregiver PIN',
+        label: 'Enter your current PIN',
+      );
+      if (current == null || !context.mounted) return;
+      if (!await auth.verifyPin(current)) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Incorrect PIN')),
+        );
+        return;
+      }
+    }
+
+    if (!context.mounted) return;
+    final next = await _askPin(
+      context,
+      title: 'Set new caregiver PIN',
+      label: 'Choose 6–8 digits',
+    );
+    if (next == null || !context.mounted) return;
+    final confirmation = await _askPin(
+      context,
+      title: 'Confirm new caregiver PIN',
+      label: 'Enter the new PIN again',
+    );
+    if (confirmation == null || !context.mounted) return;
+    if (next != confirmation) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('PINs do not match')),
+      );
+      return;
+    }
+    try {
+      await auth.setPin(next);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Caregiver PIN updated')),
+      );
+    } on ArgumentError catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message?.toString() ?? 'Invalid PIN')),
+      );
+    }
+  }
+
+  Future<String?> _askPin(
+    BuildContext context, {
+    required String title,
+    required String label,
+  }) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          maxLength: 8,
+          decoration: InputDecoration(labelText: label),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
@@ -45,6 +143,16 @@ class SettingsScreen extends ConsumerWidget {
           'Set to 0 ms to turn debounce off.',
         ),
         const SizedBox(height: 20),
+        ListTile(
+          leading: const Icon(Icons.lock_outline),
+          title: const Text('Caregiver PIN'),
+          subtitle: const Text(
+            'Set or change the PIN used to protect board editing.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _changeCaregiverPin(context),
+        ),
+        const SizedBox(height: 12),
         const ListTile(
           leading: Icon(Icons.offline_bolt),
           title: Text('Offline operation'),
