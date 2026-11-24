@@ -87,6 +87,11 @@ fun CommunicatorScreen(
     var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
     val speechStatus by speechManager.status.collectAsState()
+    val speechError by speechManager.playbackError.collectAsState()
+
+    LaunchedEffect(speechError) {
+        if (speechError != null) showSpeechWarning = true
+    }
 
     LaunchedEffect(boardStore) {
         boards = runCatching { boardStore.load() }.getOrElse {
@@ -250,9 +255,10 @@ fun CommunicatorScreen(
             },
             text = {
                 Text(
-                    speechManager.getInitializationError()?.let { error ->
-                        "No se pudo iniciar la voz neuronal local. Detalle: $error"
-                    } ?: "La voz neuronal se está cargando. Espera unos segundos y vuelve a intentarlo. No necesita instalar voces de Android ni conexión a Internet."
+                    speechError
+                        ?: speechManager.getInitializationError()?.let { error ->
+                            "No se pudo iniciar la voz neuronal local. Detalle: $error"
+                        } ?: "La voz neuronal se está cargando. Espera unos segundos y vuelve a intentarlo. No necesita instalar voces de Android ni conexión a Internet."
                 )
             },
             confirmButton = {
