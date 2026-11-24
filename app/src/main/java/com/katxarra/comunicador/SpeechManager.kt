@@ -127,10 +127,29 @@ class SpeechManager(context: Context) {
         val currentLanguage = language
         var track: AudioTrack? = null
         var focusRequest: AudioFocusRequest? = null
-        var samplesQueued = 0L
 
         try {
-            val sampleRate = engine.sampleRate()
+            // Use the synchronous JNI API. The callback-based JNI API has had
+            // Android SIGABRT failures when native inference invokes a Kotlin
+            // callback from a worker thread. A native abort cannot be caught
+            // by Kotlin and would send the whole app back to the launcher.
+            val generationConfig = GenerationConfig(
+                sid = DEFAULT_SPEAKER_ID,
+                speed = speechRate,
+                numSteps = 8,
+                extra = mapOf("lang" to currentLanguage)
+            )
+            val generatedAudio = engine.generateWithConfig(
+                text = text,
+                config = generationConfig
+            )
+            if (closed.get() || generation != utteranceGeneration.get()) return
+
+            val samples = generatedAudio.samples
+            check(samples.isNotEmpty()) { "La voz neuronal no generó muestras de audio" }
+            val sampleRate = generatedAudio.sampleRate
+            check(sampleRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
+
             val minBuffer = AudioTrack.getMinBufferSize(
                 sampleRate,
                 AudioFormat.CHANNEL_OUT_MONO,
@@ -170,49 +189,35 @@ class SpeechManager(context: Context) {
 
             audioTrack.play()
 
-            val generationConfig = GenerationConfig(
-                sid = DEFAULT_SPEAKER_ID,
-                speed = speechRate,
-                numSteps = 8,
-                extra = mapOf("lang" to currentLanguage)
-            )
-
-            engine.generateWithConfigAndCallback(
-                text = text,
-                config = generationConfig
-            ) { samples ->
-                if (closed.get() || generation != utteranceGeneration.get()) {
-                    return@generateWithConfigAndCallback 0
+            // Convert and stream the completed waveform in bounded chunks.
+            // This avoids retaining a second full-size PCM copy.
+            val chunkSize = 8_192
+            var offset = 0
+            while (offset < samples.size) {
+                if (closed.get() || generation != utteranceGeneration.get()) return
+                val count = minOf(chunkSize, samples.size - offset)
+                val pcm = ShortArray(count) { index ->
+                    (samples[offset + index].coerceIn(-1f, 1f) * Short.MAX_VALUE)
+                        .toInt().toShort()
                 }
-
-                val pcm = ShortArray(samples.size) { index ->
-                    (samples[index].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
-                }
-
-                var offset = 0
-                while (offset < pcm.size) {
-                    if (closed.get() || generation != utteranceGeneration.get()) {
-                        return@generateWithConfigAndCallback 0
-                    }
+                var writtenOffset = 0
+                while (writtenOffset < pcm.size) {
+                    if (closed.get() || generation != utteranceGeneration.get()) return
                     val written = audioTrack.write(
                         pcm,
-                        offset,
-                        pcm.size - offset,
+                        writtenOffset,
+                        pcm.size - writtenOffset,
                         AudioTrack.WRITE_BLOCKING
                     )
                     check(written > 0) { "Error escribiendo audio PCM: $written" }
-                    offset += written
-                    samplesQueued += written.toLong()
+                    writtenOffset += written
                 }
-                1
+                offset += count
             }
 
-            check(samplesQueued > 0L) { "La voz neuronal no generó muestras de audio" }
-
-            // Let AudioTrack drain the queued PCM before releasing it. Calling
-            // stop() immediately after synthesis would truncate the final audio.
+            // playbackHeadPosition is measured in mono PCM frames.
             while (generation == utteranceGeneration.get() &&
-                audioTrack.playbackHeadPosition.toLong() < samplesQueued
+                audioTrack.playbackHeadPosition.toLong() < samples.size.toLong()
             ) {
                 Thread.sleep(15)
             }
