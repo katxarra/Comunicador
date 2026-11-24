@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Completed Spanish, English and Portuguese localisation for board-category links, new-button defaults and delete-confirmation messages in the caregiver editor.
+
 - Localised the caregiver board editor and button editing dialogs in Spanish, English and Portuguese.
 
 - Localised category management and category naming dialogs in Spanish, English and Portuguese.
