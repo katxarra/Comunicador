@@ -43,6 +43,15 @@
     "for": ["para", "for"],
     "and": ["suma", "plus"]
   },
+  "quick": {
+    "thank-you": ["gracias", "thank you"],
+    "sorry": ["perdón", "sorry"],
+    "bathroom": ["baño", "bathroom"],
+    "need": ["necesitar", "need"],
+    "different": ["diferente", "different"],
+    "feel": ["sentir", "feel"],
+    "wait": ["esperar", "wait"]
+  },
   "folders": {
     "folder-people": ["gente", "people"],
     "folder-actions": ["acción", "action"],

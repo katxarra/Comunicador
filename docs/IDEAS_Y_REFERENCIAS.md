@@ -48,7 +48,7 @@ Las capturas aportadas por el usuario corresponden a la interfaz, funciones y co
 La captura del tablero de 7×7 ya está llevada a la aplicación, con recursos propios:
 
 - Barra superior blanca única: Inicio, Hablar, barra de mensaje, Borrar, Limpiar, Historial, Escribir y Ajustes.
-- Tablero principal de 7 columnas × 7 filas (49 casillas) con pronombres, verbos, adjetivos, preguntas, palabras sociales, palabras cortas y una fila de carpetas.
+- Tablero principal de 7 columnas × 8 filas (56 casillas) con pronombres, verbos, adjetivos, preguntas, palabras sociales, palabras cortas, una fila de carpetas y una fila final de palabras rápidas (gracias, perdón, baño, necesito, diferente, sentir, espera).
 - Categorías Fitzgerald ampliadas a ocho: pronombre (amarillo), verbo (verde), nombre (naranja), adjetivo (azul), pregunta (violeta), social (rosa), palabra corta (beige) y carpeta (crema).
 - Pictogramas ARASAAC (Gobierno de Aragón, CC BY-NC-SA 4.0) incluidos en la aplicación y disponibles sin conexión; no se copian los símbolos comerciales de las capturas.
 - Historial de mensajes y entrada por teclado.

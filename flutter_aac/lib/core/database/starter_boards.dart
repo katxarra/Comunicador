@@ -1,10 +1,10 @@
 /// Vocabulary used the first time the app runs, and by the
 /// "Restore starter boards" action in Settings.
 ///
-/// Layout follows the 7x7 reference board: pronouns, verbs, descriptors,
-/// questions, social words, little words and a row of category folders.
-/// `icon` values are slugs under `assets/pictograms/`; when a slug has no
-/// bundled image the app falls back to its Material icon mapping.
+/// Layout follows the reference board (7 columns) plus a final row of high
+/// value quick words, for 7x8 slots on the home board. `icon` values are slugs
+/// under `assets/pictograms/`; when a slug has no bundled image the app falls
+/// back to its Material icon mapping.
 class StarterButton {
   const StarterButton(this.en, this.es, this.icon, this.type, {this.folder});
 
@@ -96,6 +96,14 @@ const _coreWords = <StarterButton>[
   StarterButton('Descriptions', 'Descripción', 'folder-descriptions', 'folder',
       folder: 'descriptions'),
   StarterButton('Places', 'Lugares', 'folder-places', 'folder', folder: 'places'),
+  // Row 8 — quick words that the reference board leaves out
+  StarterButton('Thank you', 'Gracias', 'thank-you', 'social'),
+  StarterButton('Sorry', 'Perdón', 'sorry', 'social'),
+  StarterButton('Bathroom', 'Baño', 'bathroom', 'noun'),
+  StarterButton('I need', 'Necesito', 'need', 'verb'),
+  StarterButton('Different', 'Diferente', 'different', 'adjective'),
+  StarterButton('Feel', 'Sentir', 'feel', 'verb'),
+  StarterButton('Wait', 'Espera', 'wait', 'verb'),
 ];
 
 const _people = <StarterButton>[
@@ -191,7 +199,7 @@ const starterBoards = <StarterBoard>[
     key: 'home',
     name: 'Core Words',
     columns: 7,
-    rows: 7,
+    rows: 8,
     isHome: true,
     buttons: _coreWords,
   ),

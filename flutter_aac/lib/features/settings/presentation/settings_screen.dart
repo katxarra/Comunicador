@@ -157,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
           leading: const Icon(Icons.restart_alt),
           title: const Text('Restore starter boards'),
           subtitle: const Text(
-            'Replace the boards on this tablet with the bundled 7x7 core vocabulary. '
+            'Replace the boards on this tablet with the bundled 7x8 core vocabulary. '
             'Caregiver-made buttons are removed; exported backups can restore them.',
           ),
           trailing: const Icon(Icons.chevron_right),

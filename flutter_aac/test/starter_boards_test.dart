@@ -6,11 +6,27 @@ void main() {
   final boardKeys = starterBoards.map((board) => board.key).toSet();
   final validTypes = WordType.values.map((type) => type.name).toSet();
 
-  test('the home board is the 7x7 reference grid', () {
+  test('the home board is the 7x8 reference grid', () {
     final home = starterBoards.firstWhere((board) => board.isHome);
     expect(home.columns, 7);
-    expect(home.rows, 7);
+    expect(home.rows, 8);
     expect(home.buttons.length, home.columns * home.rows);
+  });
+
+  test('the quick words row keeps the earlier core vocabulary available', () {
+    final home = starterBoards.firstWhere((board) => board.isHome);
+    final labels = home.buttons.map((button) => button.en).toSet();
+    for (final word in <String>[
+      'Thank you',
+      'Sorry',
+      'Bathroom',
+      'I need',
+      'Different',
+      'Feel',
+      'Wait',
+    ]) {
+      expect(labels, contains(word));
+    }
   });
 
   test('exactly one starter board is the home board', () {

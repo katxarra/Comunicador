@@ -2,6 +2,28 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-11-24 — Quick words row on the core board
+
+### Changed
+- The home board grew from 7x7 to 7x8 (56 slots). The added row restores the
+  words the caregiver relied on before the redesign: Thank you, Sorry,
+  Bathroom, I need, Different, Feel and Wait.
+- Bundled seven more ARASAAC pictograms (`thank-you`, `sorry`, `bathroom`,
+  `need`, `different`, `feel`, `wait`), now 118 symbols in total.
+- Nothing was removed to make room: the reference layout keeps its six content
+  rows and its folder row.
+
+### Trade-off
+- One extra row makes each tile about 12% shorter on the same screen. If that
+  hurts touch accuracy on the tablet, the row can be dropped or turned into a
+  folder instead.
+
+### Verification
+- `flutter analyze`, `flutter test` and the debug APK build must pass on CI.
+- A tablet that already ran "Restore starter boards" must run it again to pick
+  up the new row, because the seeded boards are only written on first install
+  or on an explicit restore.
+
 ## 2026-11-24 — Reference board: white HUD, 7x7 grid, pictograms, history and typing
 
 ### Changed

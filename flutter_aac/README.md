@@ -5,7 +5,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 ## Implemented
 - Riverpod state providers and feature-first project structure.
 - Local SQLite schema (version 3) with stable button slots and a unique board/position constraint.
-- First-run seed: a 49-button 7x7 Core Words board (pronouns, verbs, descriptors, questions, social words, little words and a folder row) plus eight 4x2 category boards of eight items each.
+- First-run seed: a 56-button 7x8 Core Words board (pronouns, verbs, descriptors, questions, social words, little words, a folder row and a quick-words row) plus eight 4x2 category boards of eight items each.
 - Single white HUD bar matching the reference layout: Home, Speak, the message strip, Back, Clear, History, Type and Settings, each with a visible label.
 - Fitzgerald Key pastel colours for eight categories — including question (purple) and little word (beige) — with gradient tiles and a non-scrolling, responsive grid.
 - 111 bundled ARASAAC pictograms (CC BY-NC-SA 4.0) that render offline, with a Material icon fallback for older boards.
