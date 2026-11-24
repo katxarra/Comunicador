@@ -31,6 +31,7 @@ object GrammarEngine {
         val numberOffset = if (context.number == 2) 3 else 0
         val forms = present[infinitive] ?: regularPresentForms(infinitive) ?: return text
         return forms[person + numberOffset]
+    }
 
     /**
      * Builds present-tense forms for regular -ar, -er and -ir infinitives.
