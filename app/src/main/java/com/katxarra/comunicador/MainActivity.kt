@@ -502,6 +502,8 @@ fun CommunicatorScreen(
 fun SettingsScreen(
     grammarEnabled: Boolean,
     language: String,
+    voiceId: Int,
+    onVoiceIdChanged: (Int) -> Unit,
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
     communicationSettingsStore: CommunicationSettingsStore,
