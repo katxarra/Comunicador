@@ -1,3 +1,4 @@
+- Cache up to 16 short, recently used AAC utterance waveforms (bounded to about 4 MB) by language, speaker and speech rate, avoiding repeated neural inference for frequently tapped words.
 - Warm up the bundled offline neural TTS model before marking speech as ready, reducing first-utterance startup latency while retaining the stable synchronous JNI inference path.
 
 ## Unreleased
