@@ -81,6 +81,8 @@ fun CommunicatorScreen(
     var pinError by remember { mutableStateOf(false) }
     var pinPurpose by remember { mutableStateOf("edit") }
     var showSpeechWarning by remember { mutableStateOf(false) }
+    var showTextComposer by remember { mutableStateOf(false) }
+    var typedSpeechText by remember { mutableStateOf("") }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
@@ -241,6 +243,48 @@ fun CommunicatorScreen(
         )
     }
 
+
+    if (showTextComposer) {
+        AlertDialog(
+            onDismissRequest = { showTextComposer = false },
+            title = { Text(if (language == "en") "Write a message" else "Escribe un mensaje") },
+            text = {
+                OutlinedTextField(
+                    value = typedSpeechText,
+                    onValueChange = { typedSpeechText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    maxLines = 8,
+                    placeholder = {
+                        Text(if (language == "en") "Type anything you want the communicator to say…" else "Escribe lo que quieras que diga el comunicador…")
+                    },
+                    label = { Text(if (language == "en") "Message" else "Mensaje") }
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (speechManager.isReady() && typedSpeechText.isNotBlank()) {
+                            speechManager.speak(typedSpeechText)
+                            showTextComposer = false
+                        } else if (!speechManager.isReady()) {
+                            showTextComposer = false
+                            showSpeechWarning = true
+                        }
+                    },
+                    enabled = typedSpeechText.isNotBlank()
+                ) {
+                    Text(if (language == "en") "SPEAK" else "HABLAR")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTextComposer = false }) {
+                    Text(if (language == "en") "Cancel" else "Cancelar")
+                }
+            }
+        )
+    }
+
     if (showSpeechWarning) {
         AlertDialog(
             onDismissRequest = { showSpeechWarning = false },
@@ -337,6 +381,14 @@ fun CommunicatorScreen(
         }
 
         if (!editing) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = { showTextComposer = true }) {
+                    Text(if (language == "en") "⌨ Write a message" else "⌨ Escribir mensaje", color = Color.White)
+                }
+            }
             AacPhraseBar(
                 tokens = phraseTokens,
                 language = language,
