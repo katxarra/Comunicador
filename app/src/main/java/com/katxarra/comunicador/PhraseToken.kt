@@ -25,8 +25,17 @@ object PhraseBuilder {
         // in the infinitive: "yo quiero beber", not "yo quiero bebo".
         // Keep the previous verb lemma even when a pronoun or other word
         // appears between the governing verb and its complement.
+        // A pronoun may be selected after a verb in the AAC grid. Put the
+        // selected subject first in the spoken sentence without changing the
+        // user's token order or the phrase-bar contents.
+        val orderedTokens = if (subject != null) {
+            listOf(subject) + tokens.filterNot { it.id == subject.id }
+        } else {
+            tokens
+        }
+
         var previousVerbLemma: String? = null
-        return tokens.joinToString(" ") { token ->
+        return orderedTokens.joinToString(" ") { token ->
             when (token.type) {
                 WordType.VERB -> {
                     val lemma = token.lemma.trim().lowercase()

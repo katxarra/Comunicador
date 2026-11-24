@@ -111,6 +111,19 @@ class CommunicationModelsTest {
         assertEquals("yo necesito comer", PhraseBuilder.render(needToEat, grammarEnabled = true))
     }
 
+
+    @Test
+    fun phraseBuilderPlacesSelectedSubjectBeforePreviouslySelectedVerb() {
+        val tokens = listOf(
+            PhraseToken("want_action", "querer", lemma = "querer", type = WordType.VERB),
+            PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("drink_action", "beber", lemma = "beber", type = WordType.VERB)
+        )
+        assertEquals("yo quiero beber", PhraseBuilder.render(tokens, grammarEnabled = true))
+        // Rendering must not mutate the visual phrase-token sequence.
+        assertEquals(listOf("want_action", "pronoun_i", "drink_action"), tokens.map { it.id })
+    }
+
     @Test
     fun phraseBuilderLeavesConfiguredWordsUntouchedWhenGrammarIsOff() {
         val tokens = listOf(
