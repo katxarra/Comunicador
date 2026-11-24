@@ -29,12 +29,22 @@ fun ButtonVisual(
         VisualType.EMOJI -> Text(button.icon, modifier = modifier, fontSize = 42.sp)
         VisualType.PHOTO -> PhotoVisual(button.visualRef, button.icon, modifier)
         VisualType.PICTOGRAM -> {
-            val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
-                ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
-            if (option != null) {
-                DrawPictogram(option.category, modifier)
+            // Prefer the button's concept-specific symbol. The old category-only
+            // drawing rendered the same generic person/house/food shape for many
+            // unrelated words, making AAC choices hard to distinguish quickly.
+            if (button.icon.isNotBlank() && button.icon != "💬") {
+                Text(
+                    text = button.icon,
+                    modifier = modifier,
+                    fontSize = 46.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 48.sp
+                )
             } else {
-                Text(button.icon, modifier = modifier, fontSize = 42.sp)
+                val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
+                    ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
+                if (option != null) DrawPictogram(option.category, modifier)
+                else Text(button.icon, modifier = modifier, fontSize = 42.sp)
             }
         }
     }
