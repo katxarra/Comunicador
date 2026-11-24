@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added descriptive TalkBack labels to phrase tokens and the speak, stop and clear controls in the AAC phrase bar, in Spanish, English and Portuguese.
+
 - Hardened Spanish phrase rendering so moving the selected subject preserves every other phrase token, even if token IDs are duplicated; added a regression test.
 
 - Completed Spanish, English and Portuguese localisation for board-category links, new-button defaults and delete-confirmation messages in the caregiver editor.
