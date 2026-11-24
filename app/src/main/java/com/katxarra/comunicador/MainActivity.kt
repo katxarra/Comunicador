@@ -334,9 +334,6 @@ fun CommunicatorScreen(
         ) {
             SmallTopButton(if (language == "en") "⌂ Home" else "⌂ Inicio", onClick = { goHome() })
             SmallTopButton(if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "← Back" else "← Atrás"), onClick = { if (editing) editing = false else goBack() })
-            if (editing) {
-                SmallTopButton(if (language == "en") "✓ Done" else "✓ Listo", onClick = { editing = false })
-            }
         }
 
         if (!editing) {
