@@ -324,6 +324,15 @@ fun CommunicatorScreen(
             communicationSettingsStore = communicationSettingsStore,
             language = language,
             voiceId = voiceId,
+            onPreviewVoice = { previewVoiceId ->
+                speechManager.setSpeakerId(previewVoiceId)
+                val previewText = when (language) {
+                    "en" -> "Hello. This is my voice. I can communicate with you."
+                    "pt" -> "Olá. Esta é a minha voz. Posso comunicar contigo."
+                    else -> "Hola. Esta es mi voz. Puedo comunicarme contigo."
+                }
+                speechManager.speak(previewText)
+            },
             onVoiceIdChanged = {
                 voiceId = it
                 communicationSettingsStore.setVoiceId(it)
@@ -503,6 +512,7 @@ fun SettingsScreen(
     grammarEnabled: Boolean,
     language: String,
     voiceId: Int,
+    onPreviewVoice: (Int) -> Unit,
     onVoiceIdChanged: (Int) -> Unit,
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
@@ -566,6 +576,7 @@ fun SettingsScreen(
             volume = volume,
             onVolumeChanged = onVolumeChanged,
             voiceId = voiceId,
+            onPreviewVoice = onPreviewVoice,
             onVoiceIdChanged = onVoiceIdChanged,
             language = language
         )
