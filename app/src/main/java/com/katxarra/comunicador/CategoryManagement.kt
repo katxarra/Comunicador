@@ -121,6 +121,7 @@ fun CategoryManager(
         CategoryNameDialog(
             title = tr("Nueva categoría", "New category", "Nova categoria"),
             initialValue = "",
+            language = language,
             onDismiss = { showCreate = false },
             onConfirm = { name ->
                 runCatching { CategoryOperations.create(boards, parentBoardId, name) }
@@ -135,6 +136,7 @@ fun CategoryManager(
         CategoryNameDialog(
             title = tr("Renombrar categoría", "Rename category", "Renomear categoria"),
             initialValue = category.title,
+            language = language,
             onDismiss = { renaming = null },
             onConfirm = { name ->
                 runCatching { CategoryOperations.rename(boards, category.id, name) }
@@ -175,9 +177,12 @@ fun CategoryManager(
 private fun CategoryNameDialog(
     title: String,
     initialValue: String,
+    language: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    fun tr(es: String, en: String, pt: String): String =
+        when (language) { "en" -> en; "pt" -> pt; else -> es }
     var name by remember(title, initialValue) { mutableStateOf(initialValue) }
     AlertDialog(
         onDismissRequest = onDismiss,
