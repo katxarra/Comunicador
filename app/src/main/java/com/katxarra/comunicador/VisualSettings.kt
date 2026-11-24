@@ -16,9 +16,35 @@ fun VisualSettings(
     speechRate: Float,
     onSpeechRateChanged: (Float) -> Unit,
     volume: Float,
-    onVolumeChanged: (Float) -> Unit
+    onVolumeChanged: (Float) -> Unit,
+    voiceId: Int,
+    onVoiceIdChanged: (Int) -> Unit,
+    language: String
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(when (language) { "en" -> "Voice library"; "pt" -> "Biblioteca de vozes"; else -> "Biblioteca de voces" })
+        Text(when (language) { "en" -> "Female voices"; "pt" -> "Vozes femininas"; else -> "Voces femeninas" })
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (0..4).forEach { id ->
+                Button(onClick = { onVoiceIdChanged(id) }, enabled = voiceId != id) {
+                    Text("F${id + 1}")
+                }
+            }
+        }
+        Text(when (language) { "en" -> "Male voices"; "pt" -> "Vozes masculinas"; else -> "Voces masculinas" })
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (5..9).forEach { id ->
+                Button(onClick = { onVoiceIdChanged(id) }, enabled = voiceId != id) {
+                    Text("M${id - 4}")
+                }
+            }
+        }
+        Text(when (language) {
+            "en" -> "Selected voice: ${if (voiceId < 5) "Female" else "Male"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Age-specific voices will be added when a suitable model is available."
+            "pt" -> "Voz selecionada: ${if (voiceId < 5) "Feminina" else "Masculina"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Serão adicionadas vozes específicas por idade quando existir um modelo adequado."
+            else -> "Voz seleccionada: ${if (voiceId < 5) "Femenina" else "Masculina"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Añadiremos voces específicas por edad cuando exista un modelo adecuado."
+        })
+
         Text("Diseño del tablero")
         Text("Número de columnas: " + columns)
 
