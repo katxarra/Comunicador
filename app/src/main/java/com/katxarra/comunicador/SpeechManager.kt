@@ -50,6 +50,9 @@ class SpeechManager(context: Context) {
     private var speechRate = 0.9f
 
     @Volatile
+    private var speakerId = 0
+
+    @Volatile
     private var volume = 1.0f
 
     @Volatile
@@ -105,6 +108,8 @@ class SpeechManager(context: Context) {
         speechRate = rate.coerceIn(0.65f, 1.35f)
     }
 
+    fun setSpeakerId(value: Int) { speakerId = value.coerceIn(0, 9) }
+
     /** Changes only this app's speech volume; never changes device media volume. */
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
@@ -134,7 +139,7 @@ class SpeechManager(context: Context) {
             // callback from a worker thread. A native abort cannot be caught
             // by Kotlin and would send the whole app back to the launcher.
             val generationConfig = GenerationConfig(
-                sid = DEFAULT_SPEAKER_ID,
+                sid = speakerId,
                 speed = speechRate,
                 numSteps = 8,
                 extra = mapOf("lang" to currentLanguage)
@@ -262,6 +267,5 @@ class SpeechManager(context: Context) {
     private companion object {
         const val MODEL_ASSET_DIR =
             "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
-        const val DEFAULT_SPEAKER_ID = 0
     }
 }
