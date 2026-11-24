@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) -> Unit) {
+fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) -> Unit, language: String = "es") {
+    fun tr(es: String, en: String, pt: String): String =
+        when (language) { "en" -> en; "pt" -> pt; else -> es }
     var editingButton by remember { mutableStateOf<CommunicationButton?>(null) }
     var pendingDelete by remember { mutableStateOf<CommunicationButton?>(null) }
 
@@ -20,8 +22,8 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Modo edición", style = MaterialTheme.typography.titleMedium)
-        Text("Cada botón debe tener un apoyo visual: pictograma, foto o emoji provisional.")
+        Text(tr("Modo edición", "Edit mode", "Modo de edição"), style = MaterialTheme.typography.titleMedium)
+        Text(tr("Cada botón debe tener un apoyo visual: pictograma, foto o emoji provisional.", "Each button should have a visual aid: pictogram, photo or temporary emoji.", "Cada botão deve ter um apoio visual: pictograma, fotografia ou emoji provisório."))
 
         board.buttons.forEachIndexed { index, button ->
             Row(
@@ -50,8 +52,8 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                     enabled = index < board.buttons.lastIndex,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) { Text("↓") }
-                Button(onClick = { editingButton = button }) { Text("Editar") }
-                OutlinedButton(onClick = { pendingDelete = button }) { Text("Eliminar") }
+                Button(onClick = { editingButton = button }) { Text(tr("Editar", "Edit", "Editar")) }
+                OutlinedButton(onClick = { pendingDelete = button }) { Text(tr("Eliminar", "Delete", "Apagar")) }
             }
             HorizontalDivider()
         }
@@ -60,20 +62,21 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
             onClick = {
                 editingButton = CommunicationButton(
                     id = "button-${UUID.randomUUID()}",
-                    label = "Nuevo",
+                    label = tr("Nuevo", "New", "Novo"),
                     speech = "nuevo",
                     icon = "💬"
                 )
             },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("➕ Añadir botón")
+            Text(tr("➕ Añadir botón", "➕ Add button", "➕ Adicionar botão"))
         }
     }
 
     editingButton?.let { button ->
         EditButtonDialog(
             button = button,
+            language = language,
             onDismiss = { editingButton = null },
             onSave = { edited ->
                 val exists = board.buttons.any { it.id == edited.id }
@@ -94,7 +97,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
     pendingDelete?.let { button ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Eliminar botón") },
+            title = { Text(tr("Eliminar botón", "Delete button", "Apagar botão")) },
             text = {
                 Text(
                     if (button.targetBoardId != null) {
@@ -108,10 +111,10 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                 Button(onClick = {
                     onBoardChanged(board.copy(buttons = board.buttons.filterNot { it.id == button.id }))
                     pendingDelete = null
-                }) { Text("Eliminar") }
+                }) { Text(tr("Eliminar", "Delete", "Apagar")) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("Cancelar") }
+                TextButton(onClick = { pendingDelete = null }) { Text(tr("Cancelar", "Cancel", "Cancelar")) }
             }
         )
     }
@@ -133,9 +136,12 @@ private fun moveButton(
 @Composable
 private fun EditButtonDialog(
     button: CommunicationButton,
+    language: String,
     onDismiss: () -> Unit,
     onSave: (CommunicationButton) -> Unit
 ) {
+    fun tr(es: String, en: String, pt: String): String =
+        when (language) { "en" -> en; "pt" -> pt; else -> es }
     var label by remember(button.id) { mutableStateOf(button.label) }
     var speech by remember(button.id) { mutableStateOf(button.speech) }
     var icon by remember(button.id) { mutableStateOf(button.icon) }
@@ -288,7 +294,7 @@ private fun EditButtonDialog(
                 onClick = {
                     onSave(
                         button.copy(
-                            label = label.ifBlank { "Nuevo" },
+                            label = label.ifBlank { tr("Nuevo", "New", "Novo") },
                             speech = speech.ifBlank { label },
                             icon = icon.ifBlank { "💬" },
                             visualType = visualType,
@@ -299,7 +305,7 @@ private fun EditButtonDialog(
             ) { Text("Guardar") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel", "Cancelar")) }
         }
     )
 }
