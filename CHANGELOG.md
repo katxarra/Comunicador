@@ -1,3 +1,4 @@
+- AAC tiles now prefer their individual concept symbols instead of reusing generic category-only drawings, improving recognition across everyday vocabulary.
 - Consolidate Home, Back, Speak, Clear, Type, Settings and Edit into a compact high-contrast top toolbar; remove duplicate controls from below the board.
 - Correct category heading contrast for the light landscape board.
 - Cache up to 16 short, recently used AAC utterance waveforms (bounded to about 4 MB) by language, speaker and speech rate, avoiding repeated neural inference for frequently tapped words.
