@@ -293,7 +293,7 @@ fun CommunicatorScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF171717)).padding(10.dp),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF171717)).safeDrawingPadding().padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
@@ -334,19 +334,9 @@ fun CommunicatorScreen(
         ) {
             SmallTopButton(if (language == "en") "⌂ Home" else "⌂ Inicio", onClick = { goHome() })
             SmallTopButton(if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "← Back" else "← Atrás"), onClick = { if (editing) editing = false else goBack() })
-            SmallTopButton(
-                if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "🔊 Speak" else "🔊 Hablar"),
-                enabled = editing || phrase.isNotBlank(),
-                onClick = {
-                    if (editing) {
-                        editing = false
-                    } else if (!speechManager.isReady()) {
-                        showSpeechWarning = true
-                    } else {
-                        speechManager.speak(phrase)
-                    }
-                }
-            )
+            if (editing) {
+                SmallTopButton(if (language == "en") "✓ Done" else "✓ Listo", onClick = { editing = false })
+            }
         }
 
         if (!editing) {
