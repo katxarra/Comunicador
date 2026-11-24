@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Localised the caregiver board editor and button editing dialogs in Spanish, English and Portuguese.
+
 - Localised category management and category naming dialogs in Spanish, English and Portuguese.
 
 - Added a selected-pictogram preview in the caregiver editor, including a clear action before saving.
