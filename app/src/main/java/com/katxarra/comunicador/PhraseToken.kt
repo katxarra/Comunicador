@@ -28,8 +28,9 @@ object PhraseBuilder {
         // A pronoun may be selected after a verb in the AAC grid. Put the
         // selected subject first in the spoken sentence without changing the
         // user's token order or the phrase-bar contents.
-        val orderedTokens = if (subject != null) {
-            listOf(subject) + tokens.filterNot { it.id == subject.id }
+        val subjectIndex = tokens.indexOfFirst { it.type == WordType.PRONOUN }
+        val orderedTokens = if (subjectIndex >= 0) {
+            listOf(tokens[subjectIndex]) + tokens.filterIndexed { index, _ -> index != subjectIndex }
         } else {
             tokens
         }
