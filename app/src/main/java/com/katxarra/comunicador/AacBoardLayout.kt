@@ -30,6 +30,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Tablet-first AAC board. On the home board, everyday vocabulary stays in
@@ -127,7 +131,14 @@ private fun AacButtonTile(
 ) {
     val shape = RoundedCornerShape(if (folder) 12.dp else 10.dp)
     Card(
-        modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 1.45f else 1.12f).clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(if (compact) 1.45f else 1.12f)
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = if (folder) "${button.label}, categoría" else "${button.label}, ${button.speech}"
+                role = Role.Button
+            },
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (folder) Color.White else buttonColor(button)
