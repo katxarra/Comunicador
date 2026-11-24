@@ -42,6 +42,17 @@ class CommunicationModelsTest {
     }
 
     @Test
+    fun spanishGrammarConjugatesAdditionalCommonVerbs() {
+        assertEquals("puedo", GrammarEngine.apply("poder", GrammarMode.SIMPLE_SPANISH))
+        assertEquals("necesito", GrammarEngine.apply("necesitar", GrammarMode.SIMPLE_SPANISH))
+        assertEquals(
+            "tienen",
+            GrammarEngine.apply("tener", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 3, number = 2))
+        )
+        assertEquals("hago", GrammarEngine.apply("hacer", GrammarMode.SIMPLE_SPANISH))
+    }
+
+    @Test
     fun grammarOffPreservesConfiguredText() {
         assertEquals("querer", GrammarEngine.apply("querer", GrammarMode.OFF))
     }
