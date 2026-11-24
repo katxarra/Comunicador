@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Localised category management and category naming dialogs in Spanish, English and Portuguese.
+
 - Added a selected-pictogram preview in the caregiver editor, including a clear action before saving.
 
 - Added a searchable pictogram picker so caregivers can find concepts by label or category instead of scrolling through the full library.
