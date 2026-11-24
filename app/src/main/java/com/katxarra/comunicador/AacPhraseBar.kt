@@ -19,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun AacPhraseBar(
@@ -46,7 +50,17 @@ fun AacPhraseBar(
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = Color(0xFFFFF4D6),
-                        modifier = Modifier.padding(vertical = 2.dp).clickable { onRemove(index) }
+                        modifier = Modifier
+                            .padding(vertical = 2.dp)
+                            .clickable { onRemove(index) }
+                            .semantics {
+                                contentDescription = when (language) {
+                                    "en" -> "Remove " + token.text + " from message"
+                                    "pt" -> "Remover " + token.text + " da mensagem"
+                                    else -> "Quitar " + token.text + " de la frase"
+                                }
+                                role = Role.Button
+                            }
                     ) {
                         Text(
                             text = "${token.text}  ×",
@@ -62,15 +76,48 @@ fun AacPhraseBar(
             onClick = onSpeak,
             enabled = tokens.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3D9B63))
-        ) { Text(when (language) { "en" -> "GO"; "pt" -> "FALAR"; else -> "HABLAR" }) }
+        ) {
+            Text(
+                when (language) { "en" -> "GO"; "pt" -> "FALAR"; else -> "HABLAR" },
+                modifier = Modifier.semantics {
+                    contentDescription = when (language) {
+                        "en" -> "Speak message"
+                        "pt" -> "Falar mensagem"
+                        else -> "Hablar mensaje"
+                    }
+                }
+            )
+        }
         Button(
             onClick = onStop,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB94B4B))
-        ) { Text(when (language) { "en" -> "STOP"; "pt" -> "PARAR"; else -> "PARAR" }) }
+        ) {
+            Text(
+                when (language) { "en" -> "STOP"; "pt" -> "PARAR"; else -> "PARAR" },
+                modifier = Modifier.semantics {
+                    contentDescription = when (language) {
+                        "en" -> "Stop speech"
+                        "pt" -> "Parar a fala"
+                        else -> "Detener voz"
+                    }
+                }
+            )
+        }
         Button(
             onClick = onClear,
             enabled = tokens.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666))
-        ) { Text("✕") }
+        ) {
+            Text(
+                "✕",
+                modifier = Modifier.semantics {
+                    contentDescription = when (language) {
+                        "en" -> "Clear message"
+                        "pt" -> "Limpar mensagem"
+                        else -> "Borrar frase"
+                    }
+                }
+            )
+        }
     }
 }
