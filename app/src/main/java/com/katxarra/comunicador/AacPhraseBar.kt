@@ -44,7 +44,7 @@ fun AacPhraseBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (tokens.isEmpty()) {
-                Text(when (language) { "en" -> "Select symbols to build a message"; "pt" -> "Selecione símbolos para criar uma mensagem"; else -> "Selecciona pictogramas para construir una frase" }, color = Color.White, fontSize = 12.sp)
+                Text(when (language) { "en" -> "Select symbols to build a message"; "pt" -> "Selecione símbolos para criar uma mensagem"; else -> "Selecciona pictogramas para construir una frase" }, color = Color(0xFF444444), fontSize = 12.sp)
             } else {
                 tokens.forEachIndexed { index, token ->
                     Surface(
