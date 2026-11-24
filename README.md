@@ -11,7 +11,7 @@ La implementación nativa Android es ahora la línea principal de desarrollo. El
 - Tableros AAC con pictogramas y fotografías locales.
 - Construcción de frases con controles de hablar, repetir, detener y borrar.
 - Categorías y subtableros, con una pantalla de inicio optimizada para tablet en horizontal.
-- Interfaz y vocabulario en español e inglés.
+- Interfaz y vocabulario en español, inglés y portugués.
 - Editor protegido para cuidadores mediante PIN.
 - Almacenamiento local y funcionamiento sin conexión.
 - Voz incluida en la aplicación: no depender de las voces instaladas en Android ni de servicios en la nube.
@@ -24,7 +24,7 @@ La implementación nativa Android es ahora la línea principal de desarrollo. El
 - Jetpack Compose + Material 3
 - Android SDK
 - Room/SQLite (migración de almacenamiento pendiente)
-- Voz neural local Supertonic 3 integrada en `SpeechManager`, con español e inglés; la calidad de pronunciación regional y el audio deben validarse en una tablet física.
+- Voz neural local Supertonic 3 integrada en `SpeechManager`, con español, inglés y portugués; la calidad de pronunciación regional y el audio deben validarse en una tablet física.
 
 ## Estructura
 
