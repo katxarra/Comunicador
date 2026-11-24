@@ -33,6 +33,7 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 ### Phase 2 — Communication experience
 - Rebuild the complete home board and category boards.
 - Migrate phrase building, grammar toggle, language selection and audio controls.
+- Add built-in voice selection and an in-settings preview for the selected speaker style.
 - Add accessibility semantics, touch sizing and orientation-specific layouts.
 
 ### Phase 3 — Local data and caregiver tools
@@ -62,7 +63,7 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 - [ ] Landscape home screen visually matches the supplied reference at common tablet resolutions.
 - [x] All 10 category folders are reachable and populated in the default board model.
 - [x] Phrase selection, token removal, stop and clear are wired in the Compose prototype.\n- [ ] Verify phrase speech and all controls on a physical tablet.
-- [x] English/Spanish selection is persisted and the current vocabulary has an initial translation map.\n- [ ] Complete translation coverage for every board, editor and settings screen.
+- [x] English/Spanish selection is persisted and the current vocabulary has an initial translation map.\n- [ ] Complete translation coverage for every board and editor screen; core settings, voice preview, PIN and backup/restore dialogs now have Spanish, English and Portuguese strings.
 - [ ] Verify pictograms and user photos load offline on a physical tablet.
 - [ ] Existing caregiver content survives schema upgrades.
 - [ ] Bundled voices work in airplane mode without Android system voices.\n- [ ] TTS dependency, native ABI packaging, model metadata, voice licence and model checksum are pinned and verified.
@@ -72,4 +73,4 @@ Do not delete the Flutter reference until the Kotlin app has passed the parity c
 
 ## Current known gaps
 
-The Kotlin prototype is still an early migration milestone. The neural speech implementation is now in place, but CI compilation and physical-device audio validation are not yet complete. Board persistence still uses a JSON blob in SharedPreferences rather than Room. The caregiver PIN has now moved to salted PBKDF2-HMAC-SHA256 with a persisted five-attempt cooldown, and legacy SHA-256 PINs are upgraded after successful verification; safe recovery still needs design. Selected photos are copied into app-private storage with file-size and image-dimension validation. The vocabulary and editor remain a subset of the Flutter MVP, and language translation coverage is incomplete. None of these interim features should be described as production-ready.
+The Kotlin prototype is still an early migration milestone. The neural speech implementation is now in place, but CI compilation and physical-device audio validation are not yet complete. Board persistence still uses a JSON blob in SharedPreferences rather than Room. The caregiver PIN has now moved to salted PBKDF2-HMAC-SHA256 with a persisted five-attempt cooldown, and legacy SHA-256 PINs are upgraded after successful verification; safe recovery still needs design. Selected photos are copied into app-private storage with file-size and image-dimension validation. The vocabulary and editor remain a subset of the Flutter MVP, and language translation coverage is incomplete. Built-in neural voice styles can now be selected and previewed in settings; these are generic speaker IDs, not age-trained voices. None of these interim features should be described as production-ready.
