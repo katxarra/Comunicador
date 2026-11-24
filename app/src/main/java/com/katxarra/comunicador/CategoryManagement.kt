@@ -64,8 +64,11 @@ fun CategoryManager(
     boards: List<CommunicationBoard>,
     parentBoardId: String,
     onBoardsChanged: (List<CommunicationBoard>) -> Unit,
-    onOpenCategory: (String) -> Unit
+    onOpenCategory: (String) -> Unit,
+    language: String = "es"
 ) {
+    fun tr(es: String, en: String, pt: String): String =
+        when (language) { "en" -> en; "pt" -> pt; else -> es }
     var showCreate by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<CommunicationBoard?>(null) }
     var deleting by remember { mutableStateOf<CommunicationBoard?>(null) }
@@ -79,9 +82,9 @@ fun CategoryManager(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("Categorías", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Categorías", "Categories", "Categorias"), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Organiza carpetas y subcategorías. Los cambios se guardan en este dispositivo.",
+            tr("Organiza carpetas y subcategorías. Los cambios se guardan en este dispositivo.", "Organise folders and subcategories. Changes are saved on this device.", "Organiza pastas e subcategorias. As alterações são guardadas neste dispositivo."),
             style = MaterialTheme.typography.bodySmall
         )
         children.forEach { category ->
@@ -95,28 +98,28 @@ fun CategoryManager(
                         Text("📁 ${category.title}", style = MaterialTheme.typography.titleSmall)
                         Text(
                             "${category.buttons.count { it.targetBoardId == null }} elementos · " +
-                                if (category.id in linkedIds) "Acceso directo activo" else "Sin acceso directo en este tablero",
+                                if (category.id in linkedIds) tr("Acceso directo activo", "Shortcut available", "Atalho disponível") else tr("Sin acceso directo en este tablero", "No shortcut on this board", "Sem atalho neste tabuleiro"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    TextButton(onClick = { onOpenCategory(category.id) }) { Text("Abrir") }
-                    TextButton(onClick = { renaming = category }) { Text("Renombrar") }
-                    TextButton(onClick = { deleting = category }) { Text("Borrar") }
+                    TextButton(onClick = { onOpenCategory(category.id) }) { Text(tr("Abrir", "Open", "Abrir")) }
+                    TextButton(onClick = { renaming = category }) { Text(tr("Renombrar", "Rename", "Renomear")) }
+                    TextButton(onClick = { deleting = category }) { Text(tr("Borrar", "Delete", "Apagar")) }
                 }
             }
         }
         if (children.isEmpty()) {
-            Text("Todavía no hay subcategorías.")
+            Text(tr("Todavía no hay subcategorías.", "There are no subcategories yet.", "Ainda não existem subcategorias."))
         }
         Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("➕ Crear categoría")
+            Text(tr("➕ Crear categoría", "➕ Create category", "➕ Criar categoria"))
         }
         operationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 
     if (showCreate) {
         CategoryNameDialog(
-            title = "Nueva categoría",
+            title = tr("Nueva categoría", "New category", "Nova categoria"),
             initialValue = "",
             onDismiss = { showCreate = false },
             onConfirm = { name ->
@@ -130,7 +133,7 @@ fun CategoryManager(
 
     renaming?.let { category ->
         CategoryNameDialog(
-            title = "Renombrar categoría",
+            title = tr("Renombrar categoría", "Rename category", "Renomear categoria"),
             initialValue = category.title,
             onDismiss = { renaming = null },
             onConfirm = { name ->
@@ -148,7 +151,7 @@ fun CategoryManager(
         }
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Eliminar categoría") },
+            title = { Text(tr("Eliminar categoría", "Delete category", "Apagar categoria")) },
             text = {
                 Text(
                     "Se eliminará «${category.title}», sus subcategorías (${(descendantsCount - 1).coerceAtLeast(0)}) " +
@@ -161,9 +164,9 @@ fun CategoryManager(
                         .onSuccess(onBoardsChanged)
                         .onFailure { operationError = it.message ?: "No se pudo eliminar." }
                     deleting = null
-                }) { Text("Eliminar todo") }
+                }) { Text(tr("Eliminar todo", "Delete all", "Apagar tudo")) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Cancelar", "Cancel", "Cancelar")) } }
         )
     }
 }
@@ -183,13 +186,13 @@ private fun CategoryNameDialog(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Nombre") },
+                label = { Text(tr("Nombre", "Name", "Nome")) },
                 singleLine = true
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text("Guardar") }
+            Button(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(tr("Guardar", "Save", "Guardar")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel", "Cancelar")) } }
     )
 }
