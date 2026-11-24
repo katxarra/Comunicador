@@ -3,6 +3,7 @@ package com.katxarra.comunicador
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -126,7 +127,7 @@ private fun AacButtonTile(
 ) {
     val shape = RoundedCornerShape(if (folder) 12.dp else 10.dp)
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().aspectRatio(if (compact) 1.45f else 1.12f).clickable(onClick = onClick),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (folder) Color.White else buttonColor(button)
@@ -149,10 +150,10 @@ private fun AacButtonTile(
             Text(
                 text = button.label,
                 color = Color(0xFF171717),
-                fontSize = if (compact) 11.sp else 15.sp,
+                fontSize = if (compact) 11.sp else 14.sp,
                 fontWeight = if (folder) FontWeight.SemiBold else FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
