@@ -108,12 +108,68 @@ private val englishBoardTitles = mapOf(
     "time" to "Time"
 )
 
+
+private val portugueseWords = mapOf(
+    "pronoun_i" to ("Eu" to "eu"), "pronoun_you" to ("Tu" to "tu"),
+    "pronoun_he" to ("Ele" to "ele"), "pronoun_she" to ("Ela" to "ela"),
+    "pronoun_we" to ("Nós" to "nós"), "pronoun_you_plural" to ("Vocês" to "vocês"),
+    "pronoun_they" to ("Eles" to "eles"), "want_action" to ("Quero" to "quero"),
+    "have_action" to ("Tenho" to "tenho"), "make_action" to ("Fazer" to "fazer"),
+    "go" to ("Ir" to "ir"), "eat" to ("Comer" to "comer"),
+    "drink_action" to ("Beber" to "beber"), "need_action" to ("Preciso" to "preciso"),
+    "can_action" to ("Posso" to "posso"), "see_action" to ("Ver" to "ver"),
+    "stop" to ("Parar" to "parar"), "yes" to ("Sim" to "sim"), "no" to ("Não" to "não"),
+    "more" to ("Mais" to "mais"), "less" to ("Menos" to "menos"),
+    "here" to ("Aqui" to "aqui"), "there" to ("Ali" to "ali"),
+    "happy" to ("Feliz" to "feliz"), "sad" to ("Triste" to "triste"),
+    "angry" to ("Zangado" to "zangado"), "tired" to ("Cansado" to "cansado"),
+    "home_place" to ("Casa" to "casa"), "school" to ("Escola" to "escola"),
+    "bathroom" to ("Casa de banho" to "casa de banho"), "water" to ("Água" to "água"),
+    "apple" to ("Maçã" to "maçã"), "food" to ("Comida" to "Comida"),
+    "people" to ("Pessoas" to "Pessoas"), "actions" to ("Ações" to "Ações"),
+    "places" to ("Lugares" to "Lugares"), "emotions" to ("Emoções" to "Emoções"),
+    "help" to ("Ajuda" to "ajuda"), "things" to ("Objetos" to "Objetos"),
+    "describing" to ("Descrever" to "Descrever"), "social" to ("Social" to "Social"),
+    "body" to ("Corpo" to "Corpo"), "time" to ("Tempo" to "Tempo"),
+    "mother" to ("Mãe" to "mãe"), "father" to ("Pai" to "pai"),
+    "friends" to ("Amigos" to "amigos"), "fruit" to ("Fruta" to "Fruta"),
+    "meal" to ("Refeição" to "refeição"), "drinks" to ("Bebidas" to "Bebidas"),
+    "banana" to ("Banana" to "banana"), "orange" to ("Laranja" to "laranja"),
+    "strawberry" to ("Morango" to "morango"), "watermelon" to ("Melancia" to "melancia"),
+    "milk" to ("Leite" to "leite"), "juice" to ("Sumo" to "sumo"),
+    "park" to ("Parque" to "parque"), "sleep_action" to ("Dormir" to "dormir"),
+    "pain" to ("Dor" to "dor"), "water_need" to ("Água" to "água"),
+    "please" to ("Por favor" to "por favor"), "thanks" to ("Obrigado" to "obrigado"),
+    "toy" to ("Brinquedo" to "brinquedo"), "book" to ("Livro" to "livro"),
+    "ball" to ("Bola" to "bola"), "phone" to ("Telefone" to "telefone"),
+    "music" to ("Música" to "música"), "big" to ("Grande" to "grande"),
+    "small" to ("Pequeno" to "pequeno"), "hot" to ("Quente" to "quente"),
+    "cold" to ("Frio" to "frio"), "good" to ("Bom" to "bom"),
+    "hello" to ("Olá" to "olá"), "goodbye" to ("Adeus" to "adeus"),
+    "please_social" to ("Por favor" to "por favor"), "thank_you" to ("Obrigado" to "obrigado"),
+    "sorry" to ("Desculpa" to "desculpa"), "head" to ("Cabeça" to "cabeça"),
+    "hand" to ("Mão" to "mão"), "foot" to ("Pé" to "pé"),
+    "mouth" to ("Boca" to "boca"), "stomach" to ("Barriga" to "barriga"),
+    "now" to ("Agora" to "agora"), "later" to ("Mais tarde" to "mais tarde"),
+    "today" to ("Hoje" to "hoje"), "tomorrow" to ("Amanhã" to "amanhã"),
+    "wait" to ("Esperar" to "esperar")
+)
+
+private val portugueseBoardTitles = mapOf(
+    "home" to "Início", "pronouns" to "Pronomes", "people" to "Pessoas",
+    "food" to "Comida", "fruit" to "Fruta", "drinks" to "Bebidas",
+    "places" to "Lugares", "actions" to "Ações", "emotions" to "Emoções",
+    "needs" to "Necessidades", "phrases" to "Frases", "things" to "Objetos",
+    "describing" to "Descrever", "social" to "Social", "body" to "Corpo", "time" to "Tempo"
+)
+
 fun CommunicationBoard.localized(language: String): CommunicationBoard {
-    if (language != "en") return this
+    val words = when (language) { "en" -> englishWords; "pt" -> portugueseWords; else -> return this }
+    val titles = when (language) { "en" -> englishBoardTitles; "pt" -> portugueseBoardTitles; else -> return this }
     return copy(
-        title = englishBoardTitles[id] ?: title,
+        title = titles[id] ?: title,
         buttons = buttons.map { button ->
-            val translated = englishWords[button.id] ?: return@map button
+            val translated = words[button.id] ?: return@map button
             button.copy(label = translated.first, speech = translated.second)
         }
     )
