@@ -404,10 +404,6 @@ fun CommunicatorScreen(
                 SmallTopButton(when (language) { "en" -> "⌂ Home"; "pt" -> "⌂ Início"; else -> "⌂ Inicio" }, onClick = { goHome() })
                 SmallTopButton(if (editing) "✓ Done" else "← Back", onClick = { if (editing) editing = false else goBack() })
                 if (!editing) {
-                    SmallTopButton("🔊 " + when (language) { "en" -> "Speak"; "pt" -> "Falar"; else -> "Hablar" }, enabled = phraseTokens.isNotEmpty() && speechStatus == SpeechStatus.READY, onClick = {
-                        if (speechManager.isReady()) speechManager.speak(phrase) else showSpeechWarning = true
-                    })
-                    SmallTopButton("✕ " + when (language) { "en" -> "Clear"; "pt" -> "Limpar"; else -> "Borrar" }, enabled = phraseTokens.isNotEmpty(), onClick = { phraseTokens = emptyList() })
                     SmallTopButton("⌨ " + when (language) { "en" -> "Type"; "pt" -> "Escrever"; else -> "Escribir" }, onClick = { showTextComposer = true })
                 }
                 SmallTopButton("⚙", onClick = {
