@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,11 +15,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -33,13 +36,19 @@ fun AacPhraseBar(
     onSpeak: () -> Unit,
     onStop: () -> Unit
 ) {
+    val phraseScrollState = rememberScrollState()
+    LaunchedEffect(tokens.size, tokens.lastOrNull()?.id) {
+        // Let Compose measure the newly added token before scrolling to the end.
+        delay(16)
+        phraseScrollState.animateScrollTo(phraseScrollState.maxValue)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f).horizontalScroll(phraseScrollState),
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -52,6 +61,7 @@ fun AacPhraseBar(
                         color = Color(0xFFFFF4D6),
                         modifier = Modifier
                             .padding(vertical = 2.dp)
+                            .heightIn(min = 44.dp)
                             .clickable { onRemove(index) }
                             .semantics {
                                 contentDescription = when (language) {
@@ -66,13 +76,14 @@ fun AacPhraseBar(
                             text = "${token.text}  ×",
                             color = Color(0xFF252525),
                             fontSize = 14.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp).heightIn(min = 30.dp)
                         )
                     }
                 }
             }
         }
         Button(
+            modifier = Modifier.heightIn(min = 48.dp),
             onClick = onSpeak,
             enabled = tokens.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3D9B63))
@@ -89,6 +100,7 @@ fun AacPhraseBar(
             )
         }
         Button(
+            modifier = Modifier.heightIn(min = 48.dp),
             onClick = onStop,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB94B4B))
         ) {
@@ -104,6 +116,7 @@ fun AacPhraseBar(
             )
         }
         Button(
+            modifier = Modifier.heightIn(min = 48.dp),
             onClick = onClear,
             enabled = tokens.isNotEmpty(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666))
