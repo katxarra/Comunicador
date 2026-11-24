@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/models/aac_button.dart';
+import '../../../core/widgets/pictogram_view.dart';
 import '../../communication/providers/communication_providers.dart';
 import '../services/image_storage.dart';
 
@@ -23,15 +24,8 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
   int? targetBoardId;
   bool saving = false;
 
-  static const iconChoices = <String>[
-    'person', 'favorite', 'add-circle', 'stop-circle', 'directions-walk',
-    'help', 'check-circle', 'cancel', 'restaurant', 'local-drink',
-    'favorite-border', 'mood', 'person-outline', 'groups', 'handshake',
-    'change-circle', 'sentiment-satisfied', 'sentiment-dissatisfied',
-    'waving-hand', 'volunteer-activism', 'wc', 'restaurant-menu', 'place',
-    'toys', 'home', 'school', 'park', 'store', 'local-hospital', 'elderly',
-    'bakery-dining', 'water-drop', 'rice-bowl', 'lunch-dining', 'cookie', 'apple', 'eco',
-  ];
+  static final List<String> iconChoices =
+      PictogramManifest.slugs.toList(growable: false)..sort();
 
   @override
   void initState() {
@@ -42,7 +36,7 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
     speechEn = TextEditingController(text: b?.speechTextEn ?? '');
     speechEs = TextEditingController(text: b?.speechTextEs ?? '');
     type = b?.wordType ?? WordType.noun;
-    iconName = iconChoices.contains(b?.iconName) ? b!.iconName : 'person';
+    iconName = iconChoices.contains(b?.iconName) ? b!.iconName : iconChoices.first;
     imagePath = b?.customImagePath;
     targetBoardId = b?.targetBoardId;
   }
@@ -131,12 +125,24 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: iconName,
-            decoration: const InputDecoration(labelText: 'Built-in icon'),
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Pictogram'),
             items: iconChoices.map((value) => DropdownMenuItem(
               value: value,
-              child: Row(children: [Icon(_iconFor(value)), const SizedBox(width: 10), Text(value)]),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Pictogram(slug: value, iconSize: 22),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(value),
+                ],
+              ),
             )).toList(),
-            onChanged: (value) => setState(() => iconName = value ?? 'person'),
+            onChanged: (value) =>
+                setState(() => iconName = value ?? iconChoices.first),
           ),
           DropdownButtonFormField<WordType>(
             value: type,
@@ -205,23 +211,3 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
   );
 }
 
-IconData _iconFor(String name) {
-  const icons = <String, IconData>{
-    'person': Icons.person, 'favorite': Icons.favorite, 'add-circle': Icons.add_circle,
-    'stop-circle': Icons.stop_circle, 'directions-walk': Icons.directions_walk,
-    'help': Icons.help, 'check-circle': Icons.check_circle, 'cancel': Icons.cancel,
-    'restaurant': Icons.restaurant, 'local-drink': Icons.local_drink,
-    'favorite-border': Icons.favorite_border, 'mood': Icons.mood,
-    'person-outline': Icons.person_outline, 'groups': Icons.groups, 'handshake': Icons.handshake,
-    'change-circle': Icons.change_circle, 'sentiment-satisfied': Icons.sentiment_satisfied,
-    'sentiment-dissatisfied': Icons.sentiment_dissatisfied, 'waving-hand': Icons.waving_hand,
-    'volunteer-activism': Icons.volunteer_activism, 'wc': Icons.wc,
-    'restaurant-menu': Icons.restaurant_menu, 'place': Icons.place, 'toys': Icons.toys,
-    'home': Icons.home, 'school': Icons.school, 'park': Icons.park, 'store': Icons.store,
-    'local-hospital': Icons.local_hospital, 'elderly': Icons.elderly,
-    'bakery-dining': Icons.bakery_dining, 'water-drop': Icons.water_drop,
-    'rice-bowl': Icons.rice_bowl, 'lunch-dining': Icons.lunch_dining,
-    'cookie': Icons.cookie, 'apple': Icons.apple, 'eco': Icons.eco,
-  };
-  return icons[name] ?? Icons.image;
-}

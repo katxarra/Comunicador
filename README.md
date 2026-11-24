@@ -17,10 +17,21 @@ Crear un comunicador configurable para Android, inspirado en las necesidades de 
 
 ## Estado
 
-🚧 Proyecto inicial.
+🚧 MVP funcional en Flutter, en desarrollo activo.
+
+La aplicación Flutter vive en [`flutter_aac/`](flutter_aac/README.md) e incluye:
+
+- Tablero principal de 7×7 con las categorías Fitzgerald y ocho carpetas.
+- Barra superior blanca con Inicio, Hablar, Borrar, Limpiar, Historial, Escribir y Ajustes.
+- Pictogramas ARASAAC incluidos y disponibles sin conexión.
+- Historial de mensajes y entrada por teclado.
+- Modo cuidador protegido con PIN, fotos propias y copias de seguridad en ZIP.
+
+Consulta [`flutter_aac/CHANGELOG.md`](flutter_aac/CHANGELOG.md) para el estado de cada cambio.
 
 ## Tecnología
 
-- Kotlin
-- Jetpack Compose
-- Material 3
+- Flutter (Dart) para Android
+- Riverpod
+- SQLite local (sqflite)
+- TTS del sistema Android, sin conexión

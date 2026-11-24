@@ -4,16 +4,33 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 
 ## Implemented
 - Riverpod state providers and feature-first project structure.
-- Local SQLite schema with stable button slots and a unique board/position constraint.
-- First-run seed: 24-button 6×4 Core Words board, plus Food and Places sub-boards with eight items each.
-- Fitzgerald Key pastel colours and a non-scrolling, responsive communication grid.
+- Local SQLite schema (version 3) with stable button slots and a unique board/position constraint.
+- First-run seed: a 49-button 7x7 Core Words board (pronouns, verbs, descriptors, questions, social words, little words and a folder row) plus eight 4x2 category boards of eight items each.
+- Single white HUD bar matching the reference layout: Home, Speak, the message strip, Back, Clear, History, Type and Settings, each with a visible label.
+- Fitzgerald Key pastel colours for eight categories — including question (purple) and little word (beige) — with gradient tiles and a non-scrolling, responsive grid.
+- 111 bundled ARASAAC pictograms (CC BY-NC-SA 4.0) that render offline, with a Material icon fallback for older boards.
 - English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
-- Phrase assembly, speak, per-word speech highlighting, backspace and clear.
+- Phrase assembly, speak, per-word speech highlighting, backspace and clear; the strip auto-scrolls to the newest word.
+- Message history: the last 20 spoken phrases are stored locally and can be restored into the message bar.
+- Type mode: a keyboard sheet adds transient words to the message; typed words are never stored as buttons.
 - Caregiver editor protected by a caregiver-created 6–8 digit PIN. The PIN is stored locally as a salted PBKDF2-HMAC-SHA256 hash; five failed attempts trigger a one-minute lockout. Caregivers can set a PIN on first unlock and change it later from settings.
 - Camera/gallery photos copied into an app-private `aac_images/` directory; portable relative paths are stored in SQLite and photos render on the grid.
 - Touch accommodations: release-to-select can track a finger across cells and activate the cell under the finger on pointer-up; configurable repeat-contact debounce is 0–1000 ms.
 - Caregiver three-second press-and-hold gesture opens the PIN prompt; it does not bypass authentication.
+- "Restore starter boards" in Settings replaces the on-device vocabulary with the bundled layout.
 - ZIP export and import using the Android file picker. Restore preflights the ZIP central directory before extraction, validates allowed paths and size limits, checks SQLite integrity/schema, closes the live DB, installs staged files and restores the previous DB/images if installation fails.
+
+## Pictograms
+Symbols come from ARASAAC (Gobierno de Aragón) under CC BY-NC-SA 4.0 and are bundled
+in `assets/pictograms/`. Attribution is shown in Settings and must stay with the app.
+To refresh the set:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool/fetch_pictograms.ps1
+```
+
+That script reads `tool/pictograms.json`, downloads missing symbols and regenerates
+`lib/core/assets/pictogram_assets.dart`. Unmapped slugs fall back to Material icons.
 
 ## Offline speech setup
 The app uses Android's installed TTS engine. On each tablet, download the English (US) and Spanish (Spain) voice data in Android system Text-to-speech settings before using the tablet without connectivity. The application does not download voice packs itself.

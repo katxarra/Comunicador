@@ -1,4 +1,4 @@
-enum WordType { pronoun, verb, noun, adjective, social, folder }
+enum WordType { pronoun, verb, noun, adjective, social, folder, question, littleWord }
 
 extension WordTypeCodec on WordType {
   String get dbValue => name;
@@ -23,6 +23,22 @@ class AacButton {
 
   String label(String language) => language == 'es' ? labelEs : labelEn;
   String speech(String language) => language == 'es' ? speechTextEs : speechTextEn;
+
+  bool get isFolder => wordType == WordType.folder && targetBoardId != null;
+
+  /// A word typed on the keyboard rather than taken from a board. It carries no
+  /// database identity and is never persisted.
+  factory AacButton.typed(String text) => AacButton(
+        id: null,
+        boardId: -1,
+        positionIndex: -1,
+        labelEn: text,
+        labelEs: text,
+        speechTextEn: text,
+        speechTextEs: text,
+        iconName: 'keyboard',
+        wordType: WordType.littleWord,
+      );
 
   Map<String, Object?> toMap() => {
     'id': id, 'board_id': boardId, 'position_index': positionIndex,

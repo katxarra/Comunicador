@@ -51,12 +51,38 @@ void main() {
     final board = AacBoard.fromMap({
       'id': 1,
       'name': 'Core Words',
-      'grid_columns': 6,
-      'grid_rows': 4,
+      'grid_columns': 7,
+      'grid_rows': 7,
       'is_home': 1,
     });
 
-    expect(board.slotCount, 24);
+    expect(board.slotCount, 49);
     expect(board.isHome, isTrue);
+  });
+
+  test('keeps 6x4 boards created before the 7x7 layout', () {
+    final board = AacBoard.fromMap({
+      'id': 2,
+      'name': 'Legacy Core',
+      'grid_columns': 6,
+      'grid_rows': 4,
+      'is_home': 0,
+    });
+
+    expect(board.slotCount, 24);
+    expect(board.isHome, isFalse);
+  });
+
+  test('typed words are transient and never target a board', () {
+    final typed = AacButton.typed('hello');
+
+    expect(typed.id, isNull);
+    expect(typed.boardId, -1);
+    expect(typed.positionIndex, -1);
+    expect(typed.labelEn, 'hello');
+    expect(typed.labelEs, 'hello');
+    expect(typed.speech('en'), 'hello');
+    expect(typed.speech('es'), 'hello');
+    expect(typed.isFolder, isFalse);
   });
 }
