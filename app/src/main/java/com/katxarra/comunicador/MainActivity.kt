@@ -192,6 +192,7 @@ fun CommunicatorScreen(
     if (showPinDialog) {
         PinDialog(
             error = pinError,
+            language = language,
             onDismiss = { showPinDialog = false },
             onSubmit = { pin ->
                 if (securitySettingsStore.verifyPin(pin)) {
@@ -207,8 +208,8 @@ fun CommunicatorScreen(
     if (pendingBackupBoards != null) {
         AlertDialog(
             onDismissRequest = { pendingBackupBoards = null },
-            title = { Text("Importar copia de seguridad") },
-            text = { Text("Se sustituirán todos los tableros actuales por los ${pendingBackupBoards!!.size} tableros de la copia. Esta acción no se puede deshacer.") },
+            title = { Text(when (language) { "en" -> "Import backup"; "pt" -> "Importar cópia de segurança"; else -> "Importar copia de seguridad" }) },
+            text = { Text(when (language) { "en" -> "All current boards will be replaced by the ${pendingBackupBoards!!.size} boards in this backup. This action cannot be undone."; "pt" -> "Todos os tabuleiros atuais serão substituídos pelos ${pendingBackupBoards!!.size} tabuleiros desta cópia. Esta ação não pode ser anulada."; else -> "Se sustituirán todos los tableros actuales por los ${pendingBackupBoards!!.size} tableros de la copia. Esta acción no se puede deshacer." }) },
             confirmButton = {
                 Button(onClick = {
                     val imported = pendingBackupBoards!!
@@ -628,8 +629,6 @@ fun SettingsScreen(
 
         HorizontalDivider()
 
-        HorizontalDivider()
-
         Text(when (language) { "en" -> "Backup"; "pt" -> "Cópia de segurança"; else -> "Copia de seguridad" }, style = MaterialTheme.typography.titleMedium)
         Text(
             when (language) { "en" -> "Save boards, categories, buttons and local photos in a ZIP file to move them to another tablet. Everything is processed on this device."; "pt" -> "Guarda tabuleiros, categorias, botões e fotografias locais num ficheiro ZIP para os transferir para outro tablet. Tudo é processado neste dispositivo."; else -> "Guarda tableros, categorías, botones y fotografías locales en un archivo ZIP para trasladarlos a otra tablet. Todo se procesa en el dispositivo." },
@@ -669,7 +668,7 @@ fun SettingsScreen(
                     }) { Text(when (language) { "en" -> "Restore"; "pt" -> "Restaurar"; else -> "Restaurar" }) }
                 },
                 dismissButton = {
-                    Button(onClick = { showRestoreConfirm = false }) { Text("Cancelar") }
+                    Button(onClick = { showRestoreConfirm = false }) { Text(when (language) { "en" -> "Cancel"; "pt" -> "Cancelar"; else -> "Cancelar" }) }
                 }
             )
         }
@@ -684,6 +683,7 @@ fun SettingsScreen(
 @Composable
 fun PinDialog(
     error: Boolean,
+    language: String,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
@@ -691,10 +691,10 @@ fun PinDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("🔒 Modo protegido") },
+        title = { Text(when (language) { "en" -> "🔒 Protected mode"; "pt" -> "🔒 Modo protegido"; else -> "🔒 Modo protegido" }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Introduce el PIN de adulto para editar el comunicador.")
+                Text(when (language) { "en" -> "Enter the adult PIN to edit the communicator."; "pt" -> "Introduza o PIN de adulto para editar o comunicador."; else -> "Introduce el PIN de adulto para editar el comunicador." })
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { value ->
@@ -703,12 +703,12 @@ fun PinDialog(
                     label = { Text("PIN") },
                     singleLine = true
                 )
-                if (error) Text("PIN incorrecto.")
+                if (error) Text(when (language) { "en" -> "Incorrect PIN."; "pt" -> "PIN incorreto."; else -> "PIN incorrecto." })
             }
         },
         confirmButton = {
             Button(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) {
-                Text("Desbloquear")
+                Text(when (language) { "en" -> "Unlock"; "pt" -> "Desbloquear"; else -> "Desbloquear" })
             }
         },
         dismissButton = {
