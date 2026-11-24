@@ -138,6 +138,18 @@ class CommunicationModelsTest {
     }
 
     @Test
+    fun phraseBuilderMovesOnlyTheSelectedSubjectWhenIdsAreDuplicated() {
+        val tokens = listOf(
+            PhraseToken("shared", "querer", lemma = "querer", type = WordType.VERB),
+            PhraseToken("shared", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("shared", "beber", lemma = "beber", type = WordType.VERB)
+        )
+
+        assertEquals("yo quiero beber", PhraseBuilder.render(tokens, grammarEnabled = true))
+        assertEquals(3, tokens.size)
+    }
+
+    @Test
     fun phraseBuilderLeavesConfiguredWordsUntouchedWhenGrammarIsOff() {
         val tokens = listOf(
             PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
