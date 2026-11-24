@@ -142,6 +142,7 @@ private fun EditButtonDialog(
     var visualType by remember(button.id) { mutableStateOf(button.visualType) }
     var visualRef by remember(button.id) { mutableStateOf(button.visualRef ?: "") }
     var photoError by remember(button.id) { mutableStateOf<String?>(null) }
+    var pictogramSearch by remember(button.id) { mutableStateOf("") }
 
     val context = LocalContext.current
 
@@ -211,15 +212,35 @@ private fun EditButtonDialog(
                         Text("Foto guardada en el dispositivo.", style = MaterialTheme.typography.bodySmall)
                     }
                 } else if (visualType == VisualType.PICTOGRAM) {
-                    Text("Pictograma")
+                    Text("Buscar entre los 500 pictogramas", style = MaterialTheme.typography.titleSmall)
+                    OutlinedTextField(
+                        value = pictogramSearch,
+                        onValueChange = { pictogramSearch = it },
+                        label = { Text("Buscar palabra o categoría") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    val matchingPictograms = remember(pictogramSearch) {
+                        PictogramLibrary.options.filter { option ->
+                            pictogramSearch.isBlank() ||
+                                option.label.contains(pictogramSearch.trim(), ignoreCase = true) ||
+                                option.category.contains(pictogramSearch.trim(), ignoreCase = true)
+                        }.take(30)
+                    }
+                    Text(
+                        if (matchingPictograms.isEmpty()) "No se han encontrado pictogramas."
+                        else "${matchingPictograms.size} resultados${if (matchingPictograms.size == 30) " (máximo mostrado)" else ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PictogramLibrary.options.forEach { option ->
-                            Button(
+                        matchingPictograms.forEach { option ->
+                            OutlinedButton(
                                 onClick = { visualRef = option.id },
                                 enabled = visualRef != option.id,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("🖼️ " + option.label)
+                                Text("🖼️ ${option.label} · ${option.category}")
                             }
                         }
                     }
