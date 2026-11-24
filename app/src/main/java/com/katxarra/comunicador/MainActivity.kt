@@ -87,6 +87,7 @@ fun CommunicatorScreen(
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
     var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
+    var voiceId by remember { mutableStateOf(communicationSettingsStore.voiceId()) }
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
     val speechStatus by speechManager.status.collectAsState()
     val speechError by speechManager.playbackError.collectAsState()
@@ -105,6 +106,7 @@ fun CommunicatorScreen(
     LaunchedEffect(language) { speechManager.setLanguage(language) }
     LaunchedEffect(speechRate) { speechManager.setSpeechRate(speechRate) }
     LaunchedEffect(volume) { speechManager.setVolume(volume) }
+    LaunchedEffect(voiceId) { speechManager.setSpeakerId(voiceId) }
 
     if (!boardsLoaded) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -321,6 +323,12 @@ fun CommunicatorScreen(
             securitySettingsStore = securitySettingsStore,
             communicationSettingsStore = communicationSettingsStore,
             language = language,
+            voiceId = voiceId,
+            onVoiceIdChanged = {
+                voiceId = it
+                communicationSettingsStore.setVoiceId(it)
+                speechManager.setSpeakerId(it)
+            },
             volume = volume,
             onVolumeChanged = {
                 volume = it
@@ -554,7 +562,10 @@ fun SettingsScreen(
                 communicationSettingsStore.setSpeechRate(it)
             },
             volume = volume,
-            onVolumeChanged = onVolumeChanged
+            onVolumeChanged = onVolumeChanged,
+            voiceId = voiceId,
+            onVoiceIdChanged = onVoiceIdChanged,
+            language = language
         )
 
         HorizontalDivider()
