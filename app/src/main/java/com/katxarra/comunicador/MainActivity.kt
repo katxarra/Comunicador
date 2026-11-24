@@ -432,7 +432,8 @@ fun CommunicatorScreen(
                     boards = boards,
                     parentBoardId = board.id,
                     onBoardsChanged = ::updateBoards,
-                    onOpenCategory = { categoryId -> navigation = navigation + categoryId }
+                    onOpenCategory = { categoryId -> navigation = navigation + categoryId },
+                    language = language
                 )
                 HorizontalDivider(color = Color.DarkGray)
                 BoardEditor(board = board, onBoardChanged = ::updateBoard)
