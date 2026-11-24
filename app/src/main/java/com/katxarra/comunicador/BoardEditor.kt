@@ -37,7 +37,9 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                 ) {
                     Text(button.icon + " " + button.label)
                     Text(
-                        if (button.targetBoardId != null) "Abre la categoría: ${button.targetBoardId}" else button.speech,
+                        if (button.targetBoardId != null) {
+                            tr("Abre la categoría: ${button.targetBoardId}", "Opens category: ${button.targetBoardId}", "Abre a categoria: ${button.targetBoardId}")
+                        } else button.speech,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -63,7 +65,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                 editingButton = CommunicationButton(
                     id = "button-${UUID.randomUUID()}",
                     label = tr("Nuevo", "New", "Novo"),
-                    speech = "nuevo",
+                    speech = tr("nuevo", "new", "novo"),
                     icon = "💬"
                 )
             },
@@ -101,9 +103,17 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
             text = {
                 Text(
                     if (button.targetBoardId != null) {
-                        "¿Quieres quitar «${button.label}» de este tablero? El contenido de la categoría no se eliminará."
+                        tr(
+                            "¿Quieres quitar «${button.label}» de este tablero? El contenido de la categoría no se eliminará.",
+                            "Remove «${button.label}» from this board? The category contents will not be deleted.",
+                            "Queres remover «${button.label}» deste quadro? O conteúdo da categoria não será eliminado."
+                        )
                     } else {
-                        "¿Quieres eliminar «${button.label}» de este tablero? Esta acción no se puede deshacer."
+                        tr(
+                            "¿Quieres eliminar «${button.label}» de este tablero? Esta acción no se puede deshacer.",
+                            "Delete «${button.label}» from this board? This action cannot be undone.",
+                            "Queres eliminar «${button.label}» deste quadro? Esta ação não pode ser anulada."
+                        )
                     }
                 )
             },
@@ -114,7 +124,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                 }) { Text(tr("Eliminar", "Delete", "Apagar")) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(tr(tr("Cancelar", "Cancel", "Cancelar"), "Cancel", tr("Cancelar", "Cancel", "Cancelar"))) }
+                TextButton(onClick = { pendingDelete = null }) { Text(tr("Cancelar", "Cancel", "Cancelar")) }
             }
         )
     }
