@@ -1,3 +1,4 @@
+- Fix LRU speech-cache accounting when a waveform key is regenerated, preventing stale sample counts from evicting useful AAC utterances too early.
 - Localize the home-board category rail heading and board count in English, Portuguese and Spanish, matching the selected app language.
 - Add screen-reader labels and button roles to AAC vocabulary and category tiles so assistive technology announces both the visible word and its spoken phrase.
 - Phrase builder now automatically scrolls to the newest selected word and uses larger touch targets for phrase tokens and playback controls.

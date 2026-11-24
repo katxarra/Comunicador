@@ -187,6 +187,12 @@ class SpeechManager(context: Context) {
                 check(generatedRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
                 if (text.length <= 40 && generatedSamples.size <= MAX_CACHED_SAMPLES) {
                     val ownedSamples = generatedSamples.copyOf()
+                    // Replacing an existing key must release its previous
+                    // sample count before adding the new waveform, otherwise
+                    // repeated regeneration can trigger premature LRU eviction.
+                    utteranceCache.remove(cacheKey)?.let { previous ->
+                        cachedSampleCount -= previous.samples.size
+                    }
                     utteranceCache[cacheKey] = CachedUtterance(ownedSamples, generatedRate)
                     cachedSampleCount += ownedSamples.size
                     while (utteranceCache.size > MAX_CACHED_UTTERANCES ||
