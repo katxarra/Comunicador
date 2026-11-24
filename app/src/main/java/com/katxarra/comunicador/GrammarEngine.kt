@@ -13,7 +13,15 @@ object GrammarEngine {
         "comer" to listOf("como", "comes", "come", "comemos", "coméis", "comen"),
         "beber" to listOf("bebo", "bebes", "bebe", "bebemos", "bebéis", "beben"),
         "ir" to listOf("voy", "vas", "va", "vamos", "vais", "van"),
-        "dormir" to listOf("duermo", "duermes", "duerme", "dormimos", "dormís", "duermen")
+        "dormir" to listOf("duermo", "duermes", "duerme", "dormimos", "dormís", "duermen"),
+        "tener" to listOf("tengo", "tienes", "tiene", "tenemos", "tenéis", "tienen"),
+        "hacer" to listOf("hago", "haces", "hace", "hacemos", "hacéis", "hacen"),
+        "poder" to listOf("puedo", "puedes", "puede", "podemos", "podéis", "pueden"),
+        "necesitar" to listOf("necesito", "necesitas", "necesita", "necesitamos", "necesitáis", "necesitan"),
+        "deber" to listOf("debo", "debes", "debe", "debemos", "debéis", "deben"),
+        "soler" to listOf("suelo", "sueles", "suele", "solemos", "soléis", "suelen"),
+        "ver" to listOf("veo", "ves", "ve", "vemos", "veis", "ven"),
+        "parar" to listOf("paro", "paras", "para", "paramos", "paráis", "paran")
     )
 
     fun apply(text: String, mode: GrammarMode, context: GrammarContext = GrammarContext()): String {
