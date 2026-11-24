@@ -1,3 +1,6 @@
+## Unreleased
+- Reworked the landscape home board toward the reference AAC layout: seven-column vocabulary grid, seven-column category rail, larger pictogram area, and a light screen background with adjusted contrast.
+
 # Changelog
 
 ## Unreleased
