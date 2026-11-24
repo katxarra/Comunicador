@@ -81,10 +81,27 @@ class SpeechManager(context: Context) {
                     voiceStyle = "voice.bin",
                     numThreads = 2
                 )
-                tts = OfflineTts(
+                val engine = OfflineTts(
                     assetManager = appContext.assets,
                     config = config
                 )
+                tts = engine
+
+                // Run one short inference before enabling the Speak controls.
+                // Supertonic can otherwise incur a noticeable first-use delay
+                // while its native inference path initializes on the first tap.
+                // Keep this synchronous: the callback JNI path has caused
+                // native SIGABRT crashes on Android devices.
+                engine.generateWithConfig(
+                    text = "Hola.",
+                    config = GenerationConfig(
+                        sid = 0,
+                        speed = speechRate,
+                        numSteps = 8,
+                        extra = mapOf("lang" to "es")
+                    )
+                )
+
                 ready = true
                 mutableStatus.value = SpeechStatus.READY
             } catch (error: Throwable) {
