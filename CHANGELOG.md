@@ -1,3 +1,4 @@
+- Add distinct built-in offline symbols for common AAC concepts when a button has no custom pictogram, while retaining category fallback for unmapped concepts.
 - Fix LRU speech-cache accounting when a waveform key is regenerated, preventing stale sample counts from evicting useful AAC utterances too early.
 - Localize the home-board category rail heading and board count in English, Portuguese and Spanish, matching the selected app language.
 - Add screen-reader labels and button roles to AAC vocabulary and category tiles so assistive technology announces both the visible word and its spoken phrase.
