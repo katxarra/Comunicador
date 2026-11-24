@@ -98,7 +98,7 @@ class SpeechManager(context: Context) {
     fun getInitializationError(): String? = initializationError
 
     fun setLanguage(value: String) {
-        language = if (value == "en") "en" else "es"
+        language = value.takeIf { it in setOf("es", "en", "pt") } ?: "es"
     }
 
     fun setSpeechRate(rate: Float) {
