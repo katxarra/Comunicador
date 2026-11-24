@@ -46,5 +46,4 @@ object PhraseBuilder {
     private val INFINITIVE_COMPLEMENT_GOVERNORS = setOf(
         "querer", "poder", "necesitar", "deber", "soler"
     )
-    }
 }
