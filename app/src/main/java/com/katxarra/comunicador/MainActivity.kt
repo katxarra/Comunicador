@@ -227,7 +227,7 @@ fun CommunicatorScreen(
                 }) { Text("Importar y sustituir") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingBackupBoards = null }) { Text("Cancelar") }
+                TextButton(onClick = { pendingBackupBoards = null }) { Text(when (language) { "en" -> "Cancel"; "pt" -> "Cancelar"; else -> "Cancelar" }) }
             }
         )
     }
@@ -609,7 +609,7 @@ fun SettingsScreen(
                 if (value.length <= 8 && value.all { it.isDigit() }) newPin = value
             },
             label = { Text(when (language) { "en" -> "Adult PIN"; "pt" -> "PIN de adulto"; else -> "PIN de adulto" }) },
-            supportingText = { Text("Mínimo 4 dígitos") },
+            supportingText = { Text(when (language) { "en" -> "At least 4 digits"; "pt" -> "Pelo menos 4 dígitos"; else -> "Mínimo 4 dígitos" }) },
             singleLine = true,
             enabled = lockEnabled,
             modifier = Modifier.fillMaxWidth()
@@ -632,7 +632,7 @@ fun SettingsScreen(
 
         Text(when (language) { "en" -> "Backup"; "pt" -> "Cópia de segurança"; else -> "Copia de seguridad" }, style = MaterialTheme.typography.titleMedium)
         Text(
-            "Guarda tableros, categorías, botones y fotografías locales en un archivo ZIP para trasladarlos a otra tablet. Todo se procesa en el dispositivo.",
+            when (language) { "en" -> "Save boards, categories, buttons and local photos in a ZIP file to move them to another tablet. Everything is processed on this device."; "pt" -> "Guarda tabuleiros, categorias, botões e fotografias locais num ficheiro ZIP para os transferir para outro tablet. Tudo é processado neste dispositivo."; else -> "Guarda tableros, categorías, botones y fotografías locales en un archivo ZIP para trasladarlos a otra tablet. Todo se procesa en el dispositivo." },
             style = MaterialTheme.typography.bodyMedium
         )
         Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) {
@@ -643,7 +643,7 @@ fun SettingsScreen(
         }
         if (backupMessage != null) {
             Text(backupMessage, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onClearBackupMessage) { Text("Cerrar aviso") }
+            TextButton(onClick = onClearBackupMessage) { Text(when (language) { "en" -> "Dismiss"; "pt" -> "Fechar aviso"; else -> "Cerrar aviso" }) }
         }
 
         var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -652,21 +652,21 @@ fun SettingsScreen(
             onClick = { showRestoreConfirm = true },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("♻️ Restaurar tableros originales")
+            Text(when (language) { "en" -> "♻️ Restore original boards"; "pt" -> "♻️ Restaurar tabuleiros originais"; else -> "♻️ Restaurar tableros originales" })
         }
 
         if (showRestoreConfirm) {
             AlertDialog(
                 onDismissRequest = { showRestoreConfirm = false },
-                title = { Text("Restaurar tableros") },
+                title = { Text(when (language) { "en" -> "Restore boards"; "pt" -> "Restaurar tabuleiros"; else -> "Restaurar tableros" }) },
                 text = {
-                    Text("Se descartarán todos los cambios y se recuperarán los tableros de fábrica. Esta acción no se puede deshacer.")
+                    Text(when (language) { "en" -> "All changes will be discarded and the factory boards restored. This action cannot be undone."; "pt" -> "Todas as alterações serão descartadas e os tabuleiros originais serão repostos. Esta ação não pode ser anulada."; else -> "Se descartarán todos los cambios y se recuperarán los tableros de fábrica. Esta acción no se puede deshacer." })
                 },
                 confirmButton = {
                     Button(onClick = {
                         onRestoreBoards()
                         showRestoreConfirm = false
-                    }) { Text("Restaurar") }
+                    }) { Text(when (language) { "en" -> "Restore"; "pt" -> "Restaurar"; else -> "Restaurar" }) }
                 },
                 dismissButton = {
                     Button(onClick = { showRestoreConfirm = false }) { Text("Cancelar") }
