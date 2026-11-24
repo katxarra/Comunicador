@@ -56,6 +56,32 @@ class CommunicationModelsTest {
     }
 
     @Test
+    fun phraseBuilderKeepsVerbInInfinitiveAfterQuerer() {
+        val tokens = listOf(
+            PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("want_action", "querer", lemma = "querer", type = WordType.VERB),
+            PhraseToken("drink_action", "beber", lemma = "beber", type = WordType.VERB)
+        )
+        assertEquals("yo quiero beber", PhraseBuilder.render(tokens, grammarEnabled = true))
+    }
+
+    @Test
+    fun phraseBuilderKeepsVerbInInfinitiveAfterPoderAndNecesitar() {
+        val canDrink = listOf(
+            PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("can_action", "poder", lemma = "poder", type = WordType.VERB),
+            PhraseToken("drink_action", "beber", lemma = "beber", type = WordType.VERB)
+        )
+        val needToEat = listOf(
+            PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
+            PhraseToken("need_action", "necesitar", lemma = "necesitar", type = WordType.VERB),
+            PhraseToken("eat", "comer", lemma = "comer", type = WordType.VERB)
+        )
+        assertEquals("yo puedo beber", PhraseBuilder.render(canDrink, grammarEnabled = true))
+        assertEquals("yo necesito comer", PhraseBuilder.render(needToEat, grammarEnabled = true))
+    }
+
+    @Test
     fun phraseBuilderLeavesConfiguredWordsUntouchedWhenGrammarIsOff() {
         val tokens = listOf(
             PhraseToken("pronoun_i", "yo", type = WordType.PRONOUN, person = 1, number = 1),
