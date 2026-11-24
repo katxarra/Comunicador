@@ -1,3 +1,5 @@
+- Warm up the bundled offline neural TTS model before marking speech as ready, reducing first-utterance startup latency while retaining the stable synchronous JNI inference path.
+
 ## Unreleased
 - Reworked the landscape home board toward the reference AAC layout: seven-column vocabulary grid, seven-column category rail, larger pictogram area, and a light screen background with adjusted contrast.
 
