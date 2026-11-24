@@ -227,6 +227,27 @@ private fun EditButtonDialog(
                                 option.category.contains(pictogramSearch.trim(), ignoreCase = true)
                         }.take(30)
                     }
+                    val selectedPictogram = PictogramLibrary.options.firstOrNull { it.id == visualRef }
+                    if (selectedPictogram != null) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ButtonVisual(
+                                    button = button.copy(visualType = VisualType.PICTOGRAM, visualRef = selectedPictogram.id),
+                                    modifier = Modifier.size(52.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Pictograma seleccionado", style = MaterialTheme.typography.labelMedium)
+                                    Text(selectedPictogram.label, style = MaterialTheme.typography.titleSmall)
+                                    Text(selectedPictogram.category, style = MaterialTheme.typography.bodySmall)
+                                }
+                                TextButton(onClick = { visualRef = "" }) { Text("Quitar") }
+                            }
+                        }
+                    }
                     Text(
                         if (matchingPictograms.isEmpty()) "No se han encontrado pictogramas."
                         else "${matchingPictograms.size} resultados${if (matchingPictograms.size == 30) " (máximo mostrado)" else ""}",
