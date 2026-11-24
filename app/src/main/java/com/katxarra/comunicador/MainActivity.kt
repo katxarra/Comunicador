@@ -391,23 +391,39 @@ fun CommunicatorScreen(
             }
         }
 
-        Row(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            color = Color.White,
+            shape = RoundedCornerShape(12.dp)
         ) {
-            SmallTopButton(when (language) { "en" -> "⌂ Home"; "pt" -> "⌂ Início"; else -> "⌂ Inicio" }, onClick = { goHome() })
-            SmallTopButton(if (editing) (when (language) { "en" -> "✓ Done"; "pt" -> "✓ Concluído"; else -> "✓ Listo" }) else (when (language) { "en" -> "← Back"; "pt" -> "← Voltar"; else -> "← Atrás" }), onClick = { if (editing) editing = false else goBack() })
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SmallTopButton(when (language) { "en" -> "⌂ Home"; "pt" -> "⌂ Início"; else -> "⌂ Inicio" }, onClick = { goHome() })
+                SmallTopButton(if (editing) "✓ Done" else "← Back", onClick = { if (editing) editing = false else goBack() })
+                if (!editing) {
+                    SmallTopButton("🔊 " + when (language) { "en" -> "Speak"; "pt" -> "Falar"; else -> "Hablar" }, enabled = phraseTokens.isNotEmpty() && speechStatus == SpeechStatus.READY, onClick = {
+                        if (speechManager.isReady()) speechManager.speak(phrase) else showSpeechWarning = true
+                    })
+                    SmallTopButton("✕ " + when (language) { "en" -> "Clear"; "pt" -> "Limpar"; else -> "Borrar" }, enabled = phraseTokens.isNotEmpty(), onClick = { phraseTokens = emptyList() })
+                    SmallTopButton("⌨ " + when (language) { "en" -> "Type"; "pt" -> "Escrever"; else -> "Escribir" }, onClick = { showTextComposer = true })
+                }
+                SmallTopButton("⚙", onClick = {
+                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
+                        pinPurpose = "settings"; pinError = false; showPinDialog = true
+                    } else showSettings = true
+                })
+                SmallTopButton("✏", onClick = {
+                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
+                        pinError = false; showPinDialog = true
+                    } else editing = !editing
+                })
+            }
         }
 
         if (!editing) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = { showTextComposer = true }) {
-                    Text(when (language) { "en" -> "⌨ Write a message"; "pt" -> "⌨ Escrever mensagem"; else -> "⌨ Escribir mensaje" }, color = Color(0xFF252525))
-                }
-            }
             AacPhraseBar(
                 tokens = phraseTokens,
                 language = language,
@@ -439,29 +455,6 @@ fun CommunicatorScreen(
                 BoardEditor(board = board, onBoardChanged = ::updateBoard, language = language)
             }
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = {
-                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
-                        pinPurpose = "settings"
-                        pinError = false
-                        showPinDialog = true
-                    } else {
-                        showSettings = true
-                    }
-                }) { Text("⚙️", color = Color(0xFF252525), fontSize = 22.sp) }
-                TextButton(onClick = {
-                    if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
-                        pinError = false
-                        showPinDialog = true
-                    } else {
-                        editing = true
-                    }
-                }) { Text("✏️", color = Color(0xFF252525), fontSize = 22.sp) }
-            }
-
             AacBoardLayout(
                 board = boardForUi,
                 preferredColumns = columns,
@@ -726,7 +719,7 @@ private fun SmallTopButton(
     onClick: () -> Unit
 ) {
     TextButton(onClick = onClick, enabled = enabled) {
-        Text(text, color = Color.White, fontSize = 14.sp)
+        Text(text, color = Color(0xFF252525), fontSize = 12.sp, maxLines = 1)
     }
 }
 
