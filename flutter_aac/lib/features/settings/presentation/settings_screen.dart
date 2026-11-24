@@ -153,6 +153,17 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => _changeCaregiverPin(context),
         ),
         const SizedBox(height: 12),
+        ListTile(
+          leading: const Icon(Icons.restart_alt),
+          title: const Text('Restore starter boards'),
+          subtitle: const Text(
+            'Replace the boards on this tablet with the bundled 7x7 core vocabulary. '
+            'Caregiver-made buttons are removed; exported backups can restore them.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _restoreStarterBoards(context, ref),
+        ),
+        const SizedBox(height: 12),
         const ListTile(
           leading: Icon(Icons.offline_bolt),
           title: Text('Offline operation'),
@@ -161,7 +172,46 @@ class SettingsScreen extends ConsumerWidget {
             'Download Android English and Spanish offline speech voices before disconnecting.',
           ),
         ),
+        const ListTile(
+          leading: Icon(Icons.image_outlined),
+          title: Text('Pictograms'),
+          subtitle: Text(
+            'Symbols by ARASAAC (Gobierno de Aragon), CC BY-NC-SA 4.0. '
+            'They are bundled in the app and never downloaded at runtime.',
+          ),
+        ),
       ],
     ),
   );
+
+  Future<void> _restoreStarterBoards(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Replace all boards?'),
+        content: const Text(
+          'Every board and button on this tablet will be replaced by the starter vocabulary. '
+          'This cannot be undone unless you exported a backup.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Restore starter boards'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await AppDatabase.instance.resetToStarterBoards();
+    ref.invalidate(boardsProvider);
+    ref.invalidate(buttonsProvider);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Starter boards restored')),
+    );
+  }
 }

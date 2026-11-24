@@ -2,6 +2,61 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-11-24 — Reference board: white HUD, 7x7 grid, pictograms, history and typing
+
+### Changed
+- Replaced the two-band header (dark teal bar + separate speech card) with a single
+  white rounded HUD bar: Home and Speak on the left, the message strip in the
+  middle, then Back, Clear, History, Type and Settings, each with its label.
+- The message strip now renders real pictogram tiles the size of the grid cells
+  and scrolls to the newest word automatically.
+- Removed the dark "adult mode" theme and its stored setting. The app is
+  light-only, matching the reference layout.
+- Core Words is now a 7x7 (49 slot) board laid out as pronouns, verbs,
+  descriptors, questions, social words, little words and a folder row.
+- Added eight starter folders — People, Actions, Feelings, Food, Classroom,
+  Descriptions, Places and Little Words — with eight buttons each.
+- Added the `question` (purple) and `littleWord` (beige) Fitzgerald categories,
+  so "what/where/who/why" and "in/on/to/with/for/and" no longer collapse into
+  noun or folder colours.
+- Bundled 111 ARASAAC symbols under `assets/pictograms/`; tiles, the message
+  strip and the editor's pictogram picker all use them, with a Material icon
+  fallback for old boards and caregiver-created buttons.
+- Added Message History: the last 20 spoken phrases are stored as JSON in
+  `app_settings` and can be replayed into the message bar or cleared.
+- Added Type: a keyboard sheet whose words are appended to the message as
+  transient buttons that are never written to the database.
+- Added "Restore starter boards" in Settings, so the new layout can be adopted
+  on a tablet that still has the old 6x4 seed.
+- The caregiver editor now lists every bundled pictogram with a thumbnail
+  instead of a hard-coded icon list.
+
+### Database
+- Schema version 3. Board geometry is now `grid_columns IN (4,6,7,8)` and
+  `grid_rows BETWEEN 2 AND 8`; `word_type` accepts `question` and `littleWord`.
+  SQLite cannot alter a CHECK constraint, so the version 2 to 3 migration
+  rebuilds both tables and copies the rows across. Foreign keys stay off for
+  that one open, then are re-enabled.
+- `adult_mode` is no longer written or required; backups made with it still
+  import because the setting is now optional.
+- Backup validation accepts 7 columns and up to 64 slots.
+
+### Verification
+- `flutter analyze` and `flutter test` must pass, and the GitHub Actions debug
+  APK build must succeed, before this is treated as tested. Manual checks still
+  needed on a tablet: tap targets on a 7x7 grid, pictogram legibility, TTS for
+  typed words and the restore-starter-boards path.
+
+### Known limitations / next work
+- The pictograms are ARASAAC (CC BY-NC-SA 4.0): attribution must remain visible
+  and the app cannot be sold as-is. Attribution appears in Settings.
+- Typed words are spoken as typed; there is no spelling correction or
+  word-prediction yet.
+- Grammar/conjugation, kiosk mode and the personalised neural voice remain
+  unimplemented.
+- History stores labels only, so a history entry restored after a board edit
+  uses the stored wording rather than the current button text.
+
 ## 2026-11-23 — Caregiver hold authentication fix
 
 ### Changed

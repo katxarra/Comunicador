@@ -347,12 +347,11 @@ class BackupService {
         row['setting_key'] as String: row['setting_value'] as String,
     };
     const requiredSettings = {
-      'language', 'adult_mode', 'tap_on_release', 'hold_delay_ms',
+      'language', 'tap_on_release', 'hold_delay_ms',
     };
     final delay = int.tryParse(savedSettings['hold_delay_ms'] ?? '');
     if (!savedSettings.keys.toSet().containsAll(requiredSettings) ||
         savedSettings['language'] != 'en' && savedSettings['language'] != 'es' ||
-        savedSettings['adult_mode'] != '0' && savedSettings['adult_mode'] != '1' ||
         savedSettings['tap_on_release'] != '0' && savedSettings['tap_on_release'] != '1' ||
         delay == null || delay < 0 || delay > 1000) {
       throw const FormatException('Database contains invalid AAC display or touch settings.');
@@ -392,9 +391,10 @@ class BackupService {
     final invalidBoards = await database.rawQuery('''
       SELECT COUNT(*) AS count
       FROM boards
-      WHERE grid_columns NOT IN (4, 6, 8)
-         OR grid_rows < 1
-         OR grid_columns * grid_rows > 48
+      WHERE grid_columns NOT IN (4, 6, 7, 8)
+         OR grid_rows < 2
+         OR grid_rows > 8
+         OR grid_columns * grid_rows > 64
          OR is_home NOT IN (0, 1)
     ''');
     if ((invalidBoards.first['count'] as int? ?? 0) != 0) {
@@ -425,7 +425,7 @@ class BackupService {
          OR b.position_index >= board.grid_columns * board.grid_rows
          OR TRIM(b.label_en) = ''
          OR TRIM(b.label_es) = ''
-         OR b.word_type NOT IN ('pronoun','verb','noun','adjective','social','folder')
+         OR b.word_type NOT IN ('pronoun','verb','noun','adjective','social','folder','question','littleWord')
          OR (b.word_type = 'folder' AND target.id IS NULL)
          OR (b.word_type <> 'folder' AND b.target_board_id IS NOT NULL)
     ''');

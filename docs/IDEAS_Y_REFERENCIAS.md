@@ -43,6 +43,18 @@ Estas capturas se utilizan como referencia funcional y de diseño para definir f
 
 Las capturas aportadas por el usuario corresponden a la interfaz, funciones y comentarios sobre Proloquo2Go que queremos estudiar como referencia. No se pretende copiar sus recursos propietarios; Comunicador tendrá su propia implementación, interfaz y recursos.
 
+## Referencia implementada (noviembre 2026)
+
+La captura del tablero de 7×7 ya está llevada a la aplicación, con recursos propios:
+
+- Barra superior blanca única: Inicio, Hablar, barra de mensaje, Borrar, Limpiar, Historial, Escribir y Ajustes.
+- Tablero principal de 7 columnas × 7 filas (49 casillas) con pronombres, verbos, adjetivos, preguntas, palabras sociales, palabras cortas y una fila de carpetas.
+- Categorías Fitzgerald ampliadas a ocho: pronombre (amarillo), verbo (verde), nombre (naranja), adjetivo (azul), pregunta (violeta), social (rosa), palabra corta (beige) y carpeta (crema).
+- Pictogramas ARASAAC (Gobierno de Aragón, CC BY-NC-SA 4.0) incluidos en la aplicación y disponibles sin conexión; no se copian los símbolos comerciales de las capturas.
+- Historial de mensajes y entrada por teclado.
+
+Los pictogramas son de ARASAAC y su atribución debe mantenerse visible en Ajustes. Si en el futuro se usa un conjunto de símbolos con licencia comercial, basta con sustituir los archivos de `assets/pictograms/`.
+
 ## Principio del proyecto
 
 La prioridad será construir una herramienta de CAA flexible, configurable y fácil de editar, intentando evitar las dificultades de edición y sincronización señaladas en las reseñas mostradas.

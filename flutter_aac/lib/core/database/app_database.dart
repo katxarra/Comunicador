@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/aac_board.dart';
 import '../models/aac_button.dart';
+import 'starter_boards.dart';
 
 class AppDatabase {
   AppDatabase._();
@@ -29,36 +30,18 @@ class AppDatabase {
     final file = await databaseFile;
     _db = await openDatabase(
       file.path,
-      version: 2,
-      onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
+      version: 3,
+      onConfigure: (db) async {
+        // The version 3 migration rebuilds the board tables, so foreign key
+        // enforcement must stay off until the rebuild has committed. It is
+        // turned back on right after the database finishes opening.
+        final version = await db.getVersion();
+        if (version >= 3) {
+          await db.execute('PRAGMA foreign_keys = ON');
+        }
+      },
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE boards (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            grid_columns INTEGER NOT NULL CHECK(grid_columns IN (4, 6, 8)),
-            grid_rows INTEGER NOT NULL DEFAULT 4,
-            is_home INTEGER NOT NULL DEFAULT 0 CHECK(is_home IN (0, 1))
-          )
-        ''');
-        await db.execute('''
-          CREATE TABLE buttons (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
-            position_index INTEGER NOT NULL CHECK(position_index >= 0),
-            label_en TEXT NOT NULL,
-            label_es TEXT NOT NULL,
-            speech_text_en TEXT NOT NULL,
-            speech_text_es TEXT NOT NULL,
-            icon_name TEXT NOT NULL,
-            custom_image_path TEXT,
-            word_type TEXT NOT NULL CHECK(word_type IN
-              ('pronoun', 'verb', 'noun', 'adjective', 'social', 'folder')),
-            target_board_id INTEGER REFERENCES boards(id),
-            UNIQUE(board_id, position_index)
-          )
-        ''');
-        await db.execute('CREATE INDEX buttons_board_order ON buttons(board_id, position_index)');
+        await _createSchema(db);
         await _seed(db);
         await _createSettings(db);
       },
@@ -66,8 +49,12 @@ class AppDatabase {
         if (oldVersion < 2) {
           await _createSettings(db);
         }
+        if (oldVersion < 3) {
+          await _migrateToVersion3(db);
+        }
       },
     );
+    await _db!.execute('PRAGMA foreign_keys = ON');
     return _db!;
   }
 
@@ -84,6 +71,73 @@ class AppDatabase {
     await database;
   }
 
+  Future<void> _createSchema(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE boards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        grid_columns INTEGER NOT NULL CHECK(grid_columns IN (4, 6, 7, 8)),
+        grid_rows INTEGER NOT NULL DEFAULT 4 CHECK(grid_rows BETWEEN 2 AND 8),
+        is_home INTEGER NOT NULL DEFAULT 0 CHECK(is_home IN (0, 1))
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE buttons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+        position_index INTEGER NOT NULL CHECK(position_index >= 0),
+        label_en TEXT NOT NULL,
+        label_es TEXT NOT NULL,
+        speech_text_en TEXT NOT NULL,
+        speech_text_es TEXT NOT NULL,
+        icon_name TEXT NOT NULL,
+        custom_image_path TEXT,
+        word_type TEXT NOT NULL CHECK(word_type IN
+          ('pronoun', 'verb', 'noun', 'adjective', 'social', 'folder',
+           'question', 'littleWord')),
+        target_board_id INTEGER REFERENCES boards(id),
+        UNIQUE(board_id, position_index)
+      )
+    ''');
+    await db.execute('CREATE INDEX buttons_board_order ON buttons(board_id, position_index)');
+  }
+
+  /// Version 3 widens the board geometry (7 columns, up to 8 rows) and adds the
+  /// `question` and `littleWord` categories. SQLite cannot alter a CHECK
+  /// constraint, so both tables are rebuilt and their rows copied across.
+  Future<void> _migrateToVersion3(DatabaseExecutor db) async {
+    await db.execute('ALTER TABLE boards RENAME TO boards_v2');
+    await db.execute('ALTER TABLE buttons RENAME TO buttons_v2');
+    await db.execute('DROP INDEX IF EXISTS buttons_board_order');
+    await _createSchema(db);
+
+    await db.execute('''
+      INSERT INTO boards (id, name, grid_columns, grid_rows, is_home)
+      SELECT id, name, grid_columns, grid_rows, is_home FROM boards_v2
+    ''');
+    await db.execute('''
+      INSERT INTO buttons (
+        id, board_id, position_index, label_en, label_es,
+        speech_text_en, speech_text_es, icon_name, custom_image_path,
+        word_type, target_board_id
+      )
+      SELECT
+        id, board_id, position_index, label_en, label_es,
+        speech_text_en, speech_text_es, icon_name, custom_image_path,
+        CASE
+          WHEN word_type IN ('pronoun', 'verb', 'noun', 'adjective',
+                             'social', 'folder', 'question', 'littleWord')
+            THEN word_type
+          ELSE 'noun'
+        END,
+        target_board_id
+      FROM buttons_v2
+    ''');
+
+    await db.execute('DROP TABLE buttons_v2');
+    await db.execute('DROP TABLE boards_v2');
+  }
+
   Future<void> _createSettings(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -93,7 +147,6 @@ class AppDatabase {
     ''');
     const defaults = <String, String>{
       'language': 'en',
-      'adult_mode': '0',
       'tap_on_release': '0',
       'hold_delay_ms': '0',
     };
@@ -117,9 +170,9 @@ class AppDatabase {
   Future<void> saveSetting(String key, String value) async {
     const allowedKeys = {
       'language',
-      'adult_mode',
       'tap_on_release',
       'hold_delay_ms',
+      'phrase_history',
       'caregiver_pin_salt',
       'caregiver_pin_hash',
       'caregiver_pin_failed_attempts',
@@ -135,80 +188,45 @@ class AppDatabase {
     );
   }
 
-  Future<void> _seed(Database db) async {
-    final home = await db.insert('boards', {
-      'name': 'Core Words', 'grid_columns': 6, 'grid_rows': 4, 'is_home': 1,
-    });
-    final food = await db.insert('boards', {
-      'name': 'Food', 'grid_columns': 4, 'grid_rows': 2, 'is_home': 0,
-    });
-    final places = await db.insert('boards', {
-      'name': 'Places', 'grid_columns': 4, 'grid_rows': 2, 'is_home': 0,
-    });
-
-    final core = <List<Object?>>[
-      ['I','Yo','I','Yo','person','pronoun',null],
-      ['Want','Quiero','want','quiero','favorite','verb',null],
-      ['More','Más','more','más','add-circle','adjective',null],
-      ['Stop','Parar','stop','parar','stop-circle','social',null],
-      ['Go','Ir','go','ir','directions-walk','verb',null],
-      ['Help','Ayuda','help','ayuda','help','social',null],
-      ['Yes','Sí','yes','sí','check-circle','social',null],
-      ['No','No','no','no','cancel','social',null],
-      ['Eat','Comer','eat','comer','restaurant','verb',null],
-      ['Drink','Beber','drink','beber','local-drink','verb',null],
-      ['Like','Gustar','like','gustar','favorite-border','verb',null],
-      ['Feel','Sentir','feel','sentir','mood','verb',null],
-      ['You','Tú','you','tú','person-outline','pronoun',null],
-      ['We','Nosotros','we','nosotros','groups','pronoun',null],
-      ['I need','Necesito','I need','necesito','handshake','verb',null],
-      ['Different','Diferente','different','diferente','change-circle','adjective',null],
-      ['Happy','Contento','happy','contento','sentiment-satisfied','adjective',null],
-      ['Sad','Triste','sad','triste','sentiment-dissatisfied','adjective',null],
-      ['Please','Por favor','please','por favor','waving-hand','social',null],
-      ['Thank you','Gracias','thank you','gracias','volunteer-activism','social',null],
-      ['Bathroom','Baño','bathroom','baño','wc','noun',null],
-      ['Food','Comida','Food','Comida','restaurant-menu','folder',food],
-      ['Places','Lugares','Places','Lugares','place','folder',places],
-      ['Play','Jugar','play','jugar','toys','verb',null],
-    ];
-    for (var i = 0; i < core.length; i++) {
-      await _insertSeedButton(db, home, i, core[i]);
+  Future<void> _seed(DatabaseExecutor db) async {
+    final boardIds = <String, int>{};
+    for (final board in starterBoards) {
+      boardIds[board.key] = await db.insert('boards', {
+        'name': board.name,
+        'grid_columns': board.columns,
+        'grid_rows': board.rows,
+        'is_home': board.isHome ? 1 : 0,
+      });
     }
-
-    const foodWords = [
-      ['Apple','Manzana','apple','manzana','apple','noun'],
-      ['Banana','Plátano','banana','plátano','eco','noun'],
-      ['Bread','Pan','bread','pan','bakery-dining','noun'],
-      ['Water','Agua','water','agua','water-drop','noun'],
-      ['Milk','Leche','milk','leche','local-drink','noun'],
-      ['Rice','Arroz','rice','arroz','rice-bowl','noun'],
-      ['Sandwich','Bocadillo','sandwich','bocadillo','lunch-dining','noun'],
-      ['Cookie','Galleta','cookie','galleta','cookie','noun'],
-    ];
-    const placeWords = [
-      ['Home','Casa','home','casa','home','noun'],
-      ['School','Colegio','school','colegio','school','noun'],
-      ['Park','Parque','park','parque','park','noun'],
-      ['Bathroom','Baño','bathroom','baño','wc','noun'],
-      ['Shop','Tienda','shop','tienda','store','noun'],
-      ['Hospital','Hospital','hospital','hospital','local-hospital','noun'],
-      ['Grandma','Abuela','grandma','abuela','elderly','noun'],
-      ['Outside','Fuera','outside','fuera','park','noun'],
-    ];
-    for (var i = 0; i < 8; i++) {
-      await _insertSeedButton(db, food, i, foodWords[i]);
-      await _insertSeedButton(db, places, i, placeWords[i]);
+    for (final board in starterBoards) {
+      final boardId = boardIds[board.key]!;
+      for (var index = 0; index < board.buttons.length; index++) {
+        final button = board.buttons[index];
+        await db.insert('buttons', {
+          'board_id': boardId,
+          'position_index': index,
+          'label_en': button.en,
+          'label_es': button.es,
+          'speech_text_en': button.en,
+          'speech_text_es': button.es,
+          'icon_name': button.icon,
+          'word_type': button.type,
+          'target_board_id':
+              button.folder == null ? null : boardIds[button.folder],
+        });
+      }
     }
   }
 
-  Future<void> _insertSeedButton(DatabaseExecutor db, int boardId, int index, List<Object?> row) async {
-    await db.insert('buttons', {
-      'board_id': boardId, 'position_index': index,
-      'label_en': row[0], 'label_es': row[1],
-      'speech_text_en': row[2], 'speech_text_es': row[3],
-      'icon_name': row[4], 'word_type': row[5],
-      'target_board_id': row.length > 6 ? row[6] : null,
+  /// Replaces every board with the bundled starter vocabulary. Caregiver
+  /// created boards and custom photos in the database are discarded; the
+  /// copied image files stay on disk and can be reattached from the editor.
+  Future<void> resetToStarterBoards() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('buttons');
+      await txn.delete('boards');
+      await _seed(txn);
     });
   }
 
