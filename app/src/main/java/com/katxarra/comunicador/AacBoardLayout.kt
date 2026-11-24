@@ -79,7 +79,7 @@ fun AacBoardLayout(
                 Spacer(Modifier.weight(1f))
                 Text(
                     "${folders.size} tableros",
-                    color = Color(0xFFBDBDBD),
+                    color = Color(0xFF666666),
                     fontSize = 10.sp
                 )
             }
