@@ -1,3 +1,4 @@
+- Refine AAC tile proportions for a more balanced landscape grid and allow two-line vocabulary labels to remain readable without truncation.
 - AAC tiles now prefer their individual concept symbols instead of reusing generic category-only drawings, improving recognition across everyday vocabulary.
 - Consolidate Home, Back, Speak, Clear, Type, Settings and Edit into a compact high-contrast top toolbar; remove duplicate controls from below the board.
 - Correct category heading contrast for the light landscape board.
