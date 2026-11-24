@@ -247,7 +247,7 @@ fun CommunicatorScreen(
     if (showTextComposer) {
         AlertDialog(
             onDismissRequest = { showTextComposer = false },
-            title = { Text(if (language == "en") "Write a message" else "Escribe un mensaje") },
+            title = { Text(when (language) { "en" -> "Write a message"; "pt" -> "Escrever uma mensagem"; else -> "Escribe un mensaje" }) },
             text = {
                 OutlinedTextField(
                     value = typedSpeechText,
@@ -256,9 +256,9 @@ fun CommunicatorScreen(
                     minLines = 4,
                     maxLines = 8,
                     placeholder = {
-                        Text(if (language == "en") "Type anything you want the communicator to say…" else "Escribe lo que quieras que diga el comunicador…")
+                        Text(when (language) { "en" -> "Type anything you want the communicator to say…"; "pt" -> "Escreva o que pretende que o comunicador diga…"; else -> "Escribe lo que quieras que diga el comunicador…" })
                     },
-                    label = { Text(if (language == "en") "Message" else "Mensaje") }
+                    label = { Text(when (language) { "en" -> "Message"; "pt" -> "Mensagem"; else -> "Mensaje" }) }
                 )
             },
             confirmButton = {
@@ -274,12 +274,12 @@ fun CommunicatorScreen(
                     },
                     enabled = typedSpeechText.isNotBlank()
                 ) {
-                    Text(if (language == "en") "SPEAK" else "HABLAR")
+                    Text(when (language) { "en" -> "SPEAK"; "pt" -> "FALAR"; else -> "HABLAR" })
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTextComposer = false }) {
-                    Text(if (language == "en") "Cancel" else "Cancelar")
+                    Text(when (language) { "en" -> "Cancel"; "pt" -> "Cancelar"; else -> "Cancelar" })
                 }
             }
         )
@@ -320,6 +320,7 @@ fun CommunicatorScreen(
             },
             securitySettingsStore = securitySettingsStore,
             communicationSettingsStore = communicationSettingsStore,
+            language = language,
             volume = volume,
             onVolumeChanged = {
                 volume = it
@@ -356,10 +357,10 @@ fun CommunicatorScreen(
                     color = Color.Black
                 )
                 TextButton(onClick = {
-                    language = if (language == "es") "en" else "es"
+                    language = when (language) { "es" -> "en"; "en" -> "pt"; else -> "es" }
                     communicationSettingsStore.setLanguage(language)
                 }) {
-                    Text(if (language == "es") "ES  |  EN" else "EN  |  ES", color = Color.Black, fontSize = 13.sp)
+                    Text(when (language) { "es" -> "ES  |  EN  |  PT"; "en" -> "EN  |  PT  |  ES"; else -> "PT  |  ES  |  EN" }, color = Color.Black, fontSize = 13.sp)
                 }
                 Text(
                     when (speechStatus) {
@@ -376,8 +377,8 @@ fun CommunicatorScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            SmallTopButton(if (language == "en") "⌂ Home" else "⌂ Inicio", onClick = { goHome() })
-            SmallTopButton(if (editing) (if (language == "en") "✓ Done" else "✓ Listo") else (if (language == "en") "← Back" else "← Atrás"), onClick = { if (editing) editing = false else goBack() })
+            SmallTopButton(when (language) { "en" -> "⌂ Home"; "pt" -> "⌂ Início"; else -> "⌂ Inicio" }, onClick = { goHome() })
+            SmallTopButton(if (editing) (when (language) { "en" -> "✓ Done"; "pt" -> "✓ Concluído"; else -> "✓ Listo" }) else (when (language) { "en" -> "← Back"; "pt" -> "← Voltar"; else -> "← Atrás" }), onClick = { if (editing) editing = false else goBack() })
         }
 
         if (!editing) {
@@ -386,7 +387,7 @@ fun CommunicatorScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 TextButton(onClick = { showTextComposer = true }) {
-                    Text(if (language == "en") "⌨ Write a message" else "⌨ Escribir mensaje", color = Color.White)
+                    Text(when (language) { "en" -> "⌨ Write a message"; "pt" -> "⌨ Escrever mensagem"; else -> "⌨ Escribir mensaje" }, color = Color.White)
                 }
             }
             AacPhraseBar(
@@ -492,6 +493,7 @@ fun CommunicatorScreen(
 @Composable
 fun SettingsScreen(
     grammarEnabled: Boolean,
+    language: String,
     onGrammarChanged: (Boolean) -> Unit,
     securitySettingsStore: SecuritySettingsStore,
     communicationSettingsStore: CommunicationSettingsStore,
@@ -511,16 +513,16 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("⚙️ Ajustes", style = MaterialTheme.typography.headlineMedium)
+        Text(when (language) { "en" -> "⚙️ Settings"; "pt" -> "⚙️ Definições"; else -> "⚙️ Ajustes" }, style = MaterialTheme.typography.headlineMedium)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Gramática")
+                Text(when (language) { "en" -> "Grammar"; "pt" -> "Gramática"; else -> "Gramática" })
                 Text(
-                    "Adapta algunos verbos automáticamente al hablar.",
+                    when (language) { "en" -> "Automatically adjusts some verbs when speaking."; "pt" -> "Adapta automaticamente alguns verbos durante a fala."; else -> "Adapta algunos verbos automáticamente al hablar." },
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -528,7 +530,7 @@ fun SettingsScreen(
         }
 
         Text(
-            "La gramática es opcional. Desactívala para que los botones utilicen exactamente el texto configurado.",
+            when (language) { "en" -> "Grammar is optional. Turn it off to use the exact text configured on each button."; "pt" -> "A gramática é opcional. Desative-a para utilizar exatamente o texto configurado em cada botão."; else -> "La gramática es opcional. Desactívala para que los botones utilicen exactamente el texto configurado." },
             style = MaterialTheme.typography.bodySmall
         )
 
@@ -562,9 +564,9 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("🔒 Bloqueo para niños")
+                Text(when (language) { "en" -> "🔒 Child lock"; "pt" -> "🔒 Bloqueio para crianças"; else -> "🔒 Bloqueo para niños" })
                 Text(
-                    "Impide entrar en edición sin el PIN de adulto.",
+                    when (language) { "en" -> "Prevents editing without the adult PIN."; "pt" -> "Impede a edição sem o PIN de adulto."; else -> "Impide entrar en edición sin el PIN de adulto." },
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -582,7 +584,7 @@ fun SettingsScreen(
             onValueChange = { value ->
                 if (value.length <= 8 && value.all { it.isDigit() }) newPin = value
             },
-            label = { Text("PIN de adulto") },
+            label = { Text(when (language) { "en" -> "Adult PIN"; "pt" -> "PIN de adulto"; else -> "PIN de adulto" }) },
             supportingText = { Text("Mínimo 4 dígitos") },
             singleLine = true,
             enabled = lockEnabled,
@@ -597,23 +599,23 @@ fun SettingsScreen(
             enabled = lockEnabled && newPin.length >= 4,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Guardar PIN")
+            Text(when (language) { "en" -> "Save PIN"; "pt" -> "Guardar PIN"; else -> "Guardar PIN" })
         }
 
         HorizontalDivider()
 
         HorizontalDivider()
 
-        Text("Copia de seguridad", style = MaterialTheme.typography.titleMedium)
+        Text(when (language) { "en" -> "Backup"; "pt" -> "Cópia de segurança"; else -> "Copia de seguridad" }, style = MaterialTheme.typography.titleMedium)
         Text(
             "Guarda tableros, categorías, botones y fotografías locales en un archivo ZIP para trasladarlos a otra tablet. Todo se procesa en el dispositivo.",
             style = MaterialTheme.typography.bodyMedium
         )
         Button(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) {
-            Text("⬇️ Exportar copia")
+            Text(when (language) { "en" -> "⬇️ Export backup"; "pt" -> "⬇️ Exportar cópia"; else -> "⬇️ Exportar copia" })
         }
         OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) {
-            Text("⬆️ Importar copia")
+            Text(when (language) { "en" -> "⬆️ Import backup"; "pt" -> "⬆️ Importar cópia"; else -> "⬆️ Importar copia" })
         }
         if (backupMessage != null) {
             Text(backupMessage, style = MaterialTheme.typography.bodySmall)
@@ -649,7 +651,7 @@ fun SettingsScreen(
         }
 
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("← Volver")
+            Text(when (language) { "en" -> "← Back"; "pt" -> "← Voltar"; else -> "← Volver" })
         }
     }
 }
