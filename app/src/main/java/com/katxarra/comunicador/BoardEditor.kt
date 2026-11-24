@@ -114,7 +114,7 @@ fun BoardEditor(board: CommunicationBoard, onBoardChanged: (CommunicationBoard) 
                 }) { Text(tr("Eliminar", "Delete", "Apagar")) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(tr("Cancelar", "Cancel", "Cancelar")) }
+                TextButton(onClick = { pendingDelete = null }) { Text(tr(tr("Cancelar", "Cancel", "Cancelar"), "Cancel", tr("Cancelar", "Cancel", "Cancelar"))) }
             }
         )
     }
@@ -163,30 +163,30 @@ private fun EditButtonDialog(
                     photoError = null
                 }
                 .onFailure { error ->
-                    photoError = error.message ?: "No se pudo importar la imagen"
+                    photoError = error.message ?: tr("No se pudo importar la imagen", "Could not import the image", "Não foi possível importar a imagem")
                 }
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Editar botón") },
+        title = { Text(tr("Editar botón", "Edit button", "Editar botão")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("Nombre") },
+                    label = { Text(tr("Nombre", "Label", "Nome")) },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = speech,
                     onValueChange = { speech = it },
-                    label = { Text("Texto hablado") },
+                    label = { Text(tr("Texto hablado", "Spoken text", "Texto falado")) },
                     singleLine = true
                 )
 
-                Text("Tipo de imagen")
+                Text(tr("Tipo de imagen", "Image type", "Tipo de imagem"))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     VisualType.entries.forEach { type ->
                         Button(
@@ -196,7 +196,7 @@ private fun EditButtonDialog(
                             Text(
                                 when (type) {
                                     VisualType.EMOJI -> "Emoji"
-                                    VisualType.PICTOGRAM -> "Pictograma"
+                                    VisualType.PICTOGRAM -> tr("Pictograma", "Pictogram", "Pictograma")
                                     VisualType.PHOTO -> "Foto"
                                 }
                             )
@@ -209,20 +209,20 @@ private fun EditButtonDialog(
                         onClick = { photoPicker.launch(arrayOf("image/*")) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (visualRef.isBlank()) "📷 Elegir foto" else "📷 Cambiar foto")
+                        Text(if (visualRef.isBlank()) tr("📷 Elegir foto", "📷 Choose photo", "📷 Escolher fotografia") else tr("📷 Cambiar foto", "📷 Change photo", "📷 Alterar fotografia"))
                     }
                     photoError?.let {
                         Text(it, color = MaterialTheme.colorScheme.error)
                     }
                     if (visualRef.isNotBlank()) {
-                        Text("Foto guardada en el dispositivo.", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Foto guardada en el dispositivo.", "Photo saved on this device.", "Fotografia guardada neste dispositivo."), style = MaterialTheme.typography.bodySmall)
                     }
                 } else if (visualType == VisualType.PICTOGRAM) {
-                    Text("Buscar entre los 500 pictogramas", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Buscar entre los 500 pictogramas", "Search 500 pictograms", "Pesquisar entre os 500 pictogramas"), style = MaterialTheme.typography.titleSmall)
                     OutlinedTextField(
                         value = pictogramSearch,
                         onValueChange = { pictogramSearch = it },
-                        label = { Text("Buscar palabra o categoría") },
+                        label = { Text(tr("Buscar palabra o categoría", "Search word or category", "Pesquisar palavra ou categoria")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -246,16 +246,16 @@ private fun EditButtonDialog(
                                     modifier = Modifier.size(52.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Pictograma seleccionado", style = MaterialTheme.typography.labelMedium)
+                                    Text(tr("Pictograma seleccionado", "Selected pictogram", "Pictograma selecionado"), style = MaterialTheme.typography.labelMedium)
                                     Text(selectedPictogram.label, style = MaterialTheme.typography.titleSmall)
                                     Text(selectedPictogram.category, style = MaterialTheme.typography.bodySmall)
                                 }
-                                TextButton(onClick = { visualRef = "" }) { Text("Quitar") }
+                                TextButton(onClick = { visualRef = "" }) { Text(tr("Quitar", "Remove", "Remover")) }
                             }
                         }
                     }
                     Text(
-                        if (matchingPictograms.isEmpty()) "No se han encontrado pictogramas."
+                        if (matchingPictograms.isEmpty()) tr("No se han encontrado pictogramas.", "No pictograms found.", "Não foram encontrados pictogramas.")
                         else "${matchingPictograms.size} resultados${if (matchingPictograms.size == 30) " (máximo mostrado)" else ""}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -275,8 +275,8 @@ private fun EditButtonDialog(
                     OutlinedTextField(
                         value = visualRef,
                         onValueChange = { visualRef = it },
-                        label = { Text("Referencia de imagen") },
-                        placeholder = { Text("Nombre del pictograma/recurso") },
+                        label = { Text(tr("Referencia de imagen", "Image reference", "Referência da imagem")) },
+                        placeholder = { Text(tr("Nombre del pictograma/recurso", "Pictogram/resource name", "Nome do pictograma/recurso")) },
                         singleLine = true
                     )
                 }
@@ -284,7 +284,7 @@ private fun EditButtonDialog(
                 OutlinedTextField(
                     value = icon,
                     onValueChange = { icon = it },
-                    label = { Text("Emoji de respaldo") },
+                    label = { Text(tr("Emoji de respaldo", "Fallback emoji", "Emoji alternativo")) },
                     singleLine = true
                 )
             }
@@ -302,10 +302,10 @@ private fun EditButtonDialog(
                         )
                     )
                 }
-            ) { Text("Guardar") }
+            ) { Text(tr("Guardar", "Save", "Guardar")) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel", "Cancelar")) }
+            TextButton(onClick = onDismiss) { Text(tr(tr("Cancelar", "Cancel", "Cancelar"), "Cancel", tr("Cancelar", "Cancel", "Cancelar"))) }
         }
     )
 }
