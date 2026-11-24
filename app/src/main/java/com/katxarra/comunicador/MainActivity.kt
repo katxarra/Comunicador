@@ -436,7 +436,7 @@ fun CommunicatorScreen(
                     language = language
                 )
                 HorizontalDivider(color = Color.DarkGray)
-                BoardEditor(board = board, onBoardChanged = ::updateBoard)
+                BoardEditor(board = board, onBoardChanged = ::updateBoard, language = language)
             }
         } else {
             Row(
