@@ -31,7 +31,8 @@ La implementación nativa Android es ahora la línea principal de desarrollo. El
 - `app/`: aplicación nativa Kotlin.
 - `flutter_aac/`: implementación Flutter anterior, conservada durante la migración.
 - `docs/KOTLIN_MIGRATION_PLAN.md`: plan de paridad y criterios de aceptación.
-- `docs/OFFLINE_TTS_INTEGRATION.md`: decisión técnica, modelos candidatos y verificaciones pendientes para voz neuronal sin conexión.
+- `docs/OFFLINE_TTS_INTEGRATION.md`: decisión técnica y verificaciones de voz neuronal sin conexión.
+- `docs/VOICE_TRAINING_AND_IMPORT.md`: entrenamiento de voces en PC, formato propuesto `.aacvoice`, importación local y salvaguardas.
 - `docs/IDEAS_Y_REFERENCIAS.md`: requisitos y referencias de diseño.
 
 ## Estado de migración
