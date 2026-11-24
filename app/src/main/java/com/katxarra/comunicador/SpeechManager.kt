@@ -34,6 +34,8 @@ class SpeechManager(context: Context) {
     private val utteranceGeneration = AtomicLong(0L)
     private val mutableStatus = MutableStateFlow(SpeechStatus.LOADING)
     val status: StateFlow<SpeechStatus> = mutableStatus.asStateFlow()
+    private val mutablePlaybackError = MutableStateFlow<String?>(null)
+    val playbackError: StateFlow<String?> = mutablePlaybackError.asStateFlow()
 
     @Volatile
     private var ready = false
@@ -57,7 +59,7 @@ class SpeechManager(context: Context) {
     private var tts: OfflineTts? = null
 
     private val speechAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+        .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
@@ -84,6 +86,7 @@ class SpeechManager(context: Context) {
                 mutableStatus.value = SpeechStatus.READY
             } catch (error: Throwable) {
                 initializationError = error.message ?: error.javaClass.simpleName
+                mutablePlaybackError.value = "No se pudo cargar la voz neuronal: $initializationError"
                 ready = false
                 mutableStatus.value = SpeechStatus.ERROR
             }
@@ -111,6 +114,7 @@ class SpeechManager(context: Context) {
     fun speak(text: String) {
         if (closed.get() || !ready || text.isBlank()) return
 
+        mutablePlaybackError.value = null
         val generation = utteranceGeneration.incrementAndGet()
         worker.execute {
             if (closed.get() || generation != utteranceGeneration.get()) return@execute
@@ -146,6 +150,9 @@ class SpeechManager(context: Context) {
                 .setBufferSizeInBytes(maxOf(minBuffer, sampleRate / 4 * 2))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
+            check(audioTrack.state == AudioTrack.STATE_INITIALIZED) {
+                "Android no pudo inicializar la salida de audio"
+            }
             track = audioTrack
             audioTrack.setVolume(volume)
             activeTrack = audioTrack
@@ -156,7 +163,10 @@ class SpeechManager(context: Context) {
                 .setAudioAttributes(speechAttributes)
                 .setWillPauseWhenDucked(false)
                 .build()
-            audioManager.requestAudioFocus(focusRequest)
+            val focusResult = audioManager.requestAudioFocus(focusRequest)
+            check(focusResult == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                "Android no concedió el foco de audio"
+            }
 
             audioTrack.play()
 
@@ -190,14 +200,14 @@ class SpeechManager(context: Context) {
                         pcm.size - offset,
                         AudioTrack.WRITE_BLOCKING
                     )
-                    if (written <= 0) {
-                        return@generateWithConfigAndCallback 0
-                    }
+                    check(written > 0) { "Error escribiendo audio PCM: $written" }
                     offset += written
                     samplesQueued += written.toLong()
                 }
                 1
             }
+
+            check(samplesQueued > 0L) { "La voz neuronal no generó muestras de audio" }
 
             // Let AudioTrack drain the queued PCM before releasing it. Calling
             // stop() immediately after synthesis would truncate the final audio.
@@ -207,7 +217,9 @@ class SpeechManager(context: Context) {
                 Thread.sleep(15)
             }
         } catch (error: Throwable) {
-            initializationError = error.message ?: error.javaClass.simpleName
+            val detail = error.message ?: error.javaClass.simpleName
+            initializationError = detail
+            mutablePlaybackError.value = "No se pudo reproducir el audio: $detail"
         } finally {
             runCatching {
                 if (track != null && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
