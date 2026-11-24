@@ -71,7 +71,7 @@ fun AacBoardLayout(
             ) {
                 Text(
                     "CATEGORÍAS",
-                    color = Color.White,
+                    color = Color(0xFF333333),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
