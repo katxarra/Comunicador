@@ -52,6 +52,25 @@ class CommunicationModelsTest {
         assertEquals("hago", GrammarEngine.apply("hacer", GrammarMode.SIMPLE_SPANISH))
     }
 
+
+    @Test
+    fun spanishGrammarConjugatesRegularArErAndIrVerbs() {
+        assertEquals("hablo", GrammarEngine.apply("hablar", GrammarMode.SIMPLE_SPANISH))
+        assertEquals(
+            "aprendéis",
+            GrammarEngine.apply("aprender", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 2, number = 2))
+        )
+        assertEquals(
+            "vivimos",
+            GrammarEngine.apply("vivir", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 1, number = 2))
+        )
+    }
+
+    @Test
+    fun spanishGrammarLeavesUnknownNonVerbsUnchanged() {
+        assertEquals("casa", GrammarEngine.apply("casa", GrammarMode.SIMPLE_SPANISH))
+    }
+
     @Test
     fun grammarOffPreservesConfiguredText() {
         assertEquals("querer", GrammarEngine.apply("querer", GrammarMode.OFF))

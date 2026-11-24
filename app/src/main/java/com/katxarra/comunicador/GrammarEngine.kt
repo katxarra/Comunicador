@@ -26,9 +26,34 @@ object GrammarEngine {
 
     fun apply(text: String, mode: GrammarMode, context: GrammarContext = GrammarContext()): String {
         if (mode == GrammarMode.OFF) return text
-        val forms = present[text.trim().lowercase()] ?: return text
+        val infinitive = text.trim().lowercase()
         val person = (context.person - 1).coerceIn(0, 2)
         val numberOffset = if (context.number == 2) 3 else 0
+        val forms = present[infinitive] ?: regularPresentForms(infinitive) ?: return text
         return forms[person + numberOffset]
+
+    /**
+     * Builds present-tense forms for regular -ar, -er and -ir infinitives.
+     * Irregular verbs remain in the explicit table above so we never
+     * silently apply a regular pattern to a known irregular verb.
+     */
+    private fun regularPresentForms(infinitive: String): List<String>? {
+        if (infinitive.length < 3) return null
+        val stem = infinitive.dropLast(2)
+        return when (infinitive.takeLast(2)) {
+            "ar" -> listOf(
+                "${stem}o", "${stem}as", "${stem}a",
+                "${stem}amos", "${stem}áis", "${stem}an"
+            )
+            "er" -> listOf(
+                "${stem}o", "${stem}es", "${stem}e",
+                "${stem}emos", "${stem}éis", "${stem}en"
+            )
+            "ir" -> listOf(
+                "${stem}o", "${stem}es", "${stem}e",
+                "${stem}imos", "${stem}ís", "${stem}en"
+            )
+            else -> null
+        }
     }
 }
