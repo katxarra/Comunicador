@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a localized preview button for the currently selected built-in neural voice in settings.
+- Clarified that the current Supertonic speaker styles are general presets, not age-trained voices; age-specific and imported voices remain future work.
+
 - Added Portuguese (pt) as a selectable app language alongside Spanish and English.
 - Added Portuguese translations for the built-in AAC boards, category titles, phrase controls, message composer and core settings.
 - Extended saved language preferences and the offline Supertonic 3 speech configuration to Portuguese.
