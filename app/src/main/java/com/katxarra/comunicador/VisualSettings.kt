@@ -62,8 +62,8 @@ fun VisualSettings(
             else -> "Estas son las voces generales del modelo, no voces entrenadas por edad. Aquí aparecerán las voces específicas por edad y las voces personalizadas importadas cuando estén validadas."
         })
 
-        Text("Diseño del tablero")
-        Text("Número de columnas: " + columns)
+        Text(when (language) { "en" -> "Board layout"; "pt" -> "Disposição do tabuleiro"; else -> "Diseño del tablero" })
+        Text(when (language) { "en" -> "Number of columns: $columns"; "pt" -> "Número de colunas: $columns"; else -> "Número de columnas: $columns" })
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (2..5).forEach { value ->
@@ -73,18 +73,18 @@ fun VisualSettings(
             }
         }
 
-        Text("Velocidad de voz: " + "%.1f".format(speechRate))
+        Text(when (language) { "en" -> "Speech speed: ${"%.1f".format(speechRate)}"; "pt" -> "Velocidade da voz: ${"%.1f".format(speechRate)}"; else -> "Velocidad de voz: ${"%.1f".format(speechRate)}" })
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = { onSpeechRateChanged((speechRate - 0.1f).coerceAtLeast(0.5f)) }) {
-                Text("Más lenta")
+                Text(when (language) { "en" -> "Slower"; "pt" -> "Mais lenta"; else -> "Más lenta" })
             }
             Button(onClick = { onSpeechRateChanged((speechRate + 0.1f).coerceAtMost(1.5f)) }) {
-                Text("Más rápida")
+                Text(when (language) { "en" -> "Faster"; "pt" -> "Mais rápida"; else -> "Más rápida" })
             }
         }
 
-        Text("Volumen de voz: " + (volume * 100).toInt() + "%")
+        Text(when (language) { "en" -> "Voice volume: ${(volume * 100).toInt()}%"; "pt" -> "Volume da voz: ${(volume * 100).toInt()}%"; else -> "Volumen de voz: ${(volume * 100).toInt()}%" })
 
         Slider(
             value = volume,
