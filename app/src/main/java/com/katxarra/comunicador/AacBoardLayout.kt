@@ -43,7 +43,8 @@ import androidx.compose.ui.semantics.semantics
 fun AacBoardLayout(
     board: CommunicationBoard,
     preferredColumns: Int,
-    onButtonClick: (CommunicationButton) -> Unit
+    onButtonClick: (CommunicationButton) -> Unit,
+    language: String = "es"
 ) {
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
@@ -75,7 +76,7 @@ fun AacBoardLayout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "CATEGORÍAS",
+                    when (language) { "en" -> "CATEGORIES"; "pt" -> "CATEGORIAS"; else -> "CATEGORÍAS" },
                     color = Color(0xFF333333),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -83,7 +84,7 @@ fun AacBoardLayout(
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "${folders.size} tableros",
+                    when (language) { "en" -> "${folders.size} boards"; "pt" -> "${folders.size} painéis"; else -> "${folders.size} tableros" },
                     color = Color(0xFF666666),
                     fontSize = 10.sp
                 )
