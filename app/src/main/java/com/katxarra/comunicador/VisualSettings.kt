@@ -18,6 +18,7 @@ fun VisualSettings(
     volume: Float,
     onVolumeChanged: (Float) -> Unit,
     voiceId: Int,
+    onPreviewVoice: (Int) -> Unit,
     onVoiceIdChanged: (Int) -> Unit,
     language: String
 ) {
@@ -43,6 +44,22 @@ fun VisualSettings(
             "en" -> "Selected voice: ${if (voiceId < 5) "Female" else "Male"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Age-specific voices will be added when a suitable model is available."
             "pt" -> "Voz selecionada: ${if (voiceId < 5) "Feminina" else "Masculina"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Serão adicionadas vozes específicas por idade quando existir um modelo adequado."
             else -> "Voz seleccionada: ${if (voiceId < 5) "Femenina" else "Masculina"} ${if (voiceId < 5) voiceId + 1 else voiceId - 4}. Añadiremos voces específicas por edad cuando exista un modelo adecuado."
+        })
+
+        Button(
+            onClick = { onPreviewVoice(voiceId) },
+            modifier = androidx.compose.ui.Modifier
+        ) {
+            Text(when (language) {
+                "en" -> "▶ Preview selected voice"
+                "pt" -> "▶ Ouvir voz selecionada"
+                else -> "▶ Escuchar voz seleccionada"
+            })
+        }
+        Text(when (language) {
+            "en" -> "These are the model's general voice styles, not age-trained voices. Age-specific and imported custom voices will appear here when validated."
+            "pt" -> "Estas são as vozes gerais do modelo, não vozes treinadas por idade. As vozes específicas por idade e as vozes personalizadas importadas serão apresentadas aqui quando forem validadas."
+            else -> "Estas son las voces generales del modelo, no voces entrenadas por edad. Aquí aparecerán las voces específicas por edad y las voces personalizadas importadas cuando estén validadas."
         })
 
         Text("Diseño del tablero")
