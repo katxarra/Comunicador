@@ -7,3 +7,5 @@
 - Extended saved language preferences and the offline Supertonic 3 speech configuration to Portuguese.
 - Kept Spanish grammar conjugation scoped to Spanish; English and Portuguese phrases are not passed through the Spanish conjugation rules.
 - English and Portuguese speech use the existing bundled offline neural TTS model; physical-device pronunciation checks are still required.
+
+- Documented the PC voice-training workflow and a proposed portable `.aacvoice` pack for offline import. Android import and custom-model inference are planned, not implemented yet.
