@@ -356,7 +356,7 @@ fun CommunicatorScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF171717)).safeDrawingPadding().padding(10.dp),
+        modifier = Modifier.fillMaxSize().background(Color(0xFFF3F2EE)).safeDrawingPadding().padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
@@ -405,7 +405,7 @@ fun CommunicatorScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 TextButton(onClick = { showTextComposer = true }) {
-                    Text(when (language) { "en" -> "⌨ Write a message"; "pt" -> "⌨ Escrever mensagem"; else -> "⌨ Escribir mensaje" }, color = Color.White)
+                    Text(when (language) { "en" -> "⌨ Write a message"; "pt" -> "⌨ Escrever mensagem"; else -> "⌨ Escribir mensaje" }, color = Color(0xFF252525))
                 }
             }
             AacPhraseBar(
@@ -451,7 +451,7 @@ fun CommunicatorScreen(
                     } else {
                         showSettings = true
                     }
-                }) { Text("⚙️", color = Color.White, fontSize = 22.sp) }
+                }) { Text("⚙️", color = Color(0xFF252525), fontSize = 22.sp) }
                 TextButton(onClick = {
                     if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
                         pinError = false
@@ -459,7 +459,7 @@ fun CommunicatorScreen(
                     } else {
                         editing = true
                     }
-                }) { Text("✏️", color = Color.White, fontSize = 22.sp) }
+                }) { Text("✏️", color = Color(0xFF252525), fontSize = 22.sp) }
             }
 
             AacBoardLayout(
