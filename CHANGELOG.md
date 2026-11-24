@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a searchable pictogram picker so caregivers can find concepts by label or category instead of scrolling through the full library.
+
 - Added a localized preview button for the currently selected built-in neural voice in settings.
 - Expanded English and Portuguese translations across voice, board layout, speech speed, volume, backup and restore settings.
 - Clarified that the current Supertonic speaker styles are general presets, not age-trained voices; age-specific and imported voices remain future work.
