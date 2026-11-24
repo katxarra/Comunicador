@@ -52,7 +52,7 @@ fun AacBoardLayout(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(6),
+                columns = GridCells.Fixed(7),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -85,8 +85,8 @@ fun AacBoardLayout(
             }
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(5),
-                modifier = Modifier.fillMaxWidth().height(142.dp),
+                columns = GridCells.Fixed(7),
+                modifier = Modifier.fillMaxWidth().height(126.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 userScrollEnabled = false
@@ -144,12 +144,12 @@ private fun AacButtonTile(
         ) {
             ButtonVisual(
                 button = button,
-                modifier = Modifier.size(if (compact) 30.dp else 48.dp)
+                modifier = Modifier.size(if (compact) 34.dp else 58.dp)
             )
             Text(
                 text = button.label,
                 color = Color(0xFF171717),
-                fontSize = if (compact) 11.sp else 14.sp,
+                fontSize = if (compact) 11.sp else 15.sp,
                 fontWeight = if (folder) FontWeight.SemiBold else FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
