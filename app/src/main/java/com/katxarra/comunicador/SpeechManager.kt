@@ -58,8 +58,18 @@ class SpeechManager(context: Context) {
     @Volatile
     private var activeTrack: AudioTrack? = null
 
-    // Accessed only on worker.
+    // Accessed only on worker. Repeated AAC words can reuse their waveform
+    // instead of running neural inference on every tap.
     private var tts: OfflineTts? = null
+    private data class CachedUtterance(val samples: FloatArray, val sampleRate: Int)
+    private val utteranceCache = LinkedHashMap<String, CachedUtterance>(16, 0.75f, true)
+    private var cachedSampleCount = 0
+    private companion object {
+        const val MAX_CACHED_UTTERANCES = 16
+        const val MAX_CACHED_SAMPLES = 1_000_000 // about 4 MB of Float32 audio
+        const val MODEL_ASSET_DIR =
+            "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
+    }
 
     private val speechAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -155,21 +165,44 @@ class SpeechManager(context: Context) {
             // Android SIGABRT failures when native inference invokes a Kotlin
             // callback from a worker thread. A native abort cannot be caught
             // by Kotlin and would send the whole app back to the launcher.
-            val generationConfig = GenerationConfig(
-                sid = speakerId,
-                speed = speechRate,
-                numSteps = 8,
-                extra = mapOf("lang" to currentLanguage)
-            )
-            val generatedAudio = engine.generateWithConfig(
-                text = text,
-                config = generationConfig
-            )
-            if (closed.get() || generation != utteranceGeneration.get()) return
-
-            val samples = generatedAudio.samples
-            check(samples.isNotEmpty()) { "La voz neuronal no generó muestras de audio" }
-            val sampleRate = generatedAudio.sampleRate
+            val currentSpeaker = speakerId
+            val currentRate = speechRate
+            val cacheKey = "$currentLanguage|$currentSpeaker|$currentRate|$text"
+            val cached = if (text.length <= 40) utteranceCache[cacheKey] else null
+            val audio = cached ?: run {
+                val generationConfig = GenerationConfig(
+                    sid = currentSpeaker,
+                    speed = currentRate,
+                    numSteps = 8,
+                    extra = mapOf("lang" to currentLanguage)
+                )
+                val generatedAudio = engine.generateWithConfig(
+                    text = text,
+                    config = generationConfig
+                )
+                if (closed.get() || generation != utteranceGeneration.get()) return
+                val generatedSamples = generatedAudio.samples
+                check(generatedSamples.isNotEmpty()) { "La voz neuronal no generó muestras de audio" }
+                val generatedRate = generatedAudio.sampleRate
+                check(generatedRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
+                if (text.length <= 40 && generatedSamples.size <= MAX_CACHED_SAMPLES) {
+                    val ownedSamples = generatedSamples.copyOf()
+                    utteranceCache[cacheKey] = CachedUtterance(ownedSamples, generatedRate)
+                    cachedSampleCount += ownedSamples.size
+                    while (utteranceCache.size > MAX_CACHED_UTTERANCES ||
+                        cachedSampleCount > MAX_CACHED_SAMPLES
+                    ) {
+                        val eldest = utteranceCache.entries.iterator()
+                        if (!eldest.hasNext()) break
+                        val removed = eldest.next().value
+                        cachedSampleCount -= removed.samples.size
+                        eldest.remove()
+                    }
+                }
+                CachedUtterance(generatedSamples, generatedRate)
+            }
+            val samples = audio.samples
+            val sampleRate = audio.sampleRate
             check(sampleRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
 
             val minBuffer = AudioTrack.getMinBufferSize(
@@ -281,8 +314,4 @@ class SpeechManager(context: Context) {
         worker.shutdown()
     }
 
-    private companion object {
-        const val MODEL_ASSET_DIR =
-            "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
-    }
 }
