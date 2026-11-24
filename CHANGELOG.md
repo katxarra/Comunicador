@@ -1,3 +1,4 @@
+- Phrase builder now automatically scrolls to the newest selected word and uses larger touch targets for phrase tokens and playback controls.
 - Keep phrase playback, stop and clear actions together in the phrase strip; remove duplicate Speak/Clear actions from the top navigation toolbar.
 - Refine AAC tile proportions for a more balanced landscape grid and allow two-line vocabulary labels to remain readable without truncation.
 - AAC tiles now prefer their individual concept symbols instead of reusing generic category-only drawings, improving recognition across everyday vocabulary.
