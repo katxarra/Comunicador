@@ -66,6 +66,19 @@ class CommunicationModelsTest {
         )
     }
 
+
+    @Test
+    fun spanishGrammarConjugatesMoreCommonIrregularVerbs() {
+        assertEquals("soy", GrammarEngine.apply("ser", GrammarMode.SIMPLE_SPANISH))
+        assertEquals("estás", GrammarEngine.apply("estar", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 2)))
+        assertEquals("vienen", GrammarEngine.apply("venir", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 3, number = 2)))
+        assertEquals("salgo", GrammarEngine.apply("salir", GrammarMode.SIMPLE_SPANISH))
+        assertEquals("decimos", GrammarEngine.apply("decir", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 1, number = 2)))
+        assertEquals("pone", GrammarEngine.apply("poner", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 3)))
+        assertEquals("juegas", GrammarEngine.apply("jugar", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 2)))
+        assertEquals("piden", GrammarEngine.apply("pedir", GrammarMode.SIMPLE_SPANISH, GrammarContext(person = 3, number = 2)))
+    }
+
     @Test
     fun spanishGrammarLeavesUnknownNonVerbsUnchanged() {
         assertEquals("casa", GrammarEngine.apply("casa", GrammarMode.SIMPLE_SPANISH))

@@ -9,6 +9,14 @@ data class GrammarContext(
 
 object GrammarEngine {
     private val present = mapOf(
+        "ser" to listOf("soy", "eres", "es", "somos", "sois", "son"),
+        "estar" to listOf("estoy", "estás", "está", "estamos", "estáis", "están"),
+        "venir" to listOf("vengo", "vienes", "viene", "venimos", "venís", "vienen"),
+        "salir" to listOf("salgo", "sales", "sale", "salimos", "salís", "salen"),
+        "decir" to listOf("digo", "dices", "dice", "decimos", "decís", "dicen"),
+        "poner" to listOf("pongo", "pones", "pone", "ponemos", "ponéis", "ponen"),
+        "jugar" to listOf("juego", "juegas", "juega", "jugamos", "jugáis", "juegan"),
+        "pedir" to listOf("pido", "pides", "pide", "pedimos", "pedís", "piden"),
         "querer" to listOf("quiero", "quieres", "quiere", "queremos", "queréis", "quieren"),
         "comer" to listOf("como", "comes", "come", "comemos", "coméis", "comen"),
         "beber" to listOf("bebo", "bebes", "bebe", "bebemos", "bebéis", "beben"),
