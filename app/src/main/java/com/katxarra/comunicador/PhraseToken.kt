@@ -21,15 +21,30 @@ object PhraseBuilder {
         val person = subject?.person ?: 1
         val number = subject?.number ?: 1
 
+        // In Spanish, verbs governed by querer, poder and necesitar stay
+        // in the infinitive: "yo quiero beber", not "yo quiero bebo".
+        // Keep the previous verb lemma even when a pronoun or other word
+        // appears between the governing verb and its complement.
+        var previousVerbLemma: String? = null
         return tokens.joinToString(" ") { token ->
             when (token.type) {
-                WordType.VERB -> GrammarEngine.apply(
-                    token.lemma,
-                    GrammarMode.SIMPLE_SPANISH,
-                    GrammarContext(person = person, number = number)
-                )
+                WordType.VERB -> {
+                    val lemma = token.lemma.trim().lowercase()
+                    val governedInfinitive = previousVerbLemma in INFINITIVE_COMPLEMENT_GOVERNORS
+                    previousVerbLemma = lemma
+                    if (governedInfinitive) token.lemma else GrammarEngine.apply(
+                        token.lemma,
+                        GrammarMode.SIMPLE_SPANISH,
+                        GrammarContext(person = person, number = number)
+                    )
+                }
                 else -> token.text
             }
         }
+    }
+
+    private val INFINITIVE_COMPLEMENT_GOVERNORS = setOf(
+        "querer", "poder", "necesitar", "deber", "soler"
+    )
     }
 }
