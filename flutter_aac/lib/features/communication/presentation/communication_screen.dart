@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/i18n/strings.dart';
 import '../../../core/models/aac_board.dart';
 import '../../../core/models/aac_button.dart';
 import '../../../core/theme/fitzgerald_colors.dart';
@@ -16,36 +17,6 @@ import '../../settings/presentation/settings_screen.dart';
 import '../providers/communication_providers.dart';
 import '../services/phrase_history.dart';
 import '../services/speech_service.dart';
-
-/// HUD and dialog wording. English keys double as the English label, so only
-/// Spanish needs an entry; an unknown key falls back to the English text.
-String _label(String language, String key) {
-  if (language != 'es') return key;
-  const es = <String, String>{
-    'Home': 'Inicio',
-    'Speak': 'Hablar',
-    'Stop': 'Parar',
-    'Back': 'Borrar',
-    'Clear': 'Limpiar',
-    'History': 'Historial',
-    'Type': 'Escribir',
-    'Edit': 'Editar',
-    'Lock': 'Bloquear',
-    'Settings': 'Ajustes',
-    'Tap words to build a message': 'Toca palabras para crear un mensaje',
-    'Edit mode: tap a tile to change it, or an empty slot to add one.':
-        'Modo edición: toca una casilla para cambiarla o una vacía para crear.',
-    'Lock editing': 'Bloquear edición',
-    'Message history': 'Historial de mensajes',
-    'Nothing spoken yet.': 'Todavía no has dicho nada.',
-    'Clear history': 'Borrar historial',
-    'Type a message': 'Escribir un mensaje',
-    'Words are added to the message bar': 'Las palabras se añaden a la barra',
-    'Cancel': 'Cancelar',
-    'Add': 'Añadir',
-  };
-  return es[key] ?? key;
-}
 
 class CommunicationScreen extends ConsumerStatefulWidget {
   const CommunicationScreen({super.key});
@@ -213,7 +184,15 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Offline speech unavailable: $error')),
+          SnackBar(
+            content: Text(
+              trArgs(
+                language,
+                'Offline speech unavailable: {error}',
+                {'error': '$error'},
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -249,7 +228,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        _label(language, 'Message history'),
+                        tr(language, 'Message history'),
                         style: const TextStyle(
                             fontSize: 18, fontWeight: FontWeight.bold),
                       ),
@@ -263,14 +242,14 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                               setState(() => _history = const <PhraseHistoryEntry>[]);
                               setSheetState(() {});
                             },
-                      child: Text(_label(language, 'Clear history')),
+                      child: Text(tr(language, 'Clear history')),
                     ),
                   ],
                 ),
                 if (_history.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(_label(language, 'Nothing spoken yet.')),
+                    child: Text(tr(language, 'Nothing spoken yet.')),
                   )
                 else
                   ConstrainedBox(
@@ -324,7 +303,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _label(language, 'Type a message'),
+              tr(language, 'Type a message'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -335,7 +314,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               onSubmitted: (value) => Navigator.pop(sheetContext, value),
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
-                hintText: _label(language, 'Words are added to the message bar'),
+                hintText: tr(language, 'Words are added to the message bar'),
               ),
             ),
             const SizedBox(height: 12),
@@ -344,12 +323,12 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
-                  child: Text(_label(language, 'Cancel')),
+                  child: Text(tr(language, 'Cancel')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () => Navigator.pop(sheetContext, controller.text),
-                  child: Text(_label(language, 'Add')),
+                  child: Text(tr(language, 'Add')),
                 ),
               ],
             ),
@@ -380,6 +359,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     required String title,
     required String label,
   }) async {
+    final language = ref.read(languageProvider);
     final controller = TextEditingController();
     final pin = await showDialog<String>(
       context: context,
@@ -396,11 +376,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(tr(language, 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Continue'),
+            child: Text(tr(language, 'Continue')),
           ),
         ],
       ),
@@ -410,23 +390,24 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   }
 
   Future<void> _unlockEdit() async {
+    final language = ref.read(languageProvider);
     final auth = CaregiverAuthService.instance;
     final hasPin = await auth.hasPin();
     if (!mounted) return;
     if (!hasPin) {
       final pin = await _promptCaregiverPin(
-        title: 'Create caregiver PIN',
-        label: 'Choose 6–8 digits',
+        title: tr(language, 'Create caregiver PIN'),
+        label: tr(language, 'Choose 6–8 digits'),
       );
       if (pin == null || !mounted) return;
       final confirmation = await _promptCaregiverPin(
-        title: 'Confirm caregiver PIN',
-        label: 'Enter the same PIN again',
+        title: tr(language, 'Confirm caregiver PIN'),
+        label: tr(language, 'Enter the same PIN again'),
       );
       if (confirmation == null || !mounted) return;
       if (pin != confirmation) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PINs do not match')),
+          SnackBar(content: Text(tr(language, 'PINs do not match'))),
         );
         return;
       }
@@ -435,7 +416,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       } on ArgumentError catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error.message?.toString() ?? 'Invalid PIN')),
+            SnackBar(
+              content: Text(
+                error.message?.toString() ?? tr(language, 'Invalid PIN'),
+              ),
+            ),
           );
         }
         return;
@@ -444,7 +429,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       ref.read(editModeProvider.notifier).state = true;
       _refresh();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Caregiver PIN created')),
+        SnackBar(content: Text(tr(language, 'Caregiver PIN created'))),
       );
       return;
     }
@@ -455,7 +440,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Too many attempts. Try again in ${remaining.inSeconds + 1} seconds.',
+            trArgs(language, 'Too many attempts. Try again in {n} seconds.', {
+              'n': '${remaining.inSeconds + 1}',
+            }),
           ),
         ),
       );
@@ -463,8 +450,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     }
 
     final pin = await _promptCaregiverPin(
-      title: 'Caregiver unlock',
-      label: 'Enter your 6–8 digit PIN',
+      title: tr(language, 'Caregiver unlock'),
+      label: tr(language, 'Enter your 6–8 digit PIN'),
     );
     if (pin == null || !mounted) return;
     final valid = await auth.verifyPin(pin);
@@ -479,8 +466,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         SnackBar(
           content: Text(
             lockout == null
-                ? 'Incorrect PIN'
-                : 'Too many attempts. Editing is locked for one minute.',
+                ? tr(language, 'Incorrect PIN')
+                : tr(
+                    language,
+                    'Too many attempts. Editing is locked for one minute.',
+                  ),
           ),
         ),
       );
@@ -500,7 +490,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       body: SafeArea(
         child: boardsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Database error: $error')),
+          error: (error, _) => Center(
+            child: Text(
+              trArgs(language, 'Database error: {error}', {'error': '$error'}),
+            ),
+          ),
           data: (boards) {
             final home = boards.firstWhere((board) => board.isHome);
             final boardId = boards.any((board) => board.id == _currentBoardId)
@@ -526,8 +520,13 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                     child: ref.watch(buttonsProvider(boardId)).when(
                           loading: () =>
                               const Center(child: CircularProgressIndicator()),
-                          error: (error, _) =>
-                              Center(child: Text('Board error: $error')),
+                          error: (error, _) => Center(
+                            child: Text(
+                              trArgs(language, 'Board error: {error}', {
+                                'error': '$error',
+                              }),
+                            ),
+                          ),
                           data: (buttons) => _buildGrid(
                             board: board,
                             buttons: buttons,
@@ -538,7 +537,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                           ),
                         ),
                   ),
-                  if (editMode) _buildBackupActions(),
+                  if (editMode) _buildBackupActions(language),
                   _buildToolbar(language, editMode),
                 ],
               ),
@@ -607,7 +606,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               child: Center(
                 child: _BoardPill(
                   icon: isHome ? Icons.home : Icons.folder,
-                  label: isHome ? _label(language, 'Home') : board.name,
+                  label: isHome ? tr(language, 'Home') : board.name,
                   onTap: isHome ? null : _goHome,
                 ),
               ),
@@ -630,34 +629,34 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
           children: [
             _ToolbarAction(
               icon: _speaking ? Icons.stop_circle : Icons.volume_up,
-              label: _label(language, _speaking ? 'Stop' : 'Speak'),
+              label: tr(language, _speaking ? 'Stop' : 'Speak'),
               active: _speaking,
               onTap: _speaking ? _stopSpeaking : _speak,
             ),
             _ToolbarAction(
               icon: Icons.keyboard,
-              label: _label(language, 'Type'),
+              label: tr(language, 'Type'),
               onTap: _openType,
             ),
             _ToolbarAction(
               icon: Icons.history,
-              label: _label(language, 'History'),
+              label: tr(language, 'History'),
               onTap: _openHistory,
             ),
             _ToolbarAction(
               icon: Icons.delete_sweep_outlined,
-              label: _label(language, 'Clear'),
+              label: tr(language, 'Clear'),
               onTap: _clearPhrase,
             ),
             _ToolbarAction(
               icon: editMode ? Icons.lock_open : Icons.edit,
-              label: _label(language, editMode ? 'Lock' : 'Edit'),
+              label: tr(language, editMode ? 'Lock' : 'Edit'),
               active: editMode,
               onTap: editMode ? _lockEditing : _unlockEdit,
             ),
             _ToolbarAction(
               icon: Icons.settings,
-              label: _label(language, 'Settings'),
+              label: tr(language, 'Settings'),
               onTap: _openSettings,
             ),
           ],
@@ -690,7 +689,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      _label(language, 'Tap words to build a message'),
+                      tr(language, 'Tap words to build a message'),
                       maxLines: 2,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -737,7 +736,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              _label(
+              tr(
                 language,
                 'Edit mode: tap a tile to change it, or an empty slot to add one.',
               ),
@@ -749,7 +748,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               ref.read(editModeProvider.notifier).state = false;
               _refresh();
             },
-            child: Text(_label(language, 'Lock editing')),
+            child: Text(tr(language, 'Lock editing')),
           ),
         ],
       ),
@@ -842,7 +841,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     );
   }
 
-  Widget _buildBackupActions() => Padding(
+  Widget _buildBackupActions(String language) => Padding(
         padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
         child: Row(
           children: [
@@ -853,13 +852,21 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 } catch (error) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Backup export failed: $error')),
+                      SnackBar(
+                        content: Text(
+                          trArgs(
+                            language,
+                            'Backup export failed: {error}',
+                            {'error': '$error'},
+                          ),
+                        ),
+                      ),
                     );
                   }
                 }
               },
               icon: const Icon(Icons.upload_file),
-              label: const Text('Export ZIP'),
+              label: Text(tr(language, 'Export ZIP')),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
@@ -867,19 +874,21 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
-                    title: const Text('Replace current AAC boards?'),
-                    content: const Text(
-                      'Importing a backup replaces the boards and custom photos currently stored on this tablet. '
-                      'The app will keep a temporary rollback copy while restoring.',
+                    title: Text(tr(language, 'Replace current AAC boards?')),
+                    content: Text(
+                      tr(
+                        language,
+                        'Importing a backup replaces the boards and custom photos currently stored on this tablet. The app will keep a temporary rollback copy while restoring.',
+                      ),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(dialogContext, false),
-                        child: const Text('Cancel'),
+                        child: Text(tr(language, 'Cancel')),
                       ),
                       FilledButton(
                         onPressed: () => Navigator.pop(dialogContext, true),
-                        child: const Text('Replace data'),
+                        child: Text(tr(language, 'Replace data')),
                       ),
                     ],
                   ),
@@ -897,19 +906,31 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                     if (!mounted) return;
                     setState(() {});
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('AAC backup restored successfully')),
+                      SnackBar(
+                        content: Text(
+                          tr(language, 'AAC backup restored successfully'),
+                        ),
+                      ),
                     );
                   }
                 } catch (error) {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Backup restore failed: $error')),
+                      SnackBar(
+                        content: Text(
+                          trArgs(
+                            language,
+                            'Backup restore failed: {error}',
+                            {'error': '$error'},
+                          ),
+                        ),
+                      ),
                     );
                   }
                 }
               },
               icon: const Icon(Icons.download),
-              label: const Text('Import ZIP'),
+              label: Text(tr(language, 'Import ZIP')),
             ),
           ],
         ),

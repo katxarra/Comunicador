@@ -27,6 +27,11 @@ This file records the implementation state so work can resume without relying on
   read from the database, so the Spanish labels could not be reached at all.
 - System Back inside a folder returns to the core board instead of closing the
   app; on the core board it still leaves the app.
+- The whole interface is translated. Every visible string now lives in
+  `lib/core/i18n/strings.dart` and the language chosen in Settings applies
+  immediately to the toolbar, the caregiver editor, PIN prompts, backup
+  dialogs, error messages and Settings itself. Spanish used to reach only the
+  board labels.
 
 ### Height budget
 - Chrome costs about 164 px (message 70 + nav 42 + toolbar 52). On a 10" tablet

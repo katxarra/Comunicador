@@ -10,7 +10,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - Speak doubles as Stop, and tapping a word interrupts the sentence that is being spoken.
 - Fitzgerald Key pastel colours for eight categories — including question (purple) and little word (beige) — with flat, boldly labelled tiles in a non-scrolling, responsive grid.
 - 111 bundled ARASAAC pictograms (CC BY-NC-SA 4.0) that render offline, with a Material icon fallback for older boards.
-- English/Spanish toggle updates both board labels and the assembled phrase strip without moving slots.
+- Full English/Spanish interface: the switch in Settings translates the board, the toolbar, the caregiver editor, PIN prompts, backup dialogs, error messages and Settings itself immediately, and the choice is stored locally.
 - Phrase assembly, speak, per-word speech highlighting, backspace and clear; the strip auto-scrolls to the newest word.
 - Message history: the last 20 spoken phrases are stored locally and can be restored into the message bar.
 - Type mode: a keyboard sheet adds transient words to the message; typed words are never stored as buttons.
