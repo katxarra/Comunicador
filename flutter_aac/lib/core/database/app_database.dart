@@ -254,6 +254,17 @@ class AppDatabase {
     );
   }
 
+  /// Frees a slot so a caregiver can put a different word there. Every starter
+  /// board ships completely full, so this is the only way to add vocabulary
+  /// without restoring the whole starter set.
+  Future<void> deleteButton(int id) async {
+    await (await database).delete(
+      'buttons',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<int> homeBoardId() async {
     final rows = await (await database).query(
       'boards',

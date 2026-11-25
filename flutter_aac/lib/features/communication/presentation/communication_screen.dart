@@ -24,10 +24,13 @@ String _label(String language, String key) {
   const es = <String, String>{
     'Home': 'Inicio',
     'Speak': 'Hablar',
+    'Stop': 'Parar',
     'Back': 'Borrar',
     'Clear': 'Limpiar',
     'History': 'Historial',
     'Type': 'Escribir',
+    'Edit': 'Editar',
+    'Lock': 'Bloquear',
     'Settings': 'Ajustes',
     'Tap words to build a message': 'Toca palabras para crear un mensaje',
     'Edit mode: tap a tile to change it, or an empty slot to add one.':
@@ -55,6 +58,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   int? _currentBoardId;
   final List<AacButton> _phrase = <AacButton>[];
   int _speakingIndex = -1;
+  bool _speaking = false;
   final Map<int, GlobalKey> _slotKeys = <int, GlobalKey>{};
   final Map<int, VoidCallback> _slotActions = <int, VoidCallback>{};
   final Set<int> _activePointers = <int>{};
@@ -146,7 +150,10 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     _scrollPhraseToEnd();
   }
 
-  void _clearPhrase() => setState(_phrase.clear);
+  void _clearPhrase() {
+    unawaited(_stopSpeaking());
+    setState(_phrase.clear);
+  }
 
   Future<void> _tapButton(AacButton button) async {
     if (ref.read(editModeProvider)) {
@@ -158,6 +165,9 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       if (mounted) _refresh();
       return;
     }
+    // A new word interrupts whatever is still being spoken, so the user can
+    // correct themselves mid-sentence instead of waiting for the voice.
+    if (_speaking) await _stopSpeaking();
     if (button.isFolder) {
       setState(() => _currentBoardId = button.targetBoardId);
       return;
@@ -171,7 +181,20 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     setState(() {});
   }
 
+  Future<void> _stopSpeaking() async {
+    await SpeechService.instance.stop();
+    if (!mounted) return;
+    setState(() {
+      _speaking = false;
+      _speakingIndex = -1;
+    });
+  }
+
   Future<void> _speak() async {
+    if (_speaking) {
+      await _stopSpeaking();
+      return;
+    }
     final language = ref.read(languageProvider);
     final words = _phrase
         .map((button) => button.speech(language).trim())
@@ -179,16 +202,26 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
         .toList();
     if (words.isEmpty) return;
     unawaited(_rememberPhrase());
+    setState(() {
+      _speaking = true;
+      _speakingIndex = 0;
+    });
     try {
       await SpeechService.instance.speakSequence(words, language, (index) {
         if (mounted) setState(() => _speakingIndex = index);
       });
     } catch (error) {
       if (mounted) {
-        setState(() => _speakingIndex = -1);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Offline speech unavailable: $error')),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _speaking = false;
+          _speakingIndex = -1;
+        });
       }
     }
   }
@@ -473,9 +506,14 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             final boardId = boards.any((board) => board.id == _currentBoardId)
                 ? _currentBoardId!
                 : home.id;
+            final board = boards.firstWhere(
+              (b) => b.id == boardId,
+              orElse: () => home,
+            );
             return Column(
               children: [
-                _buildHud(language),
+                _buildMessageWindow(language),
+                _buildNavBar(language, board, board.id == home.id),
                 if (editMode) _buildEditBanner(),
                 Expanded(
                   child: ref.watch(buttonsProvider(boardId)).when(
@@ -484,10 +522,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                         error: (error, _) =>
                             Center(child: Text('Board error: $error')),
                         data: (buttons) => _buildGrid(
-                          board: boards.firstWhere(
-                            (b) => b.id == boardId,
-                            orElse: () => home,
-                          ),
+                          board: board,
                           buttons: buttons,
                           language: language,
                           editMode: editMode,
@@ -497,6 +532,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                       ),
                 ),
                 if (editMode) _buildBackupActions(),
+                _buildToolbar(language, editMode),
               ],
             );
           },
@@ -505,131 +541,162 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     );
   }
 
-  Widget _buildHud(String language) {
+  /// White message window from the reference app: the assembled phrase on the
+  /// left and a black round delete button that removes the last word.
+  Widget _buildMessageWindow(String language) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
       child: SizedBox(
-        height: 80,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 760;
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AacPalette.hudBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x10000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+        height: 64,
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AacPalette.tileBorder),
+                ),
+                child: _buildPhraseStrip(language),
               ),
-              child: Row(
-                children: [
-                  _HudAction(
-                    icon: Icons.home,
-                    label: _label(language, 'Home'),
-                    color: AacPalette.home,
-                    iconColor: Colors.white,
-                    labelColor: const Color(0xFF41713F),
-                    compact: compact,
-                    onPressed: _goHome,
-                  ),
-                  _HudAction(
-                    icon: Icons.play_arrow,
-                    label: _label(language, 'Speak'),
-                    color: AacPalette.speak,
-                    iconColor: Colors.white,
-                    labelColor: AacPalette.speak,
-                    compact: compact,
-                    onPressed: _speak,
-                  ),
-                  Expanded(child: _buildPhraseStrip(language, compact)),
-                  _HudAction(
-                    icon: Icons.close,
-                    label: _label(language, 'Back'),
-                    color: AacPalette.back,
-                    iconColor: Colors.white,
-                    labelColor: AacPalette.back,
-                    radius: 10,
-                    compact: compact,
-                    onPressed: _backspace,
-                  ),
-                  _HudAction(
-                    icon: Icons.close,
-                    label: _label(language, 'Clear'),
-                    color: AacPalette.clear,
-                    iconColor: Colors.white,
-                    labelColor: AacPalette.clear,
-                    circle: true,
-                    compact: compact,
-                    onPressed: _clearPhrase,
-                  ),
-                  _HudAction(
-                    icon: Icons.history,
-                    label: _label(language, 'History'),
-                    color: AacPalette.history,
-                    iconColor: Colors.white,
-                    labelColor: AacPalette.history,
-                    circle: true,
-                    compact: compact,
-                    onPressed: _openHistory,
-                  ),
-                  _HudAction(
-                    icon: Icons.keyboard,
-                    label: _label(language, 'Type'),
-                    color: AacPalette.type,
-                    iconColor: Colors.white,
-                    labelColor: AacPalette.type,
-                    radius: 10,
-                    compact: compact,
-                    onPressed: _openType,
-                  ),
-                  _HudAction(
-                    icon: Icons.settings,
-                    label: _label(language, 'Settings'),
-                    color: AacPalette.neutral,
-                    iconColor: AacPalette.label,
-                    labelColor: AacPalette.label,
-                    circle: true,
-                    compact: compact,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SettingsScreen(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+            ),
+            const SizedBox(width: 6),
+            _DeleteWordButton(
+              enabled: _phrase.isNotEmpty,
+              onTap: _backspace,
+              onLongPress: _clearPhrase,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildPhraseStrip(String language, bool compact) {
+  /// Black bar under the message window. It carries the current board name in a
+  /// white pill, and a back arrow once the user has opened a folder.
+  Widget _buildNavBar(String language, AacBoard board, bool isHome) {
+    return Material(
+      color: const Color(0xFF151515),
+      child: SizedBox(
+        height: 42,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 48,
+              child: isHome
+                  ? null
+                  : InkWell(
+                      onTap: _goHome,
+                      child: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: Center(
+                child: _BoardPill(
+                  icon: isHome ? Icons.home : Icons.folder,
+                  label: isHome ? _label(language, 'Home') : board.name,
+                  onTap: isHome ? null : _goHome,
+                ),
+              ),
+            ),
+            const SizedBox(width: 48),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Black bottom toolbar. Every action the child needs is one tap away, and
+  /// Speak turns into Stop while the voice is running.
+  Widget _buildToolbar(String language, bool editMode) {
+    return Material(
+      color: const Color(0xFF151515),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Row(
+          children: [
+            _ToolbarAction(
+              icon: _speaking ? Icons.stop_circle : Icons.volume_up,
+              label: _label(language, _speaking ? 'Stop' : 'Speak'),
+              active: _speaking,
+              onTap: _speaking ? _stopSpeaking : _speak,
+            ),
+            _ToolbarAction(
+              icon: Icons.keyboard,
+              label: _label(language, 'Type'),
+              onTap: _openType,
+            ),
+            _ToolbarAction(
+              icon: Icons.history,
+              label: _label(language, 'History'),
+              onTap: _openHistory,
+            ),
+            _ToolbarAction(
+              icon: Icons.delete_sweep_outlined,
+              label: _label(language, 'Clear'),
+              onTap: _clearPhrase,
+            ),
+            _ToolbarAction(
+              icon: editMode ? Icons.lock_open : Icons.edit,
+              label: _label(language, editMode ? 'Lock' : 'Edit'),
+              active: editMode,
+              onTap: editMode ? _lockEditing : _unlockEdit,
+            ),
+            _ToolbarAction(
+              icon: Icons.settings,
+              label: _label(language, 'Settings'),
+              onTap: _openSettings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _lockEditing() {
+    ref.read(editModeProvider.notifier).state = false;
+    _refresh();
+  }
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+    );
+  }
+
+  Widget _buildPhraseStrip(String language) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _speak,
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: compact ? 2 : 6),
+      child: Center(
         child: _phrase.isEmpty
-            ? Center(
-                child: Text(
-                  _label(language, 'Tap words to build a message'),
-                  style: TextStyle(
-                    color: Colors.black38,
-                    fontSize: compact ? 12 : 15,
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.volume_up, size: 18, color: Colors.black26),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _label(language, 'Tap words to build a message'),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.black45,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               )
             : SingleChildScrollView(
                 controller: _phraseScroll,
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 5),
                 child: Row(
                   children: [
                     for (var index = 0; index < _phrase.length; index++)
@@ -637,7 +704,6 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                         button: _phrase[index],
                         language: language,
                         speaking: _speakingIndex == index,
-                        compact: compact,
                         onTap: _speak,
                       ),
                   ],
@@ -710,20 +776,20 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       },
       onPointerCancel: (event) => _activePointers.remove(event.pointer),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+        padding: const EdgeInsets.all(4),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final columns = board.gridColumns;
             final rows = board.gridRows;
-            final tileWidth = (constraints.maxWidth - 6 * (columns - 1)) / columns;
-            final tileHeight = (constraints.maxHeight - 6 * (rows - 1)) / rows;
+            final tileWidth = (constraints.maxWidth - 4 * (columns - 1)) / columns;
+            final tileHeight = (constraints.maxHeight - 4 * (rows - 1)) / rows;
             return GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
               itemCount: slots.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                crossAxisSpacing: 6,
-                mainAxisSpacing: 6,
+                crossAxisSpacing: 4,
+                mainAxisSpacing: 4,
                 childAspectRatio: tileHeight <= 0 ? 1 : tileWidth / tileHeight,
               ),
               itemBuilder: (context, index) {
@@ -842,63 +908,128 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
       );
 }
 
-class _HudAction extends StatelessWidget {
-  const _HudAction({
+class _DeleteWordButton extends StatelessWidget {
+  const _DeleteWordButton({
+    required this.enabled,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final bool enabled;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 48,
+      height: 64,
+      child: Center(
+        child: Material(
+          color: enabled ? const Color(0xFF1C1C1E) : const Color(0xFFE8E8E8),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: enabled ? onTap : null,
+            onLongPress: enabled ? onLongPress : null,
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(
+                Icons.close,
+                size: 24,
+                color: enabled ? Colors.white : Colors.black26,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BoardPill extends StatelessWidget {
+  const _BoardPill({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.black87),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return pill;
+    return GestureDetector(onTap: onTap, child: pill);
+  }
+}
+
+class _ToolbarAction extends StatelessWidget {
+  const _ToolbarAction({
     required this.icon,
     required this.label,
-    required this.color,
-    required this.iconColor,
-    required this.labelColor,
-    required this.onPressed,
-    required this.compact,
-    this.circle = false,
-    this.radius = 12,
+    required this.onTap,
+    this.active = false,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
-  final Color iconColor;
-  final Color labelColor;
-  final VoidCallback onPressed;
-  final bool compact;
-  final bool circle;
-  final double radius;
+  final VoidCallback onTap;
+  final bool active;
+
+  static const Color _activeColour = Color(0xFF7FD1FF);
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 30.0 : 40.0;
-    return SizedBox(
-      width: compact ? 44 : 58,
+    final colour = active ? _activeColour : Colors.white;
+    return Expanded(
       child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                color: color,
-                shape: circle ? BoxShape.circle : BoxShape.rectangle,
-                borderRadius: circle ? null : BorderRadius.circular(radius * 0.8),
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 21, color: colour),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                  color: colour,
+                ),
               ),
-              child: Icon(icon, size: size * 0.58, color: iconColor),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: compact ? 8.5 : 10,
-                height: 1.0,
-                fontWeight: FontWeight.w600,
-                color: labelColor,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -910,30 +1041,32 @@ class _PhraseCell extends StatelessWidget {
     required this.button,
     required this.language,
     required this.speaking,
-    required this.compact,
     required this.onTap,
   });
 
   final AacButton button;
   final String language;
   final bool speaking;
-  final bool compact;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 46.0 : 58.0;
+    final base =
+        speaking ? const Color(0xFFFFE082) : wordColor(button.wordType);
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: size,
-        height: size,
+        width: 50,
+        height: 50,
         margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.fromLTRB(3, 3, 3, 2),
+        padding: const EdgeInsets.fromLTRB(3, 4, 3, 2),
         decoration: BoxDecoration(
-          color: speaking ? const Color(0xFFFFE082) : wordColor(button.wordType),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: AacPalette.tileBorder, width: 0.8),
+          color: base,
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(
+            color: Color.lerp(base, Colors.black, 0.22)!,
+            width: 1,
+          ),
         ),
         child: Column(
           children: [
@@ -948,11 +1081,11 @@ class _PhraseCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: compact ? 7.5 : 9,
+              style: const TextStyle(
+                fontSize: 8.5,
                 height: 1.05,
-                fontWeight: FontWeight.w600,
-                color: AacPalette.label,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1A1A1A),
               ),
             ),
           ],
@@ -986,6 +1119,7 @@ class _GridCell extends StatefulWidget {
 class _GridCellState extends State<_GridCell> {
   Timer? _caregiverHoldTimer;
   bool _longHoldTriggered = false;
+  bool _pressed = false;
 
   @override
   void dispose() {
@@ -1002,115 +1136,129 @@ class _GridCellState extends State<_GridCell> {
     });
   }
 
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.button;
+    final base = item == null ? Colors.white : wordColor(item.wordType);
     return Listener(
-      onPointerDown: (_) => _startCaregiverHold(),
-      onPointerUp: (_) => _caregiverHoldTimer?.cancel(),
-      onPointerCancel: (_) => _caregiverHoldTimer?.cancel(),
+      onPointerDown: (_) {
+        _startCaregiverHold();
+        _setPressed(true);
+      },
+      onPointerUp: (_) {
+        _caregiverHoldTimer?.cancel();
+        _setPressed(false);
+      },
+      onPointerCancel: (_) {
+        _caregiverHoldTimer?.cancel();
+        _setPressed(false);
+      },
       child: GestureDetector(
         onTap: widget.tapOnRelease
             ? null
             : () {
                 if (!_longHoldTriggered) widget.onTap();
               },
-        child: Container(
-          key: widget.cellKey,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            gradient: item == null ? null : wordGradient(item.wordType),
-            color: item == null ? Colors.white : null,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: AacPalette.tileBorder,
-              width: item == null ? 1 : 0.9,
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1,
+          duration: const Duration(milliseconds: 80),
+          curve: Curves.easeOut,
+          child: Container(
+            key: widget.cellKey,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: base,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: item == null
+                    ? AacPalette.tileBorder
+                    : Color.lerp(base, Colors.black, 0.24)!,
+                width: 1.2,
+              ),
             ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final labelSize = (constraints.maxHeight * 0.13).clamp(8.5, 15.0);
-              return Stack(
-                children: [
-                  Center(
-                    child: item == null
-                        ? Icon(
-                            widget.editMode ? Icons.add : null,
-                            color: Colors.black26,
-                            size: constraints.maxHeight * 0.28,
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    5,
-                                    constraints.maxHeight * 0.09,
-                                    5,
-                                    2,
-                                  ),
-                                  child: item.customImagePath == null
-                                      ? Pictogram(
-                                          slug: item.iconName,
-                                          iconSize: constraints.maxHeight * 0.5,
-                                        )
-                                      : FutureBuilder(
-                                          future: ImageStorage.instance
-                                              .resolve(item.customImagePath),
-                                          builder: (context, snapshot) {
-                                            final file = snapshot.data;
-                                            if (file == null) {
-                                              return Pictogram(
-                                                slug: item.iconName,
-                                                iconSize:
-                                                    constraints.maxHeight * 0.5,
+            foregroundDecoration: _pressed
+                ? BoxDecoration(
+                    color: const Color(0x14000000),
+                    borderRadius: BorderRadius.circular(4),
+                  )
+                : null,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final labelSize =
+                    (constraints.maxHeight * 0.155).clamp(9.5, 17.0);
+                final symbolSize = constraints.maxHeight * 0.5;
+                return Stack(
+                  children: [
+                    Center(
+                      child: item == null
+                          ? Icon(
+                              widget.editMode ? Icons.add : null,
+                              color: Colors.black26,
+                              size: constraints.maxHeight * 0.28,
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      4,
+                                      constraints.maxHeight * 0.06,
+                                      4,
+                                      1,
+                                    ),
+                                    child: item.customImagePath == null
+                                        ? Pictogram(
+                                            slug: item.iconName,
+                                            iconSize: symbolSize,
+                                          )
+                                        : FutureBuilder(
+                                            future: ImageStorage.instance
+                                                .resolve(item.customImagePath),
+                                            builder: (context, snapshot) {
+                                              final file = snapshot.data;
+                                              if (file == null) {
+                                                return Pictogram(
+                                                  slug: item.iconName,
+                                                  iconSize: symbolSize,
+                                                );
+                                              }
+                                              return Image.file(
+                                                file,
+                                                fit: BoxFit.contain,
                                               );
-                                            }
-                                            return Image.file(file, fit: BoxFit.contain);
-                                          },
-                                        ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
-                                child: Text(
-                                  item.label(widget.language),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: labelSize,
-                                    height: 1.05,
-                                    fontWeight: FontWeight.w600,
-                                    color: AacPalette.label,
+                                            },
+                                          ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                  ),
-                  if (item?.isFolder ?? false)
-                    Positioned(
-                      right: 3,
-                      bottom: 3,
-                      child: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFE0A93E),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.chevron_right,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                      ),
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(3, 0, 3, 5),
+                                  child: Text(
+                                    item.label(widget.language),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: labelSize,
+                                      height: 1.05,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF1A1A1A),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

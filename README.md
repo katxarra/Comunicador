@@ -22,7 +22,7 @@ Crear un comunicador configurable para Android, inspirado en las necesidades de 
 La aplicación Flutter vive en [`flutter_aac/`](flutter_aac/README.md) e incluye:
 
 - Tablero principal de 7×8 con las categorías Fitzgerald, ocho carpetas y una fila de palabras rápidas (gracias, baño, necesito…).
-- Barra superior blanca con Inicio, Hablar, Borrar, Limpiar, Historial, Escribir y Ajustes.
+- Ventana de mensaje blanca con botón para borrar la última palabra, barra de navegación negra con el nombre del tablero y barra inferior negra con Hablar, Escribir, Historial, Limpiar, Editar y Ajustes.
 - Pictogramas ARASAAC incluidos y disponibles sin conexión.
 - Historial de mensajes y entrada por teclado.
 - Modo cuidador protegido con PIN, fotos propias y copias de seguridad en ZIP.

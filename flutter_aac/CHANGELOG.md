@@ -2,6 +2,38 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-11-25 — Proloquo-style chrome and flat tiles
+
+### Changed
+- The single white HUD bar is replaced by the reference app's structure:
+  - a white **message window** with the assembled phrase and a black round
+    button that deletes the last word (long-press clears the message);
+  - a black **navigation bar** with the current board name in a white pill and
+    a back arrow inside folders;
+  - a black **bottom toolbar** with Speak, Type, History, Clear, Edit and
+    Settings, each with an icon and a visible label.
+- Speak becomes **Stop** while the voice is running, and tapping any word
+  interrupts the current sentence instead of waiting for it to finish.
+- Grid tiles are now flat (no gradient), with a 4 px radius, a darker outline
+  and a larger bold label, and they shrink slightly while pressed.
+- Removed the orange chevron badge from folder tiles; folders read as ordinary
+  tiles, matching the reference board.
+- Grid gaps narrow from 6 px to 4 px, so the words gain a little size back.
+- The Android launcher label is now "Comunicador" instead of "offline_aac".
+- "Restore starter boards" now asks for the caregiver PIN first when one is
+  set. It erases every board, so it must not be reachable by a child tapping
+  through Settings.
+
+### Height budget
+- Chrome costs about 164 px (message 70 + nav 42 + toolbar 52). On a 10" tablet
+  in landscape an eight-row board still gives tiles around 74 px tall; on a
+  tablet in portrait they stay above 90 px.
+
+### Verification
+- `flutter analyze`, `flutter test` and the debug APK build must pass on CI.
+- Manual checks still needed: toolbar label legibility at 9 px, tile hit size
+  with the added chrome, and Stop interrupting speech cleanly.
+
 ## 2026-11-24 — Quick words row on the core board
 
 ### Changed

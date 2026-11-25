@@ -184,7 +184,42 @@ class SettingsScreen extends ConsumerWidget {
     ),
   );
 
+  /// True when the caregiver proved identity. Restoring starter boards erases
+  /// every custom board, so a child tapping through Settings must not reach it.
+  Future<bool> _confirmCaregiverPin(BuildContext context) async {
+    final auth = CaregiverAuthService.instance;
+    if (!await auth.hasPin()) return true;
+    final remaining = await auth.lockoutRemaining();
+    if (!context.mounted) return false;
+    if (remaining != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Settings are locked. Try again in ${remaining.inSeconds + 1} seconds.',
+          ),
+        ),
+      );
+      return false;
+    }
+    final pin = await _askPin(
+      context,
+      title: 'Caregiver PIN required',
+      label: 'Enter your PIN to replace all boards',
+    );
+    if (pin == null || !context.mounted) return false;
+    final valid = await auth.verifyPin(pin);
+    if (!context.mounted) return false;
+    if (!valid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Incorrect PIN')),
+      );
+    }
+    return valid;
+  }
+
   Future<void> _restoreStarterBoards(BuildContext context, WidgetRef ref) async {
+    if (!await _confirmCaregiverPin(context)) return;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(

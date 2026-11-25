@@ -106,6 +106,44 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
     }
   }
 
+  Future<void> _delete() async {
+    final target = widget.button;
+    if (target == null || target.id == null || saving) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear this slot?'),
+        content: Text(
+          '"${target.labelEn}" will be removed and its slot left empty, '
+          'ready for a new word.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Clear slot'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => saving = true);
+    try {
+      await AppDatabase.instance.deleteButton(target.id!);
+      ref.invalidate(buttonsProvider(target.boardId));
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not clear the button: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.viewInsetsOf(context).bottom + 20),
@@ -205,6 +243,16 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
             onPressed: saving ? null : save,
             child: Text(saving ? 'Saving…' : 'Save button'),
           ),
+          if (widget.button != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: saving ? null : _delete,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Clear this slot'),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red[700]),
+              ),
+            ),
         ],
       ),
     ),
