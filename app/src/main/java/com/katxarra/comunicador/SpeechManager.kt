@@ -103,7 +103,10 @@ class SpeechManager(context: Context) {
                 // while its native inference path initializes on the first tap.
                 // Keep this synchronous: the callback JNI path has caused
                 // native SIGABRT crashes on Android devices.
-                engine.generateWithConfig(
+                // Keep the warm-up waveform: this avoids throwing away the
+                // first generated audio and repeating inference if the first
+                // spoken phrase is the same greeting.
+                val warmupAudio = engine.generateWithConfig(
                     text = "Hola.",
                     config = GenerationConfig(
                         sid = 0,
@@ -112,6 +115,12 @@ class SpeechManager(context: Context) {
                         extra = mapOf("lang" to "es")
                     )
                 )
+                if (warmupAudio.samples.isNotEmpty() && warmupAudio.samples.size <= MAX_CACHED_SAMPLES) {
+                    val warmupKey = "es|0|$speechRate|Hola."
+                    val ownedSamples = warmupAudio.samples.copyOf()
+                    utteranceCache[warmupKey] = CachedUtterance(ownedSamples, warmupAudio.sampleRate)
+                    cachedSampleCount += ownedSamples.size
+                }
 
                 ready = true
                 mutableStatus.value = SpeechStatus.READY
