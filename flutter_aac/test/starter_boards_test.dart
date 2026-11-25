@@ -56,13 +56,21 @@ void main() {
     }
   });
 
-  test('every starter button uses a known word type and a bilingual label', () {
+  test('every starter button uses a known word type and a trilingual label', () {
     for (final board in starterBoards) {
       for (final button in board.buttons) {
         expect(validTypes, contains(button.type), reason: button.en);
         expect(button.en.trim(), isNotEmpty);
         expect(button.es.trim(), isNotEmpty);
+        expect(button.pt.trim(), isNotEmpty);
       }
+    }
+  });
+
+  test('every starter board carries Spanish and Portuguese names', () {
+    for (final board in starterBoards) {
+      expect(board.nameEs.trim(), isNotEmpty, reason: board.key);
+      expect(board.namePt.trim(), isNotEmpty, reason: board.key);
     }
   });
 

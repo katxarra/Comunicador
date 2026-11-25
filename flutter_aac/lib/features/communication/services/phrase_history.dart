@@ -58,8 +58,10 @@ class PhraseHistoryEntry {
             .map((word) => {
                   'en': word.labelEn,
                   'es': word.labelEs,
+                  'pt': word.labelPt,
                   'speech_en': word.speechTextEn,
                   'speech_es': word.speechTextEs,
+                  'speech_pt': word.speechTextPt,
                   'icon': word.iconName,
                   'type': word.wordType.dbValue,
                 })
@@ -76,8 +78,10 @@ class PhraseHistoryEntry {
             positionIndex: -1,
             labelEn: word['en'] as String? ?? '',
             labelEs: word['es'] as String? ?? '',
+            labelPt: word['pt'] as String? ?? '',
             speechTextEn: word['speech_en'] as String? ?? '',
             speechTextEs: word['speech_es'] as String? ?? '',
+            speechTextPt: word['speech_pt'] as String? ?? '',
             iconName: word['icon'] as String? ?? 'image',
             wordType: WordTypeCodec.fromDb(word['type'] as String? ?? 'noun'),
           ),

@@ -1,9 +1,28 @@
 /// Single place for every visible string in the app.
 ///
 /// The English text doubles as the lookup key, so screens can keep writing
-/// `tr(language, 'Speak')` and only Spanish needs an entry. A missing key falls
-/// back to the English text instead of showing an empty button.
+/// `tr(language, 'Speak')` and only the translation tables need entries. A
+/// missing key falls back to the English text instead of showing an empty
+/// button.
 library;
+
+const Map<String, Map<String, String>> _translations = <String, Map<String, String>>{
+  'es': _es,
+  'pt': _pt,
+};
+
+/// Translates [key] to the given [language]. English is the key itself.
+String tr(String language, String key) =>
+    _translations[language]?[key] ?? key;
+
+/// Same as [tr], but fills `{name}` placeholders with [args].
+String trArgs(String language, String key, Map<String, String> args) {
+  var text = tr(language, key);
+  args.forEach((name, value) {
+    text = text.replaceAll('{$name}', value);
+  });
+  return text;
+}
 
 const Map<String, String> _es = <String, String>{
   // Navigation, message window and toolbar.
@@ -90,8 +109,11 @@ const Map<String, String> _es = <String, String>{
   'Edit AAC button': 'Editar botón',
   'English label': 'Etiqueta en inglés',
   'Spanish label': 'Etiqueta en español',
+  'Portuguese label': 'Etiqueta en portugués',
   'English speech text (optional)': 'Texto hablado en inglés (opcional)',
   'Spanish speech text (optional)': 'Texto hablado en español (opcional)',
+  'Portuguese speech text (optional)':
+      'Texto hablado en portugués (opcional)',
   'Pictogram': 'Pictograma',
   'Word type / Fitzgerald colour': 'Tipo de palabra / color Fitzgerald',
   'Destination board': 'Tablero de destino',
@@ -134,10 +156,10 @@ const Map<String, String> _es = <String, String>{
       'Sustituye los tableros por el vocabulario inicial de 7x8. Se eliminan '
           'los botones creados; puedes recuperarlos con una copia exportada.',
   'Offline operation': 'Funcionamiento sin conexión',
-  'Boards, button text, custom photos and these preferences stay on this tablet. Download Android English and Spanish offline speech voices before disconnecting.':
+  'Boards, button text, custom photos and these preferences stay on this tablet. Download Android English, Spanish and Portuguese offline speech voices before disconnecting.':
       'Los tableros, los textos, las fotos y estas preferencias se quedan en '
-          'este tablet. Descarga las voces sin conexión en inglés y español de '
-          'Android antes de desconectarte.',
+          'este tablet. Descarga las voces sin conexión en inglés, español y '
+          'portugués de Android antes de desconectarte.',
   'Pictograms': 'Pictogramas',
   'Symbols by ARASAAC (Gobierno de Aragon), CC BY-NC-SA 4.0. They are bundled in the app and never downloaded at runtime.':
       'Símbolos de ARASAAC (Gobierno de Aragón), CC BY-NC-SA 4.0. Van '
@@ -159,17 +181,165 @@ const Map<String, String> _es = <String, String>{
   'littleWord': 'palabra corta',
 };
 
-/// Translates [key] to the given [language]. English is the key itself.
-String tr(String language, String key) {
-  if (language != 'es') return key;
-  return _es[key] ?? key;
-}
+const Map<String, String> _pt = <String, String>{
+  // Navigation, message window and toolbar.
+  'Home': 'Início',
+  'Speak': 'Falar',
+  'Stop': 'Parar',
+  'Clear': 'Limpar',
+  'History': 'Histórico',
+  'Type': 'Escrever',
+  'Edit': 'Editar',
+  'Lock': 'Bloquear',
+  'Settings': 'Configurações',
+  'Cancel': 'Cancelar',
+  'Add': 'Adicionar',
+  'Continue': 'Continuar',
+  'Tap words to build a message':
+      'Toque nas palavras para montar uma mensagem',
+  'Edit mode: tap a tile to change it, or an empty slot to add one.':
+      'Modo de edição: toque em uma casinha para mudá-la ou em uma vazia para '
+          'criar.',
+  'Lock editing': 'Bloquear edição',
+  'Message history': 'Histórico de mensagens',
+  'Nothing spoken yet.': 'Você ainda não disse nada.',
+  'Clear history': 'Apagar histórico',
+  'Type a message': 'Escrever uma mensagem',
+  'Words are added to the message bar': 'As palavras são adicionadas à barra',
+  'Boards': 'Pranchas',
+  'Voice speed: {percent}%': 'Velocidade da voz: {percent} %',
+  'Slower speech is easier to follow for many children.':
+      'Uma voz mais lenta costuma ser mais fácil de acompanhar.',
+  'Test voice': 'Testar voz',
+  'Voice test failed: {error}': 'Não foi possível testar a voz: {error}',
+  'Edit mode': 'Modo de edição',
+  'Hold any word for 3 seconds, then enter the caregiver PIN. In edit mode, tap a word to change it or an empty slot to add one.':
+      'Mantenha qualquer palavra pressionada por 3 segundos e digite o PIN do '
+          'cuidador. No modo de edição, toque em uma palavra para mudá-la ou em '
+          'uma casinha vazia para criar.',
+  'Offline speech unavailable: {error}': 'Voz offline indisponível: {error}',
+  'Board error: {error}': 'Erro na prancha: {error}',
+  'Database error: {error}': 'Erro no banco de dados: {error}',
 
-/// Same as [tr], but fills `{name}` placeholders with [args].
-String trArgs(String language, String key, Map<String, String> args) {
-  var text = tr(language, key);
-  args.forEach((name, value) {
-    text = text.replaceAll('{$name}', value);
-  });
-  return text;
-}
+  // Caregiver PIN prompts.
+  'Create caregiver PIN': 'Criar PIN do cuidador',
+  'Confirm caregiver PIN': 'Confirmar PIN do cuidador',
+  'Caregiver unlock': 'Desbloqueio do cuidador',
+  'Verify caregiver PIN': 'Verificar PIN do cuidador',
+  'Set new caregiver PIN': 'Criar um novo PIN',
+  'Confirm new caregiver PIN': 'Confirmar o novo PIN',
+  'Choose 6–8 digits': 'Escolha de 6 a 8 dígitos',
+  'Enter the same PIN again': 'Digite o mesmo PIN novamente',
+  'Enter your 6–8 digit PIN': 'Digite seu PIN de 6 a 8 dígitos',
+  'Enter your current PIN': 'Digite seu PIN atual',
+  'Enter the new PIN again': 'Digite o novo PIN novamente',
+  'Caregiver PIN required': 'É necessário o PIN do cuidador',
+  'Enter your PIN to replace all boards':
+      'Digite seu PIN para substituir as pranchas',
+  'PINs do not match': 'Os PINs não coincidem',
+  'Invalid PIN': 'PIN inválido',
+  'Incorrect PIN': 'PIN incorreto',
+  'Caregiver PIN created': 'PIN do cuidador criado',
+  'Caregiver PIN updated': 'PIN do cuidador atualizado',
+  'Too many attempts. Try again in {n} seconds.':
+      'Muitas tentativas. Tente novamente em {n} segundos.',
+  'Too many attempts. Editing is locked for one minute.':
+      'Muitas tentativas. A edição está bloqueada por um minuto.',
+  'PIN changes are locked. Try again in {n} seconds.':
+      'A alteração do PIN está bloqueada. Tente novamente em {n} segundos.',
+  'Settings are locked. Try again in {n} seconds.':
+      'As configurações estão bloqueadas. Tente novamente em {n} segundos.',
+
+  // Backup and restore.
+  'Export ZIP': 'Exportar ZIP',
+  'Import ZIP': 'Importar ZIP',
+  'Backup export failed: {error}': 'Falha ao exportar a cópia: {error}',
+  'Backup restore failed: {error}': 'Falha ao restaurar a cópia: {error}',
+  'Replace current AAC boards?': 'Substituir as pranchas atuais?',
+  'Importing a backup replaces the boards and custom photos currently stored on this tablet. The app will keep a temporary rollback copy while restoring.':
+      'Importar uma cópia substitui as pranchas e as fotos salvas neste tablet. '
+          'O app mantém uma cópia temporária de segurança durante a restauração.',
+  'Replace data': 'Substituir dados',
+  'AAC backup restored successfully': 'Cópia de segurança restaurada',
+
+  // Caregiver button editor.
+  'Create AAC button': 'Criar botão',
+  'Edit AAC button': 'Editar botão',
+  'English label': 'Nome em inglês',
+  'Spanish label': 'Nome em espanhol',
+  'Portuguese label': 'Nome em português',
+  'English speech text (optional)': 'Texto falado em inglês (opcional)',
+  'Spanish speech text (optional)': 'Texto falado em espanhol (opcional)',
+  'Portuguese speech text (optional)':
+      'Texto falado em português (opcional)',
+  'Pictogram': 'Pictograma',
+  'Word type / Fitzgerald colour': 'Tipo de palavra / cor Fitzgerald',
+  'Destination board': 'Prancha de destino',
+  'Choose a destination board for this folder':
+      'Escolha uma prancha de destino para esta pasta',
+  'Camera': 'Câmera',
+  'Gallery': 'Galeria',
+  'Remove photo': 'Remover foto',
+  'Image selected': 'Imagem selecionada',
+  'Could not add image: {error}':
+      'Não foi possível adicionar a imagem: {error}',
+  'Could not save button: {error}':
+      'Não foi possível salvar o botão: {error}',
+  'Save button': 'Salvar botão',
+  'Saving…': 'Salvando…',
+  'Clear this slot': 'Esvaziar esta casinha',
+  'Clear this slot?': 'Esvaziar esta casinha?',
+  '"{word}" will be removed and its slot left empty, ready for a new word.':
+      '«{word}» será removido e a casinha ficará vazia, pronta para outra '
+          'palavra.',
+  'Clear slot': 'Esvaziar casinha',
+  'Could not clear the button: {error}':
+      'Não foi possível esvaziar a casinha: {error}',
+
+  // Settings screen.
+  'Touch & display settings': 'Ajustes de toque e tela',
+  'Language / Idioma': 'Idioma / Language',
+  'Words on the board speak and display in this language.':
+      'As palavras da prancha são exibidas e faladas neste idioma.',
+  'Tap on release': 'Ativar ao soltar',
+  'Slide across the grid and activate the button under your finger when you lift.':
+      'Deslize o dedo pela grade e ative o botão que estiver embaixo ao soltar.',
+  'Hold delay / tap debounce: {ms} ms':
+      'Atraso / antirrepetição: {ms} ms',
+  'After a button activates, repeated contacts inside this interval are ignored. Set to 0 ms to turn debounce off.':
+      'Depois que um botão é ativado, toques repetidos dentro desse intervalo '
+          'são ignorados. Coloque 0 ms para desativar.',
+  'Caregiver PIN': 'PIN do cuidador',
+  'Set or change the PIN used to protect board editing.':
+      'Crie ou altere o PIN que protege a edição das pranchas.',
+  'Restore starter boards': 'Restaurar pranchas iniciais',
+  'Replace the boards on this tablet with the bundled 7x8 core vocabulary. Caregiver-made buttons are removed; exported backups can restore them.':
+      'Substitui as pranchas pelo vocabulário inicial de 7x8. Os botões '
+          'criados são removidos; você pode recuperá-los com uma cópia '
+          'exportada.',
+  'Offline operation': 'Funcionamento offline',
+  'Boards, button text, custom photos and these preferences stay on this tablet. Download Android English, Spanish and Portuguese offline speech voices before disconnecting.':
+      'As pranchas, os textos, as fotos e estas preferências ficam neste '
+          'tablet. Baixe as vozes offline de inglês, espanhol e português no '
+          'Android antes de desconectar.',
+  'Pictograms': 'Pictogramas',
+  'Symbols by ARASAAC (Gobierno de Aragon), CC BY-NC-SA 4.0. They are bundled in the app and never downloaded at runtime.':
+      'Símbolos do ARASAAC (Governo de Aragão), CC BY-NC-SA 4.0. Eles vêm '
+          'incluídos no app e nunca são baixados.',
+  'Replace all boards?': 'Substituir todas as pranchas?',
+  'Every board and button on this tablet will be replaced by the starter vocabulary. This cannot be undone unless you exported a backup.':
+      'Todas as pranchas e botões deste tablet serão substituídos pelo '
+          'vocabulário inicial. Não é possível desfazer, a não ser que você '
+          'tenha exportado uma cópia.',
+  'Starter boards restored': 'Pranchas iniciais restauradas',
+
+  // Word categories (Fitzgerald key).
+  'pronoun': 'pronome',
+  'verb': 'verbo',
+  'noun': 'substantivo',
+  'adjective': 'adjetivo',
+  'social': 'social',
+  'folder': 'pasta',
+  'question': 'pergunta',
+  'littleWord': 'palavra curta',
+};

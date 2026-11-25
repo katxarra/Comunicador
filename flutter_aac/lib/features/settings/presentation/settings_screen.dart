@@ -150,6 +150,7 @@ class SettingsScreen extends ConsumerWidget {
               segments: const [
                 ButtonSegment(value: 'en', label: Text('EN')),
                 ButtonSegment(value: 'es', label: Text('ES')),
+                ButtonSegment(value: 'pt', label: Text('PT')),
               ],
               selected: {language},
               onSelectionChanged: (selection) {
@@ -319,8 +320,8 @@ class SettingsScreen extends ConsumerWidget {
               tr(
                 language,
                 'Boards, button text, custom photos and these preferences stay '
-                'on this tablet. Download Android English and Spanish offline '
-                'speech voices before disconnecting.',
+                'on this tablet. Download Android English, Spanish and '
+                'Portuguese offline speech voices before disconnecting.',
               ),
             ),
           ),

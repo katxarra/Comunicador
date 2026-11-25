@@ -18,7 +18,7 @@ class EditButtonSheet extends ConsumerStatefulWidget {
 }
 
 class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
-  late final TextEditingController en, es, speechEn, speechEs;
+  late final TextEditingController en, es, pt, speechEn, speechEs, speechPt;
   late WordType type;
   late String iconName;
   String? imagePath;
@@ -34,8 +34,10 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
     final b = widget.button;
     en = TextEditingController(text: b?.labelEn ?? '');
     es = TextEditingController(text: b?.labelEs ?? '');
+    pt = TextEditingController(text: b?.labelPt ?? '');
     speechEn = TextEditingController(text: b?.speechTextEn ?? '');
     speechEs = TextEditingController(text: b?.speechTextEs ?? '');
+    speechPt = TextEditingController(text: b?.speechTextPt ?? '');
     type = b?.wordType ?? WordType.noun;
     iconName = iconChoices.contains(b?.iconName) ? b!.iconName : iconChoices.first;
     imagePath = b?.customImagePath;
@@ -46,8 +48,10 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
   void dispose() {
     en.dispose();
     es.dispose();
+    pt.dispose();
     speechEn.dispose();
     speechEs.dispose();
+    speechPt.dispose();
     super.dispose();
   }
 
@@ -100,8 +104,12 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
         positionIndex: original?.positionIndex ?? widget.positionIndex!,
         labelEn: en.text.trim(),
         labelEs: es.text.trim(),
+        labelPt: pt.text.trim(),
         speechTextEn: speechEn.text.trim().isEmpty ? en.text.trim() : speechEn.text.trim(),
         speechTextEs: speechEs.text.trim().isEmpty ? es.text.trim() : speechEs.text.trim(),
+        speechTextPt: speechPt.text.trim().isEmpty
+            ? pt.text.trim()
+            : speechPt.text.trim(),
         iconName: iconName,
         customImagePath: imagePath,
         wordType: type,
@@ -207,6 +215,12 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
               ),
             ),
             TextField(
+              controller: pt,
+              decoration: InputDecoration(
+                labelText: tr(language, 'Portuguese label'),
+              ),
+            ),
+            TextField(
               controller: speechEn,
               decoration: InputDecoration(
                 labelText: tr(language, 'English speech text (optional)'),
@@ -216,6 +230,12 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
               controller: speechEs,
               decoration: InputDecoration(
                 labelText: tr(language, 'Spanish speech text (optional)'),
+              ),
+            ),
+            TextField(
+              controller: speechPt,
+              decoration: InputDecoration(
+                labelText: tr(language, 'Portuguese speech text (optional)'),
               ),
             ),
             const SizedBox(height: 12),
@@ -282,7 +302,7 @@ class _EditButtonSheetState extends ConsumerState<EditButtonSheet> {
                         .map(
                           (board) => DropdownMenuItem(
                             value: board.id,
-                            child: Text(board.name),
+                            child: Text(board.localizedName(language)),
                           ),
                         )
                         .toList(),

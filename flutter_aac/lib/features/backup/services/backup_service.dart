@@ -349,9 +349,10 @@ class BackupService {
     const requiredSettings = {
       'language', 'tap_on_release', 'hold_delay_ms',
     };
+    const allowedLanguages = {'en', 'es', 'pt'};
     final delay = int.tryParse(savedSettings['hold_delay_ms'] ?? '');
     if (!savedSettings.keys.toSet().containsAll(requiredSettings) ||
-        savedSettings['language'] != 'en' && savedSettings['language'] != 'es' ||
+        !allowedLanguages.contains(savedSettings['language']) ||
         savedSettings['tap_on_release'] != '0' && savedSettings['tap_on_release'] != '1' ||
         delay == null || delay < 0 || delay > 1000) {
       throw const FormatException('Database contains invalid AAC display or touch settings.');

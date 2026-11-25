@@ -1,10 +1,10 @@
 # Offline AAC — Flutter Android MVP
 
-Bilingual English/Spanish AAC communicator for Android tablets. App features do not call external APIs and do not require cloud accounts or in-app AI. Board data is stored in local SQLite; picked photos are copied into app-private storage.
+Trilingual English/Spanish/Portuguese AAC communicator for Android tablets. App features do not call external APIs and do not require cloud accounts or in-app AI. Board data is stored in local SQLite; picked photos are copied into app-private storage.
 
 ## Implemented
 - Riverpod state providers and feature-first project structure.
-- Local SQLite schema (version 3) with stable button slots and a unique board/position constraint.
+- Local SQLite schema (version 4) with stable button slots and a unique board/position constraint.
 - First-run seed: a 56-button 7x8 Core Words board (pronouns, verbs, descriptors, questions, social words, little words, a folder row and a quick-words row) plus eight 4x2 category boards of eight items each.
 - Reference-style chrome: a white message window with a delete-last-word button, a black navigation bar showing the current board in a white pill, and a black bottom toolbar with Speak, Type, History, Clear, Edit and Settings.
 - Speak doubles as Stop, and tapping a word interrupts the sentence that is being spoken.
@@ -13,7 +13,7 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - A short haptic tick confirms every tile press.
 - Fitzgerald Key pastel colours for eight categories — including question (purple) and little word (beige) — with flat, boldly labelled tiles in a non-scrolling, responsive grid.
 - 111 bundled ARASAAC pictograms (CC BY-NC-SA 4.0) that render offline, with a Material icon fallback for older boards.
-- Full English/Spanish interface: the switch in Settings translates the board, the toolbar, the caregiver editor, PIN prompts, backup dialogs, error messages and Settings itself immediately, and the choice is stored locally.
+- Full English/Spanish/Portuguese interface: the switch in Settings translates the board words, folder names, toolbar, caregiver editor, PIN prompts, backup dialogs, error messages and Settings itself immediately, and the choice is stored locally.
 - Phrase assembly, speak, per-word speech highlighting, backspace and clear; the strip auto-scrolls to the newest word.
 - Message history: the last 20 spoken phrases are stored locally and can be restored into the message bar.
 - Type mode: a keyboard sheet adds transient words to the message; typed words are never stored as buttons.

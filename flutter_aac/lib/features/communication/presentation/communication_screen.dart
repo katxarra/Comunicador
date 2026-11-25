@@ -56,7 +56,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final saved = await AppDatabase.instance.settings();
     if (!mounted) return;
     ref.read(languageProvider.notifier).state =
-        saved['language'] == 'es' ? 'es' : 'en';
+        switch (saved['language']) {
+          'es' => 'es',
+          'pt' => 'pt',
+          _ => 'en',
+        };
     ref.read(tapOnReleaseProvider.notifier).state = saved['tap_on_release'] == '1';
     final delay = int.tryParse(saved['hold_delay_ms'] ?? '0') ?? 0;
     ref.read(holdDelayProvider.notifier).state = delay.clamp(0, 1000).toInt();
@@ -611,7 +615,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               child: Center(
                 child: _BoardPill(
                   icon: isHome ? Icons.home : Icons.folder,
-                  label: isHome ? tr(language, 'Home') : board.name,
+                  label: isHome ? tr(language, 'Home') : board.localizedName(language),
                   onTap: _openBoardPicker,
                   chevron: true,
                 ),
@@ -697,7 +701,11 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
             for (final item in boards)
               ListTile(
                 leading: Icon(item.isHome ? Icons.home : Icons.folder_outlined),
-                title: Text(item.isHome ? tr(language, 'Home') : item.name),
+                title: Text(
+                  item.isHome
+                      ? tr(language, 'Home')
+                      : item.localizedName(language),
+                ),
                 trailing: item.id == current ? const Icon(Icons.check) : null,
                 onTap: () {
                   Navigator.pop(sheetContext);

@@ -30,7 +30,7 @@ class AppDatabase {
     final file = await databaseFile;
     _db = await openDatabase(
       file.path,
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         // The version 3 migration rebuilds the board tables, so foreign key
         // enforcement must stay off until the rebuild has committed. It is
@@ -51,6 +51,9 @@ class AppDatabase {
         }
         if (oldVersion < 3) {
           await _migrateToVersion3(db);
+        }
+        if (oldVersion < 4) {
+          await _migrateToVersion4(db);
         }
       },
     );
@@ -76,6 +79,8 @@ class AppDatabase {
       CREATE TABLE boards (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
+        name_es TEXT NOT NULL DEFAULT '',
+        name_pt TEXT NOT NULL DEFAULT '',
         grid_columns INTEGER NOT NULL CHECK(grid_columns IN (4, 6, 7, 8)),
         grid_rows INTEGER NOT NULL DEFAULT 4 CHECK(grid_rows BETWEEN 2 AND 8),
         is_home INTEGER NOT NULL DEFAULT 0 CHECK(is_home IN (0, 1))
@@ -88,8 +93,10 @@ class AppDatabase {
         position_index INTEGER NOT NULL CHECK(position_index >= 0),
         label_en TEXT NOT NULL,
         label_es TEXT NOT NULL,
+        label_pt TEXT NOT NULL DEFAULT '',
         speech_text_en TEXT NOT NULL,
         speech_text_es TEXT NOT NULL,
+        speech_text_pt TEXT NOT NULL DEFAULT '',
         icon_name TEXT NOT NULL,
         custom_image_path TEXT,
         word_type TEXT NOT NULL CHECK(word_type IN
@@ -138,6 +145,68 @@ class AppDatabase {
     await db.execute('DROP TABLE boards_v2');
   }
 
+  /// Version 4 adds Portuguese to the stored vocabulary. Existing rows keep
+  /// their English label in the new column, then the bundled starter words are
+  /// filled in with their Portuguese translation so an untouched tablet shows a
+  /// real Portuguese board instead of English.
+  ///
+  /// A database upgraded straight from version 1 or 2 already receives these
+  /// columns from [_createSchema] inside the version 3 rebuild, so each column
+  /// is added only when it is missing.
+  Future<void> _migrateToVersion4(DatabaseExecutor db) async {
+    if (!await _hasColumn(db, 'buttons', 'label_pt')) {
+      await db.execute(
+        "ALTER TABLE buttons ADD COLUMN label_pt TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!await _hasColumn(db, 'buttons', 'speech_text_pt')) {
+      await db.execute(
+        "ALTER TABLE buttons ADD COLUMN speech_text_pt TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!await _hasColumn(db, 'boards', 'name_es')) {
+      await db.execute(
+        "ALTER TABLE boards ADD COLUMN name_es TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (!await _hasColumn(db, 'boards', 'name_pt')) {
+      await db.execute(
+        "ALTER TABLE boards ADD COLUMN name_pt TEXT NOT NULL DEFAULT ''",
+      );
+    }
+
+    await db.execute("UPDATE buttons SET label_pt = label_en WHERE label_pt = ''");
+    await db.execute(
+      "UPDATE buttons SET speech_text_pt = speech_text_en "
+      "WHERE speech_text_pt = ''",
+    );
+    for (final board in starterBoards) {
+      await db.update(
+        'boards',
+        {'name_es': board.nameEs, 'name_pt': board.namePt},
+        where: 'name = ?',
+        whereArgs: [board.name],
+      );
+      for (final button in board.buttons) {
+        await db.update(
+          'buttons',
+          {'label_pt': button.pt, 'speech_text_pt': button.pt},
+          where: 'label_en = ? AND label_es = ?',
+          whereArgs: [button.en, button.es],
+        );
+      }
+    }
+  }
+
+  Future<bool> _hasColumn(
+    DatabaseExecutor db,
+    String table,
+    String column,
+  ) async {
+    final rows = await db.rawQuery('PRAGMA table_info($table)');
+    return rows.any((row) => row['name'] == column);
+  }
+
   Future<void> _createSettings(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -173,6 +242,7 @@ class AppDatabase {
       'language',
       'tap_on_release',
       'hold_delay_ms',
+      'speech_rate',
       'phrase_history',
       'caregiver_pin_salt',
       'caregiver_pin_hash',
@@ -194,6 +264,8 @@ class AppDatabase {
     for (final board in starterBoards) {
       boardIds[board.key] = await db.insert('boards', {
         'name': board.name,
+        'name_es': board.nameEs,
+        'name_pt': board.namePt,
         'grid_columns': board.columns,
         'grid_rows': board.rows,
         'is_home': board.isHome ? 1 : 0,
@@ -208,8 +280,10 @@ class AppDatabase {
           'position_index': index,
           'label_en': button.en,
           'label_es': button.es,
+          'label_pt': button.pt,
           'speech_text_en': button.en,
           'speech_text_es': button.es,
+          'speech_text_pt': button.pt,
           'icon_name': button.icon,
           'word_type': button.type,
           'target_board_id':

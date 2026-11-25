@@ -2,6 +2,37 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-11-25 — Portuguese and a three-language vocabulary
+
+### Changed
+- Settings offers **EN / ES / PT**. Portuguese is a complete language: toolbar,
+  message window, edit banner, history, type sheet, caregiver editor, PIN
+  prompts, backup dialogs, error messages, Settings and the board words.
+- Every starter word now carries an English, Spanish and Portuguese label, and
+  every folder carries the three names. Language changes no longer leave the
+  board in the previous language.
+- The caregiver editor gained "Portuguese label" and "Portuguese speech text"
+  fields. They are optional: an empty Portuguese label falls back to English.
+- Text to speech uses `pt-BR`, falling back to `pt-PT` when that is the only
+  offline voice installed. English and Spanish also accept a secondary locale
+  (`en-GB`, `es-MX`).
+
+### Schema
+- Version 4 adds `label_pt`, `speech_text_pt` to `buttons` and `name_es`,
+  `name_pt` to `boards`.
+- The migration copies the English text into the Portuguese columns first, then
+  replaces the rows that still match a bundled starter word with its Portuguese
+  translation. Custom buttons therefore fall back to English instead of showing
+  an empty tile.
+- Columns are added only when missing, because a database upgraded from version
+  1 or 2 receives them from the version 3 rebuild.
+- Backups written before this version are still accepted: the validator keeps
+  the old required columns, and the restored file is migrated when it reopens.
+
+### Fixed
+- `speech_rate` was missing from the list of settings the database accepts, so
+  the new voice-speed slider silently failed to persist. It is stored now.
+
 ## 2026-11-25 — Proloquo-style chrome and flat tiles
 
 ### Changed

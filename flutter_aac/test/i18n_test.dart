@@ -9,6 +9,14 @@ void main() {
     expect(tr('es', 'A key that does not exist'), 'A key that does not exist');
   });
 
+  test('Portuguese has its own table and fallback', () {
+    expect(tr('pt', 'Speak'), 'Falar');
+    expect(tr('pt', 'Settings'), 'Configurações');
+    expect(tr('pt', 'Boards'), 'Pranchas');
+    expect(tr('pt', 'A key that does not exist'), 'A key that does not exist');
+    expect(tr('fr', 'Speak'), 'Speak');
+  });
+
   test('every word category is translated', () {
     expect(tr('es', 'pronoun'), 'pronombre');
     expect(tr('es', 'verb'), 'verbo');
@@ -18,6 +26,9 @@ void main() {
     expect(tr('es', 'folder'), 'carpeta');
     expect(tr('es', 'question'), 'pregunta');
     expect(tr('es', 'littleWord'), 'palabra corta');
+    expect(tr('pt', 'pronoun'), 'pronome');
+    expect(tr('pt', 'folder'), 'pasta');
+    expect(tr('pt', 'littleWord'), 'palavra curta');
   });
 
   test('placeholders are filled before the text is shown', () {

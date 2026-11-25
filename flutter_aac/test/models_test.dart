@@ -11,17 +11,42 @@ void main() {
         positionIndex: 13,
         labelEn: 'I want',
         labelEs: 'Quiero',
+        labelPt: 'Quero',
         speechTextEn: 'I want',
         speechTextEs: 'Quiero',
+        speechTextPt: 'Quero',
         iconName: 'favorite',
         wordType: WordType.verb,
       );
 
       expect(button.label('en'), 'I want');
       expect(button.label('es'), 'Quiero');
+      expect(button.label('pt'), 'Quero');
       expect(button.speech('en'), 'I want');
       expect(button.speech('es'), 'Quiero');
+      expect(button.speech('pt'), 'Quero');
       expect(button.positionIndex, 13);
+    });
+
+    test('falls back to English when a translation is missing', () {
+      const button = AacButton(
+        id: 8,
+        boardId: 2,
+        positionIndex: 4,
+        labelEn: 'Help',
+        labelEs: '',
+        labelPt: '',
+        speechTextEn: 'Help',
+        speechTextEs: '',
+        speechTextPt: '',
+        iconName: 'help',
+        wordType: WordType.verb,
+      );
+
+      expect(button.label('es'), 'Help');
+      expect(button.label('pt'), 'Help');
+      expect(button.speech('es'), 'Help');
+      expect(button.speech('pt'), 'Help');
     });
 
     test('serializes stable position, word type and folder target', () {
@@ -31,8 +56,10 @@ void main() {
         positionIndex: 21,
         labelEn: 'Food',
         labelEs: 'Comida',
+        labelPt: 'Comida',
         speechTextEn: 'Food',
         speechTextEs: 'Comida',
+        speechTextPt: 'Comida',
         iconName: 'restaurant',
         wordType: WordType.folder,
         targetBoardId: 8,
@@ -81,8 +108,35 @@ void main() {
     expect(typed.positionIndex, -1);
     expect(typed.labelEn, 'hello');
     expect(typed.labelEs, 'hello');
+    expect(typed.labelPt, 'hello');
     expect(typed.speech('en'), 'hello');
     expect(typed.speech('es'), 'hello');
+    expect(typed.speech('pt'), 'hello');
     expect(typed.isFolder, isFalse);
+  });
+
+  test('folder names are translated and fall back to English', () {
+    final translated = AacBoard.fromMap({
+      'id': 3,
+      'name': 'Food',
+      'name_es': 'Comida',
+      'name_pt': 'Comida',
+      'grid_columns': 4,
+      'grid_rows': 2,
+      'is_home': 0,
+    });
+    final legacy = AacBoard.fromMap({
+      'id': 4,
+      'name': 'Places',
+      'grid_columns': 4,
+      'grid_rows': 2,
+      'is_home': 0,
+    });
+
+    expect(translated.localizedName('en'), 'Food');
+    expect(translated.localizedName('es'), 'Comida');
+    expect(translated.localizedName('pt'), 'Comida');
+    expect(legacy.localizedName('es'), 'Places');
+    expect(legacy.localizedName('pt'), 'Places');
   });
 }

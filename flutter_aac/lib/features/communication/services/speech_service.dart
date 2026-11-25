@@ -43,15 +43,33 @@ class SpeechService {
     await _prepareOfflineVoice(language);
     await _tts.stop();
     await _tts.speak(
-      language == 'es'
-          ? 'Hola. Así suena mi voz cuando hablo contigo.'
-          : 'Hello. This is how my voice sounds when I talk with you.',
+      switch (language) {
+        'es' => 'Hola. Así suena mi voz cuando hablo contigo.',
+        'pt' => 'Olá. É assim que a minha voz soa quando falo com você.',
+        _ => 'Hello. This is how my voice sounds when I talk with you.',
+      },
     );
   }
 
+  /// Preferred Android locales per UI language. The first installed offline
+  /// voice from this list wins, so a Portuguese tablet with only pt-PT still
+  /// speaks instead of failing.
+  static const Map<String, List<String>> _localePreferences = {
+    'en': ['en-US', 'en-GB'],
+    'es': ['es-ES', 'es-MX'],
+    'pt': ['pt-BR', 'pt-PT'],
+  };
+
+  static String _languageName(String language) => switch (language) {
+        'es' => 'Spanish (Spain)',
+        'pt' => 'Portuguese (Brazil)',
+        _ => 'English (United States)',
+      };
+
   Future<void> _prepareOfflineVoice(String language) async {
     await _init();
-    final requestedLocale = language == 'es' ? 'es-ES' : 'en-US';
+    final preferences = _localePreferences[language] ?? const ['en-US'];
+    final requestedLocale = preferences.first;
     if (_preparedLocale == requestedLocale) return;
 
     await _tts.setLanguage(requestedLocale);
@@ -60,27 +78,38 @@ class SpeechService {
       throw StateError('Android did not return its installed speech voices.');
     }
 
-    final candidates = availableVoices.whereType<Map>().where((voice) {
-      final locale = voice['locale']?.toString().replaceAll('_', '-').toLowerCase();
-      return locale == requestedLocale.toLowerCase();
-    }).toList();
+    int rank(Map voice) {
+      final locale = (voice['locale']?.toString() ?? '')
+          .replaceAll('_', '-')
+          .toLowerCase();
+      final index = preferences
+          .indexWhere((preference) => preference.toLowerCase() == locale);
+      return index < 0 ? preferences.length : index;
+    }
 
-    final localVoices = candidates.where((voice) => voice['network_required'] == false).toList();
-    if (localVoices.isEmpty) {
-      final languageName = language == 'es' ? 'Spanish (Spain)' : 'English (United States)';
+    final candidates = availableVoices
+        .whereType<Map>()
+        .where((voice) => voice['network_required'] == false)
+        .where((voice) => rank(voice) < preferences.length)
+        .toList();
+
+    if (candidates.isEmpty) {
       throw StateError(
-        'No offline $languageName voice is installed. Download it in Android '
-        'Settings → Text-to-speech output, then reopen the communicator.',
+        'No offline ${_languageName(language)} voice is installed. Download it '
+        'in Android Settings → Text-to-speech output, then reopen the '
+        'communicator.',
       );
     }
 
-    localVoices.sort((a, b) {
+    candidates.sort((a, b) {
+      final rankComparison = rank(a).compareTo(rank(b));
+      if (rankComparison != 0) return rankComparison;
       final latencyA = a['latency'] is num ? (a['latency'] as num).toInt() : 999;
       final latencyB = b['latency'] is num ? (b['latency'] as num).toInt() : 999;
       return latencyA.compareTo(latencyB);
     });
 
-    final selected = localVoices.first;
+    final selected = candidates.first;
     final name = selected['name']?.toString();
     final locale = selected['locale']?.toString().replaceAll('_', '-');
     if (name == null || locale == null) {
