@@ -119,11 +119,10 @@ fun CommunicatorScreen(
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
 
-    // Debounce phrase preparation so rapid taps do not queue inference for
-    // every intermediate message. The final phrase is ready before Speak.
+    // Start preparing as soon as the phrase changes. Preparation runs on
+    // the speech worker in the background, overlapping the user's next action.
     LaunchedEffect(phrase, speechStatus) {
         if (speechStatus == SpeechStatus.READY && phrase.isNotBlank()) {
-            delay(120)
             speechManager.prepare(phrase)
         }
     }
