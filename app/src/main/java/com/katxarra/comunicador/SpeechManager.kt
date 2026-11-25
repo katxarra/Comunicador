@@ -171,9 +171,8 @@ class SpeechManager(context: Context) {
     fun speak(text: String) {
         if (closed.get() || !ready || text.isBlank()) return
 
-        // Invalidate queued preparations; a currently running inference is
-        // allowed to finish and populate the cache before this task executes.
-        preparationGeneration.incrementAndGet()
+        // Keep the matching preparation valid: because both tasks share
+        // the worker, Speak will run immediately after it and reuse its cache.
         mutablePlaybackError.value = null
         val generation = utteranceGeneration.incrementAndGet()
         worker.execute {
