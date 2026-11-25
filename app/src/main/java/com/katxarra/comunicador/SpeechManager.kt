@@ -125,6 +125,8 @@ class SpeechManager(context: Context) {
                     cachedSampleCount += ownedSamples.size
                 }
 
+                // Allocate audio output during model warm-up, not on the user's first tap.
+                createOrReuseAudioTrack(warmupAudio.sampleRate)
                 ready = true
                 mutableStatus.value = SpeechStatus.READY
             } catch (error: Throwable) {
@@ -154,6 +156,44 @@ class SpeechManager(context: Context) {
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
         activeTrack?.let { track -> runCatching { track.setVolume(volume) } }
+    }
+
+    /**
+     * AudioTrack creation is relatively expensive on some Android devices.
+     * Keep one streaming track alive and reuse it between phrases.
+     * Called on the speech worker, except volume/stop controls.
+     */
+    private fun createOrReuseAudioTrack(sampleRate: Int): AudioTrack {
+        val existing = activeTrack
+        if (existing != null && existing.state == AudioTrack.STATE_INITIALIZED &&
+            existing.sampleRate == sampleRate
+        ) return existing
+
+        runCatching { existing?.release() }
+        val minBuffer = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        check(minBuffer > 0) { "Android no pudo crear el búfer de audio" }
+        val created = AudioTrack.Builder()
+            .setAudioAttributes(speechAttributes)
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(maxOf(minBuffer, sampleRate / 5 * 2))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        check(created.state == AudioTrack.STATE_INITIALIZED) {
+            "Android no pudo inicializar la salida de audio"
+        }
+        created.setVolume(volume)
+        activeTrack = created
+        return created
     }
 
     private val preparationGeneration = AtomicLong(0L)
@@ -269,31 +309,10 @@ class SpeechManager(context: Context) {
             val sampleRate = audio.sampleRate
             check(sampleRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
 
-            val minBuffer = AudioTrack.getMinBufferSize(
-                sampleRate,
-                AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT
-            )
-            check(minBuffer > 0) { "Android no pudo crear el búfer de audio" }
-
-            val audioTrack = AudioTrack.Builder()
-                .setAudioAttributes(speechAttributes)
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build()
-                )
-                .setBufferSizeInBytes(maxOf(minBuffer, sampleRate / 4 * 2))
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
-            check(audioTrack.state == AudioTrack.STATE_INITIALIZED) {
-                "Android no pudo inicializar la salida de audio"
-            }
+            // Reuse the pre-created output; avoid AudioTrack setup on every tap.
+            val audioTrack = createOrReuseAudioTrack(sampleRate)
             track = audioTrack
             audioTrack.setVolume(volume)
-            activeTrack = audioTrack
 
             focusRequest = AudioFocusRequest.Builder(
                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
@@ -345,13 +364,13 @@ class SpeechManager(context: Context) {
             initializationError = detail
             mutablePlaybackError.value = "No se pudo reproducir el audio: $detail"
         } finally {
+            // Keep the initialized track for the next phrase.
             runCatching {
                 if (track != null && track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.stop()
+                    track.pause()
                 }
+                track?.flush()
             }
-            runCatching { track?.release() }
-            if (activeTrack === track) activeTrack = null
             focusRequest?.let { request ->
                 runCatching { audioManager.abandonAudioFocusRequest(request) }
             }
@@ -370,6 +389,10 @@ class SpeechManager(context: Context) {
         if (!closed.compareAndSet(false, true)) return
         stop()
         worker.execute {
+            runCatching { activeTrack?.pause() }
+            runCatching { activeTrack?.flush() }
+            runCatching { activeTrack?.release() }
+            activeTrack = null
             runCatching { tts?.free() }
             tts = null
             ready = false
