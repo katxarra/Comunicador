@@ -66,6 +66,7 @@ class SpeechManager(context: Context) {
     private var cachedSampleCount = 0
     private companion object {
         const val MAX_CACHED_UTTERANCES = 16
+        const val MAX_CACHED_TEXT_LENGTH = 240
         const val MAX_CACHED_SAMPLES = 1_000_000 // about 4 MB of Float32 audio
         const val MODEL_ASSET_DIR =
             "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
@@ -189,7 +190,12 @@ class SpeechManager(context: Context) {
         shouldKeep: () -> Boolean
     ): CachedUtterance {
         val cacheKey = "$currentLanguage|$currentSpeaker|$currentRate|$text"
-        if (text.length <= 40) utteranceCache[cacheKey]?.let { return it }
+        // Cache complete phrases too, not only single words. The phrase
+        // preparation path must be able to reuse its waveform when Speak is
+        // pressed; otherwise longer messages are synthesized twice.
+        if (text.length <= MAX_CACHED_TEXT_LENGTH) {
+            utteranceCache[cacheKey]?.let { return it }
+        }
 
         val engine = tts ?: error("El motor de voz todavía no está disponible")
         val generatedAudio = engine.generateWithConfig(
@@ -207,7 +213,9 @@ class SpeechManager(context: Context) {
         check(generatedRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
         val generated = CachedUtterance(generatedSamples, generatedRate)
 
-        if (shouldKeep() && text.length <= 40 && generatedSamples.size <= MAX_CACHED_SAMPLES) {
+        if (shouldKeep() && text.length <= MAX_CACHED_TEXT_LENGTH &&
+            generatedSamples.size <= MAX_CACHED_SAMPLES
+        ) {
             val ownedSamples = generatedSamples.copyOf()
             utteranceCache.remove(cacheKey)?.let { previous ->
                 cachedSampleCount -= previous.samples.size
