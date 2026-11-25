@@ -23,6 +23,10 @@ This file records the implementation state so work can resume without relying on
 - "Restore starter boards" now asks for the caregiver PIN first when one is
   set. It erases every board, so it must not be reachable by a child tapping
   through Settings.
+- Settings now has an **EN / ES** selector. Until now the language was only
+  read from the database, so the Spanish labels could not be reached at all.
+- System Back inside a folder returns to the core board instead of closing the
+  app; on the core board it still leaves the app.
 
 ### Height budget
 - Chrome costs about 164 px (message 70 + nav 42 + toolbar 52). On a 10" tablet

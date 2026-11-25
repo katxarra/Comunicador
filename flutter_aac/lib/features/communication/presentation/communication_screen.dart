@@ -510,30 +510,38 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               (b) => b.id == boardId,
               orElse: () => home,
             );
-            return Column(
-              children: [
-                _buildMessageWindow(language),
-                _buildNavBar(language, board, board.id == home.id),
-                if (editMode) _buildEditBanner(),
-                Expanded(
-                  child: ref.watch(buttonsProvider(boardId)).when(
-                        loading: () =>
-                            const Center(child: CircularProgressIndicator()),
-                        error: (error, _) =>
-                            Center(child: Text('Board error: $error')),
-                        data: (buttons) => _buildGrid(
-                          board: board,
-                          buttons: buttons,
-                          language: language,
-                          editMode: editMode,
-                          tapOnRelease: tapOnRelease,
-                          holdDelayMs: holdDelayMs,
+            return PopScope(
+              // Back inside a folder returns to the core board instead of
+              // closing the app under the child's hands.
+              canPop: board.id == home.id,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _goHome();
+              },
+              child: Column(
+                children: [
+                  _buildMessageWindow(language),
+                  _buildNavBar(language, board, board.id == home.id),
+                  if (editMode) _buildEditBanner(),
+                  Expanded(
+                    child: ref.watch(buttonsProvider(boardId)).when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (error, _) =>
+                              Center(child: Text('Board error: $error')),
+                          data: (buttons) => _buildGrid(
+                            board: board,
+                            buttons: buttons,
+                            language: language,
+                            editMode: editMode,
+                            tapOnRelease: tapOnRelease,
+                            holdDelayMs: holdDelayMs,
+                          ),
                         ),
-                      ),
-                ),
-                if (editMode) _buildBackupActions(),
-                _buildToolbar(language, editMode),
-              ],
+                  ),
+                  if (editMode) _buildBackupActions(),
+                  _buildToolbar(language, editMode),
+                ],
+              ),
             );
           },
         ),

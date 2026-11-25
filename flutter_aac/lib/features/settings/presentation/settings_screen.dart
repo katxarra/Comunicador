@@ -113,6 +113,30 @@ class SettingsScreen extends ConsumerWidget {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // The board labels are bilingual, but the language was previously only
+        // readable from the database, so Spanish could never be selected.
+        ListTile(
+          leading: const Icon(Icons.translate),
+          title: const Text('Language / Idioma'),
+          subtitle: const Text(
+            'Words on the board speak and display in this language.',
+          ),
+          trailing: SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'en', label: Text('EN')),
+              ButtonSegment(value: 'es', label: Text('ES')),
+            ],
+            selected: {ref.watch(languageProvider)},
+            onSelectionChanged: (selection) {
+              final language = selection.first;
+              ref.read(languageProvider.notifier).state = language;
+              unawaited(
+                AppDatabase.instance.saveSetting('language', language),
+              );
+            },
+          ),
+        ),
+        const Divider(),
         SwitchListTile(
           title: const Text('Tap on release'),
           subtitle: const Text(
