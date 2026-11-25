@@ -8,6 +8,9 @@ Bilingual English/Spanish AAC communicator for Android tablets. App features do 
 - First-run seed: a 56-button 7x8 Core Words board (pronouns, verbs, descriptors, questions, social words, little words, a folder row and a quick-words row) plus eight 4x2 category boards of eight items each.
 - Reference-style chrome: a white message window with a delete-last-word button, a black navigation bar showing the current board in a white pill, and a black bottom toolbar with Speak, Type, History, Clear, Edit and Settings.
 - Speak doubles as Stop, and tapping a word interrupts the sentence that is being spoken.
+- Adjustable voice speed (20–80 %) with an offline test button; the setting is stored locally.
+- The board name in the black navigation bar opens a picker with every board, so any category is one tap away.
+- A short haptic tick confirms every tile press.
 - Fitzgerald Key pastel colours for eight categories — including question (purple) and little word (beige) — with flat, boldly labelled tiles in a non-scrolling, responsive grid.
 - 111 bundled ARASAAC pictograms (CC BY-NC-SA 4.0) that render offline, with a Material icon fallback for older boards.
 - Full English/Spanish interface: the switch in Settings translates the board, the toolbar, the caregiver editor, PIN prompts, backup dialogs, error messages and Settings itself immediately, and the choice is stored locally.

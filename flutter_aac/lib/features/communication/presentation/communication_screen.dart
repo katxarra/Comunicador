@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -59,6 +60,10 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     ref.read(tapOnReleaseProvider.notifier).state = saved['tap_on_release'] == '1';
     final delay = int.tryParse(saved['hold_delay_ms'] ?? '0') ?? 0;
     ref.read(holdDelayProvider.notifier).state = delay.clamp(0, 1000).toInt();
+    final rate = double.tryParse(saved['speech_rate'] ?? '') ?? 0.45;
+    final clampedRate = rate.clamp(0.2, 0.8).toDouble();
+    ref.read(speechRateProvider.notifier).state = clampedRate;
+    unawaited(SpeechService.instance.setRate(clampedRate));
   }
 
   Future<void> _loadHistory() async {
@@ -607,7 +612,8 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 child: _BoardPill(
                   icon: isHome ? Icons.home : Icons.folder,
                   label: isHome ? tr(language, 'Home') : board.name,
-                  onTap: isHome ? null : _goHome,
+                  onTap: _openBoardPicker,
+                  chevron: true,
                 ),
               ),
             ),
@@ -659,6 +665,45 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               label: tr(language, 'Settings'),
               onTap: _openSettings,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The board name acts as a menu: it lists every board so the child or
+  /// caregiver can jump straight to a category without walking through folders.
+  Future<void> _openBoardPicker() async {
+    final language = ref.read(languageProvider);
+    final boards = ref.read(boardsProvider).valueOrNull ?? const <AacBoard>[];
+    if (boards.isEmpty) return;
+    final current = _currentBoardId;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                tr(language, 'Boards'),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            for (final item in boards)
+              ListTile(
+                leading: Icon(item.isHome ? Icons.home : Icons.folder_outlined),
+                title: Text(item.isHome ? tr(language, 'Home') : item.name),
+                trailing: item.id == current ? const Icon(Icons.check) : null,
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  setState(() => _currentBoardId = item.id);
+                },
+              ),
           ],
         ),
       ),
@@ -978,11 +1023,17 @@ class _DeleteWordButton extends StatelessWidget {
 }
 
 class _BoardPill extends StatelessWidget {
-  const _BoardPill({required this.icon, required this.label, this.onTap});
+  const _BoardPill({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.chevron = false,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final bool chevron;
 
   @override
   Widget build(BuildContext context) {
@@ -1010,6 +1061,10 @@ class _BoardPill extends StatelessWidget {
               ),
             ),
           ),
+          if (chevron) ...[
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more, size: 18, color: Colors.black54),
+          ],
         ],
       ),
     );
@@ -1176,6 +1231,7 @@ class _GridCellState extends State<_GridCell> {
     final base = item == null ? Colors.white : wordColor(item.wordType);
     return Listener(
       onPointerDown: (_) {
+        unawaited(HapticFeedback.selectionClick());
         _startCaregiverHold();
         _setPressed(true);
       },

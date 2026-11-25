@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/i18n/strings.dart';
 import '../../communication/providers/communication_providers.dart';
+import '../../communication/services/speech_service.dart';
 import '../../caregiver/services/caregiver_auth_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -128,6 +129,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(languageProvider);
     final holdDelay = ref.watch(holdDelayProvider);
+    final speechRate = ref.watch(speechRateProvider);
     return Scaffold(
       appBar: AppBar(title: Text(tr(language, 'Touch & display settings'))),
       body: ListView(
@@ -210,6 +212,78 @@ class SettingsScreen extends ConsumerWidget {
               language,
               'After a button activates, repeated contacts inside this '
               'interval are ignored. Set to 0 ms to turn debounce off.',
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: Text(
+              trArgs(language, 'Voice speed: {percent}%', {
+                'percent': '${(speechRate * 100).round()}',
+              }),
+            ),
+            subtitle: Text(
+              tr(
+                language,
+                'Slower speech is easier to follow for many children.',
+              ),
+            ),
+          ),
+          Slider(
+            min: 0.2,
+            max: 0.8,
+            divisions: 12,
+            value: speechRate,
+            label: '${(speechRate * 100).round()}%',
+            onChanged: (value) {
+              final rounded = (value * 100).round() / 100;
+              ref.read(speechRateProvider.notifier).state = rounded;
+              unawaited(SpeechService.instance.setRate(rounded));
+            },
+            onChangeEnd: (value) {
+              final rounded = (value * 100).round() / 100;
+              unawaited(
+                AppDatabase.instance.saveSetting(
+                  'speech_rate',
+                  rounded.toStringAsFixed(2),
+                ),
+              );
+            },
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  await SpeechService.instance.speakTest(language);
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        trArgs(language, 'Voice test failed: {error}', {
+                          'error': '$error',
+                        }),
+                      ),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.play_arrow),
+              label: Text(tr(language, 'Test voice')),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: Text(tr(language, 'Edit mode')),
+            subtitle: Text(
+              tr(
+                language,
+                'Hold any word for 3 seconds, then enter the caregiver PIN. '
+                'In edit mode, tap a word to change it or an empty slot to add '
+                'one.',
+              ),
             ),
           ),
           const SizedBox(height: 20),

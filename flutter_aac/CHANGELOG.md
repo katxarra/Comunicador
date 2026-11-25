@@ -32,6 +32,15 @@ This file records the implementation state so work can resume without relying on
   immediately to the toolbar, the caregiver editor, PIN prompts, backup
   dialogs, error messages and Settings itself. Spanish used to reach only the
   board labels.
+- **Voice speed** is configurable in Settings (20–80 %, default 45 %) with a
+  "Test voice" button. The rate is stored as `speech_rate` and applied on
+  start-up, so it survives reinstalls of the database.
+- The board name in the navigation bar is now a **board picker**: tapping it
+  lists every board and jumps straight there, instead of only going home.
+- Every tile press gives a short **haptic tick** (`selectionClick`), which
+  helps the child feel that the touch registered.
+- Settings explains the three-second hold that opens edit mode; it was
+  previously undiscoverable.
 
 ### Height budget
 - Chrome costs about 164 px (message 70 + nav 42 + toolbar 52). On a 10" tablet

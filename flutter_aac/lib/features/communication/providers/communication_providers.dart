@@ -8,3 +8,4 @@ final languageProvider = StateProvider<String>((ref) => 'en');
 final editModeProvider = StateProvider<bool>((ref) => false);
 final tapOnReleaseProvider = StateProvider<bool>((ref) => false);
 final holdDelayProvider = StateProvider<int>((ref) => 0);
+final speechRateProvider = StateProvider<double>((ref) => 0.45);

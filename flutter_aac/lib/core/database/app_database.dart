@@ -149,6 +149,7 @@ class AppDatabase {
       'language': 'en',
       'tap_on_release': '0',
       'hold_delay_ms': '0',
+      'speech_rate': '0.45',
     };
     for (final entry in defaults.entries) {
       await db.insert(

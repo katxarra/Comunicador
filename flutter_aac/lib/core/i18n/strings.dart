@@ -28,6 +28,17 @@ const Map<String, String> _es = <String, String>{
   'Clear history': 'Borrar historial',
   'Type a message': 'Escribir un mensaje',
   'Words are added to the message bar': 'Las palabras se añaden a la barra',
+  'Boards': 'Tableros',
+  'Voice speed: {percent}%': 'Velocidad de la voz: {percent} %',
+  'Slower speech is easier to follow for many children.':
+      'Una voz más lenta suele ser más fácil de seguir.',
+  'Test voice': 'Probar voz',
+  'Voice test failed: {error}': 'No se pudo probar la voz: {error}',
+  'Edit mode': 'Modo edición',
+  'Hold any word for 3 seconds, then enter the caregiver PIN. In edit mode, tap a word to change it or an empty slot to add one.':
+      'Mantén pulsada cualquier palabra 3 segundos y escribe el PIN del '
+          'cuidador. En modo edición, toca una palabra para cambiarla o una '
+          'casilla vacía para crear.',
   'Offline speech unavailable: {error}':
       'Voz sin conexión no disponible: {error}',
   'Board error: {error}': 'Error del tablero: {error}',

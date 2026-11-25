@@ -14,14 +14,39 @@ class SpeechService {
   final FlutterTts _tts = FlutterTts();
   bool _initialized = false;
   String? _preparedLocale;
+  double _rate = 0.45;
+
+  /// Current speech speed, 0.2 (very slow) to 0.8 (fast). 0.45 is the default
+  /// and sounds slightly slower than Android's normal rate.
+  double get rate => _rate;
 
   Future<void> _init() async {
     if (_initialized) return;
-    await _tts.setSpeechRate(0.45);
+    await _tts.setSpeechRate(_rate);
     await _tts.setPitch(1.0);
     await _tts.setVolume(1.0);
     await _tts.awaitSpeakCompletion(true);
     _initialized = true;
+  }
+
+  /// Changes the speed of every later utterance. Called from Settings and from
+  /// the persisted preferences on start-up.
+  Future<void> setRate(double rate) async {
+    _rate = rate.clamp(0.2, 0.8).toDouble();
+    await _init();
+    await _tts.setSpeechRate(_rate);
+  }
+
+  /// Speaks a short sample so the caregiver can judge the speed and confirm
+  /// that the offline voice for the selected language is installed.
+  Future<void> speakTest(String language) async {
+    await _prepareOfflineVoice(language);
+    await _tts.stop();
+    await _tts.speak(
+      language == 'es'
+          ? 'Hola. Así suena mi voz cuando hablo contigo.'
+          : 'Hello. This is how my voice sounds when I talk with you.',
+    );
   }
 
   Future<void> _prepareOfflineVoice(String language) async {
