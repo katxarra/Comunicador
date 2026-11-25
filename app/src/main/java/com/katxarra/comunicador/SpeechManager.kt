@@ -65,8 +65,11 @@ class SpeechManager(context: Context) {
     private val utteranceCache = LinkedHashMap<String, CachedUtterance>(16, 0.75f, true)
     private var cachedSampleCount = 0
     private companion object {
-        const val MAX_CACHED_UTTERANCES = 16
+        const val MAX_CACHED_UTTERANCES = 32
         const val MAX_CACHED_TEXT_LENGTH = 240
+        // Four diffusion steps are a deliberate latency/quality trade-off for AAC.
+        // The previous eight-step setting made first-time phrases noticeably slow.
+        const val TTS_NUM_STEPS = 4
         const val MAX_CACHED_SAMPLES = 1_000_000 // about 4 MB of Float32 audio
         const val MODEL_ASSET_DIR =
             "tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
@@ -111,7 +114,7 @@ class SpeechManager(context: Context) {
                     config = GenerationConfig(
                         sid = 0,
                         speed = speechRate,
-                        numSteps = 8,
+                        numSteps = TTS_NUM_STEPS,
                         extra = mapOf("lang" to "es")
                     )
                 )
@@ -212,7 +215,7 @@ class SpeechManager(context: Context) {
             config = GenerationConfig(
                 sid = currentSpeaker,
                 speed = currentRate,
-                numSteps = 8,
+                numSteps = TTS_NUM_STEPS,
                 extra = mapOf("lang" to currentLanguage)
             )
         )
