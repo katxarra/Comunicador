@@ -10,18 +10,14 @@ void main() {
   });
 
   test('every word category is translated', () {
-    for (final category in [
-      'pronoun',
-      'verb',
-      'noun',
-      'adjective',
-      'social',
-      'folder',
-      'question',
-      'littleWord',
-    ]) {
-      expect(tr('es', category), isNot(category));
-    }
+    expect(tr('es', 'pronoun'), 'pronombre');
+    expect(tr('es', 'verb'), 'verbo');
+    expect(tr('es', 'noun'), 'sustantivo');
+    expect(tr('es', 'adjective'), 'adjetivo');
+    expect(tr('es', 'social'), 'social');
+    expect(tr('es', 'folder'), 'carpeta');
+    expect(tr('es', 'question'), 'pregunta');
+    expect(tr('es', 'littleWord'), 'palabra corta');
   });
 
   test('placeholders are filled before the text is shown', () {
