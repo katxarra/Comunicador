@@ -123,7 +123,7 @@ fun CommunicatorScreen(
     // every intermediate message. The final phrase is ready before Speak.
     LaunchedEffect(phrase, speechStatus) {
         if (speechStatus == SpeechStatus.READY && phrase.isNotBlank()) {
-            delay(300)
+            delay(120)
             speechManager.prepare(phrase)
         }
     }
