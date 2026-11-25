@@ -143,15 +143,89 @@ class SpeechManager(context: Context) {
         activeTrack?.let { track -> runCatching { track.setVolume(volume) } }
     }
 
+    private val preparationGeneration = AtomicLong(0L)
+
+    /**
+     * Prepare the current phrase without playing it. The UI calls this after a
+     * short pause while the user builds a message, so Speak can usually use a
+     * cached waveform instead of waiting for neural inference.
+     */
+    fun prepare(text: String) {
+        val normalized = text.trim()
+        if (closed.get() || !ready || normalized.isBlank()) return
+        val preparation = preparationGeneration.incrementAndGet()
+        val currentLanguage = language
+        val currentSpeaker = speakerId
+        val currentRate = speechRate
+        worker.execute {
+            if (closed.get() || preparation != preparationGeneration.get()) return@execute
+            runCatching {
+                getOrGenerateAudio(
+                    normalized, currentLanguage, currentSpeaker, currentRate,
+                    shouldKeep = { !closed.get() && preparation == preparationGeneration.get() }
+                )
+            }
+        }
+    }
+
     fun speak(text: String) {
         if (closed.get() || !ready || text.isBlank()) return
 
+        // Invalidate queued preparations; a currently running inference is
+        // allowed to finish and populate the cache before this task executes.
+        preparationGeneration.incrementAndGet()
         mutablePlaybackError.value = null
         val generation = utteranceGeneration.incrementAndGet()
         worker.execute {
             if (closed.get() || generation != utteranceGeneration.get()) return@execute
             synthesizeAndPlay(text.trim(), generation)
         }
+    }
+
+    private fun getOrGenerateAudio(
+        text: String,
+        currentLanguage: String,
+        currentSpeaker: Int,
+        currentRate: Float,
+        shouldKeep: () -> Boolean
+    ): CachedUtterance {
+        val cacheKey = "$currentLanguage|$currentSpeaker|$currentRate|$text"
+        if (text.length <= 40) utteranceCache[cacheKey]?.let { return it }
+
+        val engine = tts ?: error("El motor de voz todavía no está disponible")
+        val generatedAudio = engine.generateWithConfig(
+            text = text,
+            config = GenerationConfig(
+                sid = currentSpeaker,
+                speed = currentRate,
+                numSteps = 8,
+                extra = mapOf("lang" to currentLanguage)
+            )
+        )
+        val generatedSamples = generatedAudio.samples
+        check(generatedSamples.isNotEmpty()) { "La voz neuronal no generó muestras de audio" }
+        val generatedRate = generatedAudio.sampleRate
+        check(generatedRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
+        val generated = CachedUtterance(generatedSamples, generatedRate)
+
+        if (shouldKeep() && text.length <= 40 && generatedSamples.size <= MAX_CACHED_SAMPLES) {
+            val ownedSamples = generatedSamples.copyOf()
+            utteranceCache.remove(cacheKey)?.let { previous ->
+                cachedSampleCount -= previous.samples.size
+            }
+            utteranceCache[cacheKey] = CachedUtterance(ownedSamples, generatedRate)
+            cachedSampleCount += ownedSamples.size
+            while (utteranceCache.size > MAX_CACHED_UTTERANCES ||
+                cachedSampleCount > MAX_CACHED_SAMPLES
+            ) {
+                val eldest = utteranceCache.entries.iterator()
+                if (!eldest.hasNext()) break
+                val removed = eldest.next().value
+                cachedSampleCount -= removed.samples.size
+                eldest.remove()
+            }
+        }
+        return generated
     }
 
     private fun synthesizeAndPlay(text: String, generation: Long) {
@@ -167,46 +241,11 @@ class SpeechManager(context: Context) {
             // by Kotlin and would send the whole app back to the launcher.
             val currentSpeaker = speakerId
             val currentRate = speechRate
-            val cacheKey = "$currentLanguage|$currentSpeaker|$currentRate|$text"
-            val cached = if (text.length <= 40) utteranceCache[cacheKey] else null
-            val audio = cached ?: run {
-                val generationConfig = GenerationConfig(
-                    sid = currentSpeaker,
-                    speed = currentRate,
-                    numSteps = 8,
-                    extra = mapOf("lang" to currentLanguage)
-                )
-                val generatedAudio = engine.generateWithConfig(
-                    text = text,
-                    config = generationConfig
-                )
-                if (closed.get() || generation != utteranceGeneration.get()) return
-                val generatedSamples = generatedAudio.samples
-                check(generatedSamples.isNotEmpty()) { "La voz neuronal no generó muestras de audio" }
-                val generatedRate = generatedAudio.sampleRate
-                check(generatedRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
-                if (text.length <= 40 && generatedSamples.size <= MAX_CACHED_SAMPLES) {
-                    val ownedSamples = generatedSamples.copyOf()
-                    // Replacing an existing key must release its previous
-                    // sample count before adding the new waveform, otherwise
-                    // repeated regeneration can trigger premature LRU eviction.
-                    utteranceCache.remove(cacheKey)?.let { previous ->
-                        cachedSampleCount -= previous.samples.size
-                    }
-                    utteranceCache[cacheKey] = CachedUtterance(ownedSamples, generatedRate)
-                    cachedSampleCount += ownedSamples.size
-                    while (utteranceCache.size > MAX_CACHED_UTTERANCES ||
-                        cachedSampleCount > MAX_CACHED_SAMPLES
-                    ) {
-                        val eldest = utteranceCache.entries.iterator()
-                        if (!eldest.hasNext()) break
-                        val removed = eldest.next().value
-                        cachedSampleCount -= removed.samples.size
-                        eldest.remove()
-                    }
-                }
-                CachedUtterance(generatedSamples, generatedRate)
-            }
+            val audio = getOrGenerateAudio(
+                text, currentLanguage, currentSpeaker, currentRate,
+                shouldKeep = { !closed.get() && generation == utteranceGeneration.get() }
+            )
+            if (closed.get() || generation != utteranceGeneration.get()) return
             val samples = audio.samples
             val sampleRate = audio.sampleRate
             check(sampleRate > 0) { "La voz neuronal devolvió una frecuencia de muestreo no válida" }
