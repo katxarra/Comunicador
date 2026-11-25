@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -117,6 +118,16 @@ fun CommunicatorScreen(
 
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
+
+    // Debounce phrase preparation so rapid taps do not queue inference for
+    // every intermediate message. The final phrase is ready before Speak.
+    LaunchedEffect(phrase, speechStatus) {
+        if (speechStatus == SpeechStatus.READY && phrase.isNotBlank()) {
+            delay(300)
+            speechManager.prepare(phrase)
+        }
+    }
+
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
