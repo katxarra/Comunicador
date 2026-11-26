@@ -61,7 +61,11 @@ object DefaultBoards {
                 CommunicationButton("places", "Lugares", "Lugares", "🏠", targetBoardId = "places"),
                 CommunicationButton("emotions", "Emociones", "Emociones", "😊", targetBoardId = "emotions"),
                 CommunicationButton("help", "Ayuda", "ayuda", "🆘"),
-                CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases")
+                CommunicationButton("things", "Cosas", "Cosas", "🧸", targetBoardId = "things"),
+                CommunicationButton("describing", "Describir", "Describir", "🎨", targetBoardId = "describing"),
+                CommunicationButton("social", "Social", "Social", "🤝", targetBoardId = "social"),
+                CommunicationButton("body", "Cuerpo", "Cuerpo", "🧍", targetBoardId = "body"),
+                CommunicationButton("time", "Tiempo", "Tiempo", "🕒", targetBoardId = "time")
             )
         ),
         CommunicationBoard(
@@ -153,6 +157,56 @@ object DefaultBoards {
                 CommunicationButton("thanks", "Gracias", icon = "❤️"),
                 CommunicationButton("yes", "Sí", icon = "👍"),
                 CommunicationButton("no", "No", icon = "👎")
+            )
+        ),
+        CommunicationBoard(
+            id = "things", title = "Cosas", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("toy", "Juguete", icon = "🧸"),
+                CommunicationButton("book", "Libro", icon = "📘"),
+                CommunicationButton("ball", "Pelota", icon = "⚽"),
+                CommunicationButton("phone", "Teléfono", icon = "📱"),
+                CommunicationButton("music", "Música", icon = "🎵")
+            )
+        ),
+        CommunicationBoard(
+            id = "describing", title = "Describir", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("big", "Grande", icon = "↔️"),
+                CommunicationButton("small", "Pequeño", icon = "↕️"),
+                CommunicationButton("hot", "Caliente", icon = "🔥"),
+                CommunicationButton("cold", "Frío", icon = "❄️"),
+                CommunicationButton("good", "Bueno", icon = "⭐")
+            )
+        ),
+        CommunicationBoard(
+            id = "social", title = "Social", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("hello", "Hola", icon = "👋"),
+                CommunicationButton("goodbye", "Adiós", icon = "👋"),
+                CommunicationButton("please_social", "Por favor", icon = "🙏"),
+                CommunicationButton("thank_you", "Gracias", icon = "❤️"),
+                CommunicationButton("sorry", "Perdón", icon = "🤝")
+            )
+        ),
+        CommunicationBoard(
+            id = "body", title = "Cuerpo", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("head", "Cabeza", icon = "🙂"),
+                CommunicationButton("hand", "Mano", icon = "✋"),
+                CommunicationButton("foot", "Pie", icon = "🦶"),
+                CommunicationButton("mouth", "Boca", icon = "👄"),
+                CommunicationButton("stomach", "Barriga", icon = "🫃")
+            )
+        ),
+        CommunicationBoard(
+            id = "time", title = "Tiempo", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("now", "Ahora", icon = "⏱️"),
+                CommunicationButton("later", "Luego", icon = "🕒"),
+                CommunicationButton("today", "Hoy", icon = "📅"),
+                CommunicationButton("tomorrow", "Mañana", icon = "🌅"),
+                CommunicationButton("wait", "Esperar", icon = "⌛")
             )
         )
     )

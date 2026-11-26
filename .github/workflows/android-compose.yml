@@ -1,0 +1,172 @@
+name: Android Kotlin Compose checks
+
+on:
+  push:
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "scripts/**"
+      - "docs/**"
+      - ".gitignore"
+      - ".github/workflows/android-compose.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "docs/**"
+      - ".gitignore"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "scripts/**"
+      - ".github/workflows/android-compose.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-compose-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare and verify Android sherpa-onnx AAR
+        run: python3 scripts/prepare_sherpa_android.py
+
+      - name: Verify app does not request internet access
+        shell: bash
+        run: |
+          if grep -R -n "android.permission.INTERNET" app/src; then
+            echo "The offline AAC app must not request INTERNET permission."
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: bash ./gradlew --no-daemon test
+
+      - name: Build debug APK
+        run: bash ./gradlew --no-daemon assembleDebug
+
+      - name: Verify packaged APK has no INTERNET permission
+        shell: bash
+        run: |
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ]; then
+            echo "Android aapt tool was not found."
+            exit 1
+          fi
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          "$AAPT" dump permissions "$APK" > /tmp/aac-permissions.txt
+          if grep -q "android.permission.INTERNET" /tmp/aac-permissions.txt; then
+            cat /tmp/aac-permissions.txt
+            echo "The packaged AAC APK unexpectedly requests INTERNET permission."
+            exit 1
+          fi
+
+      - name: Verify sherpa-onnx native libraries are packaged
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" | grep -E "lib/arm64-v8a/.*\.so$"
+          if ! unzip -l "$APK" | grep -q "lib/arm64-v8a/"; then
+            echo "The APK is missing sherpa-onnx arm64-v8a native libraries."
+            exit 1
+          fi
+
+      - name: Verify bundled Supertonic voice model is packaged
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          unzip -l "$APK" | grep -q "assets/tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/tts.json"
+          unzip -l "$APK" | grep -q "assets/tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/duration_predictor.int8.onnx"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: comunicador-kotlin-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Prepare release signing key
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/comunicador-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/comunicador-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: bash ./gradlew --no-daemon assembleRelease
+
+      - name: Verify release APK remains offline
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$AAPT" dump permissions "$APK" > /tmp/aac-release-permissions.txt
+          if grep -q "android.permission.INTERNET" /tmp/aac-release-permissions.txt; then
+            cat /tmp/aac-release-permissions.txt
+            echo "The release APK unexpectedly requests INTERNET permission."
+            exit 1
+          fi
+          unzip -l "$APK" | grep -q "assets/tts/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/tts.json"
+          apksigner verify --verbose "$APK"
+
+      - name: Generate release checksum
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: sha256sum app/build/outputs/apk/release/app-release.apk > app/build/outputs/apk/release/app-release.apk.sha256
+
+      - name: Upload signed release APK
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: comunicador-0.2.0-release
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 30

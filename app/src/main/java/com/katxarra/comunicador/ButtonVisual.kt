@@ -29,9 +29,22 @@ fun ButtonVisual(
         VisualType.EMOJI -> Text(button.icon, modifier = modifier, fontSize = 42.sp)
         VisualType.PHOTO -> PhotoVisual(button.visualRef, button.icon, modifier)
         VisualType.PICTOGRAM -> {
+            // Prefer the button's concept-specific symbol. The old category-only
+            // drawing rendered the same generic person/house/food shape for many
+            // unrelated words, making AAC choices hard to distinguish quickly.
             val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
                 ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
-            if (option != null) {
+            val symbol = button.icon.takeIf { it.isNotBlank() && it != "💬" }
+                ?: option?.let { pictogramSymbol(it.label) }
+            if (!symbol.isNullOrBlank()) {
+                Text(
+                    text = symbol,
+                    modifier = modifier,
+                    fontSize = 46.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 48.sp
+                )
+            } else if (option != null) {
                 DrawPictogram(option.category, modifier)
             } else {
                 Text(button.icon, modifier = modifier, fontSize = 42.sp)
@@ -121,8 +134,20 @@ private fun PhotoVisual(uriString: String?, fallback: String, modifier: Modifier
         bitmap = if (!uriString.isNullOrBlank()) {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use {
-                        BitmapFactory.decodeStream(it)
+                    val file = java.io.File(uriString)
+                    if (file.isFile) {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, bounds)
+                        val sample = maxOf(
+                            1,
+                            Integer.highestOneBit(maxOf(bounds.outWidth, bounds.outHeight) / 1024)
+                        )
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        BitmapFactory.decodeFile(file.absolutePath, options)
+                    } else {
+                        context.contentResolver.openInputStream(android.net.Uri.parse(uriString))?.use {
+                            BitmapFactory.decodeStream(it)
+                        }
                     }
                 }.getOrNull()
             }
@@ -133,4 +158,90 @@ private fun PhotoVisual(uriString: String?, fallback: String, modifier: Modifier
     } else {
         Box(modifier=modifier, contentAlignment=Alignment.Center) { Text(fallback, fontSize=42.sp) }
     }
+}
+
+
+/**
+ * Distinct offline symbols for common AAC concepts when a caregiver has not
+ * assigned a custom icon. Unknown concepts keep the category fallback.
+ */
+private fun pictogramSymbol(label: String): String? = when (label.trim().lowercase()) {
+    "yo", "mí", "me" -> "🧍"
+    "tú", "usted" -> "🫵"
+    "él", "ella", "persona" -> "🧑"
+    "mamá", "madre" -> "👩"
+    "papá", "padre" -> "👨"
+    "hermano", "hermana" -> "🧒"
+    "familia" -> "👨‍👩‍👧"
+    "amigo", "amiga" -> "🧑‍🤝‍🧑"
+    "profesor", "profesora" -> "🧑‍🏫"
+    "médico", "doctora", "enfermera" -> "🧑‍⚕️"
+    "policía" -> "👮"
+    "bombero" -> "🧑‍🚒"
+    "querer", "quiero" -> "❤️"
+    "necesitar", "necesito" -> "🙋"
+    "tener" -> "🤲"
+    "hacer" -> "🛠️"
+    "ir", "venir", "caminar" -> "🚶"
+    "comer", "comida" -> "🍽️"
+    "beber", "agua" -> "💧"
+    "dormir", "sueño" -> "😴"
+    "jugar" -> "🧸"
+    "correr" -> "🏃"
+    "saltar" -> "🤸"
+    "sentarse" -> "🪑"
+    "parar" -> "✋"
+    "esperar" -> "⏳"
+    "ayuda", "ayudar" -> "🆘"
+    "mirar", "ver" -> "👀"
+    "escuchar", "oír" -> "👂"
+    "hablar", "decir" -> "🗣️"
+    "abrir" -> "📂"
+    "cerrar" -> "🔒"
+    "baño" -> "🚻"
+    "dolor" -> "🤕"
+    "hambre" -> "🍎"
+    "sed" -> "🥤"
+    "frío" -> "🥶"
+    "calor" -> "🥵"
+    "miedo" -> "😨"
+    "tristeza", "triste" -> "😢"
+    "enfado", "enfadado" -> "😠"
+    "alegría", "feliz" -> "😄"
+    "cansancio", "cansado" -> "🥱"
+    "bien" -> "👍"
+    "mal" -> "👎"
+    "más" -> "➕"
+    "menos" -> "➖"
+    "pan" -> "🍞"
+    "arroz" -> "🍚"
+    "pasta" -> "🍝"
+    "carne" -> "🥩"
+    "pollo" -> "🍗"
+    "pescado" -> "🐟"
+    "huevo" -> "🥚"
+    "queso" -> "🧀"
+    "yogur" -> "🥣"
+    "pizza" -> "🍕"
+    "hamburguesa" -> "🍔"
+    "manzana" -> "🍎"
+    "plátano" -> "🍌"
+    "naranja" -> "🍊"
+    "fresa" -> "🍓"
+    "casa" -> "🏠"
+    "colegio", "escuela" -> "🏫"
+    "parque" -> "🛝"
+    "coche" -> "🚗"
+    "autobús" -> "🚌"
+    "libro", "leer" -> "📖"
+    "música" -> "🎵"
+    "teléfono" -> "📱"
+    "bañera", "ducha" -> "🚿"
+    "ropa" -> "👕"
+    "zapatos" -> "👟"
+    "pelota" -> "⚽"
+    "sol" -> "☀️"
+    "lluvia" -> "🌧️"
+    "árbol" -> "🌳"
+    else -> null
 }

@@ -8,3 +8,7 @@ local.properties
 captures
 .externalNativeBuild
 .cxx
+
+# Downloaded and checksum-verified Android native TTS runtime
+/app/libs/
+/app/src/main/assets/tts/
