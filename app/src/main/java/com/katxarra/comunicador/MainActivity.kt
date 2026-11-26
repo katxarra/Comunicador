@@ -129,7 +129,7 @@ fun CommunicatorScreen(
     }
 
     val boardId = navigation.last()
-    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
+    val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled, userProfile?.gender ?: GrammaticalGender.NEUTRAL, language)
 
     // Start preparing as soon as the phrase changes. Preparation runs on
     // the speech worker in the background, overlapping the user's next action.
