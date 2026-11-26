@@ -90,6 +90,8 @@ fun CommunicatorScreen(
     var volume by remember { mutableStateOf(communicationSettingsStore.volume()) }
     var voiceId by remember { mutableStateOf(communicationSettingsStore.voiceId()) }
     var language by remember { mutableStateOf(communicationSettingsStore.language()) }
+    val profileStore = remember(context) { UserProfileStore(context) }
+    var userProfile by remember { mutableStateOf(profileStore.load()) }
     val speechStatus by speechManager.status.collectAsState()
     val speechError by speechManager.playbackError.collectAsState()
 
@@ -116,6 +118,16 @@ fun CommunicatorScreen(
         return
     }
 
+    if (userProfile == null) {
+        ProfileSetupScreen(initialLanguage = language) { profile ->
+            profileStore.save(profile)
+            userProfile = profile
+            language = profile.language
+            communicationSettingsStore.setLanguage(profile.language)
+        }
+        return
+    }
+
     val boardId = navigation.last()
     val phrase = PhraseBuilder.render(phraseTokens, grammarEnabled && language == "es")
 
@@ -130,7 +142,10 @@ fun CommunicatorScreen(
     val board = boards.firstOrNull { it.id == boardId }
         ?: boards.firstOrNull { it.id == "home" }
         ?: DefaultBoards.all.first()
-    val boardForUi = board.localized(language)
+    val boardForUi = board.localized(language).let { current ->
+        val gender = userProfile?.gender ?: GrammaticalGender.NEUTRAL
+        current.copy(buttons = current.buttons.map { button -> button.withProfileGender(gender, language) })
+    }
 
     fun updateBoards(updatedBoards: List<CommunicationBoard>) {
         boards = updatedBoards
