@@ -84,6 +84,10 @@ fun CommunicatorScreen(
     var showSpeechWarning by remember { mutableStateOf(false) }
     var showTextComposer by remember { mutableStateOf(false) }
     var typedSpeechText by remember { mutableStateOf("") }
+    var showToolsPanel by remember { mutableStateOf(false) }
+    var showAlphabetKeyboard by remember { mutableStateOf(false) }
+    var showSearchDialog by remember { mutableStateOf(false) }
+    var recentWords by remember { mutableStateOf(emptyList<String>()) }
     var grammarEnabled by remember { mutableStateOf(grammarSettingsStore.isGrammarEnabled()) }
     var columns by remember { mutableStateOf(communicationSettingsStore.columns()) }
     var speechRate by remember { mutableStateOf(communicationSettingsStore.speechRate()) }
@@ -272,6 +276,35 @@ fun CommunicatorScreen(
     }
 
 
+    if (showSearchDialog) {
+        var query by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSearchDialog = false },
+            title = { Text(when (language) { "en" -> "Search vocabulary"; "pt" -> "Pesquisar vocabulário"; else -> "Buscar vocabulario" }) },
+            text = {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(when (language) { "en" -> "Word"; "pt" -> "Palavra"; else -> "Palabra" }) },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val target = boards.asSequence().flatMap { it.buttons.asSequence() }
+                        .firstOrNull { it.label.contains(query, true) || it.speech.contains(query, true) }
+                    if (target != null) {
+                        if (target.targetBoardId != null) navigation = navigation + target.targetBoardId
+                        else phraseTokens = phraseTokens + PhraseToken(id = target.id, text = target.speech, lemma = target.speech, type = WordType.WORD)
+                    }
+                    showSearchDialog = false
+                }, enabled = query.isNotBlank()) { Text(when (language) { "en" -> "Find"; "pt" -> "Procurar"; else -> "Buscar" }) }
+            },
+            dismissButton = { TextButton(onClick = { showSearchDialog = false }) { Text(when (language) { "en" -> "Cancel"; "pt" -> "Cancelar"; else -> "Cancelar" }) } }
+        )
+    }
+
     if (showTextComposer) {
         AlertDialog(
             onDismissRequest = { showTextComposer = false },
@@ -429,7 +462,8 @@ fun CommunicatorScreen(
                 SmallTopButton(when (language) { "en" -> "⌂ Home"; "pt" -> "⌂ Início"; else -> "⌂ Inicio" }, onClick = { goHome() })
                 SmallTopButton(if (editing) "✓ Done" else "← Back", onClick = { if (editing) editing = false else goBack() })
                 if (!editing) {
-                    SmallTopButton("⌨ " + when (language) { "en" -> "Type"; "pt" -> "Escrever"; else -> "Escribir" }, onClick = { showTextComposer = true })
+                    SmallTopButton("⌨ " + when (language) { "en" -> "Type"; "pt" -> "Escrever"; else -> "Escribir" }, onClick = { showAlphabetKeyboard = !showAlphabetKeyboard; showToolsPanel = false })
+                    SmallTopButton("⋯", onClick = { showToolsPanel = !showToolsPanel; showAlphabetKeyboard = false })
                 }
                 SmallTopButton("⚙", onClick = {
                     if (securitySettingsStore.isLockEnabled() && securitySettingsStore.hasPin()) {
@@ -458,8 +492,56 @@ fun CommunicatorScreen(
                 },
                 onStop = { speechManager.stop() }
             )
+            if (showToolsPanel) {
+                AacToolsPanel(
+                    language = language,
+                    onSearch = { showSearchDialog = true; showToolsPanel = false },
+                    onKeyboard = { showAlphabetKeyboard = true; showToolsPanel = false },
+                    onRecents = {
+                        typedSpeechText = recentWords.take(12).joinToString(" · ")
+                        showTextComposer = true
+                        showToolsPanel = false
+                    },
+                    onVolume = { level ->
+                        volume = level
+                        communicationSettingsStore.setVolume(level)
+                        speechManager.setVolume(level)
+                    },
+                    onClose = { showToolsPanel = false },
+                    onLanguage = {
+                        language = when (language) { "es" -> "en"; "en" -> "pt"; else -> "es" }
+                        communicationSettingsStore.setLanguage(language)
+                        showToolsPanel = false
+                    }
+                )
+            }
+            if (showAlphabetKeyboard) {
+                AacAlphabetKeyboard(
+                    value = typedSpeechText,
+                    language = language,
+                    onValueChange = { typedSpeechText = it },
+                    onSpeak = {
+                        if (typedSpeechText.isNotBlank() && speechManager.isReady()) {
+                            speechManager.speak(typedSpeechText)
+                            typedSpeechText = ""
+                        } else if (!speechManager.isReady()) showSpeechWarning = true
+                    }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { typedSpeechText = typedSpeechText.dropLast(1) }, modifier = Modifier.weight(1f)) { Text("⌫") }
+                    Button(onClick = {
+                        if (typedSpeechText.isNotBlank()) {
+                            phraseTokens = phraseTokens + PhraseToken(id = "typed-" + phraseTokens.size, text = typedSpeechText.trim(), lemma = typedSpeechText.trim(), type = WordType.WORD)
+                            typedSpeechText = ""
+                        }
+                    }, modifier = Modifier.weight(1f), enabled = typedSpeechText.isNotBlank()) { Text(when (language) { "en" -> "Add to phrase"; "pt" -> "Adicionar"; else -> "Añadir" }) }
+                    Button(onClick = {
+                        if (typedSpeechText.isNotBlank() && speechManager.isReady()) speechManager.speak(typedSpeechText)
+                        else if (!speechManager.isReady()) showSpeechWarning = true
+                    }, modifier = Modifier.weight(1f), enabled = typedSpeechText.isNotBlank()) { Text(when (language) { "en" -> "Speak"; "pt" -> "Falar"; else -> "Hablar" }) }
+                }
+            }
         }
-
         if (editing) {
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -516,6 +598,7 @@ fun CommunicatorScreen(
                                 lemma = button.speech,
                                 type = type
                             )
+                            recentWords = (listOf(button.speech) + recentWords.filterNot { it == button.speech }).take(30)
                         }
                     }
                 }
