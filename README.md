@@ -26,6 +26,10 @@ La implementación nativa Android es ahora la línea principal de desarrollo. El
 - Room/SQLite (migración de almacenamiento pendiente)
 - Voz neural local Supertonic 3 integrada en `SpeechManager`, con español, inglés y portugués; la calidad de pronunciación regional y el audio deben validarse en una tablet física.
 
+## Dirección de producto Ziovo
+
+Consulta [`docs/ZIOVO_ARQUITECTURA_Y_HOJA_DE_RUTA.md`](docs/ZIOVO_ARQUITECTURA_Y_HOJA_DE_RUTA.md) para las decisiones aprobadas, arquitectura offline-first, accesibilidad, voces, IA local, sincronización y hoja de ruta.
+
 ## Estructura
 
 - `app/`: aplicación nativa Kotlin.
