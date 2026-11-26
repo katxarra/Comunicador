@@ -14,7 +14,7 @@ data class PhraseToken(
 )
 
 object PhraseBuilder {
-    fun render(tokens: List<PhraseToken>, grammarEnabled: Boolean): String {
+    fun render(tokens: List<PhraseToken>, grammarEnabled: Boolean, gender: GrammaticalGender = GrammaticalGender.NEUTRAL, language: String = "es"): String {
         if (!grammarEnabled) return tokens.joinToString(" ") { it.text }
 
         val subject = tokens.firstOrNull { it.type == WordType.PRONOUN }
@@ -48,9 +48,32 @@ object PhraseBuilder {
                         GrammarContext(person = person, number = number)
                     )
                 }
+                WordType.ADJECTIVE -> inflectAdjective(token.text, gender, language)
                 else -> token.text
             }
         }
+    }
+
+    private fun inflectAdjective(text: String, gender: GrammaticalGender, language: String): String {
+        if (gender == GrammaticalGender.NEUTRAL) return text
+        val feminine = gender == GrammaticalGender.FEMININE
+        val forms = when (language) {
+            "pt" -> mapOf(
+                "lindo" to ("lindo" to "linda"), "bonito" to ("bonito" to "bonita"),
+                "cansado" to ("cansado" to "cansada"), "zangado" to ("zangado" to "zangada"),
+                "preocupado" to ("preocupado" to "preocupada"), "animado" to ("animado" to "animada"),
+                "assustado" to ("assustado" to "assustada"), "orgulhoso" to ("orgulhoso" to "orgulhosa")
+            )
+            "es" -> mapOf(
+                "guapo" to ("guapo" to "guapa"), "bonito" to ("bonito" to "bonita"),
+                "cansado" to ("cansado" to "cansada"), "enfadado" to ("enfadado" to "enfadada"),
+                "preocupado" to ("preocupado" to "preocupada"), "contento" to ("contento" to "contenta"),
+                "orgulloso" to ("orgulloso" to "orgullosa"), "asustado" to ("asustado" to "asustada")
+            )
+            else -> emptyMap()
+        }
+        val pair = forms[text.trim().lowercase()] ?: return text
+        return if (feminine) pair.second else pair.first
     }
 
     private val INFINITIVE_COMPLEMENT_GOVERNORS = setOf(
