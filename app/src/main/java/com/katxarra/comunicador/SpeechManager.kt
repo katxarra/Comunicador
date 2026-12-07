@@ -15,7 +15,11 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val textToSpeech = TextToSpeech(appContext, this)
     private var ready = false
-    private var speechRate = 0.9f
+    private var pendingText: String? = null
+    private var lastSpokenText: String? = null
+    private var lastSpokenTime: Long = 0L
+    private var speechRate = 0.82f // Más pausado y humano
+    private var pitch = 1.05f      // Tono ligeramente más cálido y natural
     private var volume = 1.0f
 
     private val speechAttributes: AudioAttributes = AudioAttributes.Builder()
@@ -29,9 +33,24 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         runCatching { textToSpeech.setAudioAttributes(speechAttributes) }
         selectLanguage()
         textToSpeech.setSpeechRate(speechRate)
+        textToSpeech.setPitch(pitch)
+        warmup()
+
+        pendingText?.let { text ->
+            pendingText = null
+            speak(text)
+        }
     }
 
-    /** Elige el mejor idioma disponible para no quedarse en silencio si falta es-ES. */
+    private fun warmup() {
+        runCatching {
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f)
+            }
+            textToSpeech.speak(" ", TextToSpeech.QUEUE_FLUSH, params, "ziovo-warmup")
+        }
+    }
+
     private fun selectLanguage() {
         val candidates = listOf(
             Locale("es", "ES"),
@@ -56,11 +75,11 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
         if (ready) textToSpeech.setSpeechRate(speechRate)
     }
 
-    /**
-     * Ajusta el volumen de la voz (0..1).
-     * Si [applyToStream] es true, aplica también el volumen multimedia del sistema,
-     * de modo que el control tenga efecto real en la salida de audio.
-     */
+    fun setPitch(newPitch: Float) {
+        pitch = newPitch.coerceIn(0.5f, 2.0f)
+        if (ready) textToSpeech.setPitch(pitch)
+    }
+
     fun setVolume(value: Float, applyToStream: Boolean = false) {
         volume = value.coerceIn(0f, 1f)
         if (applyToStream) {
@@ -76,16 +95,30 @@ class SpeechManager(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun speak(text: String) {
-        if (!ready || text.isBlank()) return
+        val trimmed = text.trim()
+        if (trimmed.isBlank()) return
+
+        if (!ready) {
+            pendingText = trimmed
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        if (trimmed == lastSpokenText && (now - lastSpokenTime) < 300L) {
+            return
+        }
+        lastSpokenText = trimmed
+        lastSpokenTime = now
+
         requestAudioFocus()
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume)
         }
         textToSpeech.speak(
-            text.trim(),
+            trimmed,
             TextToSpeech.QUEUE_FLUSH,
             params,
-            "comunicador-phrase"
+            "ziovo-phrase"
         )
     }
 

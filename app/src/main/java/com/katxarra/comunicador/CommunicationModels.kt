@@ -61,7 +61,10 @@ object DefaultBoards {
                 CommunicationButton("places", "Lugares", "Lugares", "🏠", targetBoardId = "places"),
                 CommunicationButton("emotions", "Emociones", "Emociones", "😊", targetBoardId = "emotions"),
                 CommunicationButton("help", "Ayuda", "ayuda", "🆘"),
-                CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases")
+                CommunicationButton("phrases", "Frases", "Frases", "💬", targetBoardId = "phrases"),
+                CommunicationButton("needs_board", "Necesidades", targetBoardId = "needs"),
+                CommunicationButton("basic_words", "Palabras básicas", targetBoardId = "basics"),
+                CommunicationButton("vocabulary_all", "Todo el vocabulario", speech = "Todo el vocabulario", icon = "ABC", visualType = VisualType.EMOJI, targetBoardId = "vocab_root")
             )
         ),
         CommunicationBoard(
@@ -89,7 +92,17 @@ object DefaultBoards {
             buttons = listOf(
                 CommunicationButton("fruit", "Fruta", "Fruta", "🍓", targetBoardId = "fruit"),
                 CommunicationButton("meal", "Comida", icon = "🍽️"),
-                CommunicationButton("drinks", "Bebidas", "Bebidas", "🥤", targetBoardId = "drinks")
+                CommunicationButton("drinks", "Bebidas", "Bebidas", "🥤", targetBoardId = "drinks"),
+                CommunicationButton("food_bread", "Pan", icon = "🥖"),
+                CommunicationButton("food_rice", "Arroz", icon = "🍚"),
+                CommunicationButton("food_pasta", "Pasta", icon = "🍝"),
+                CommunicationButton("food_egg", "Huevo", icon = "🥚"),
+                CommunicationButton("food_chicken", "Pollo", icon = "🍗"),
+                CommunicationButton("food_cheese", "Queso", icon = "🧀"),
+                CommunicationButton("food_yogurt", "Yogur", icon = "🥣"),
+                CommunicationButton("food_cookie", "Galleta", icon = "🍪"),
+                CommunicationButton("food_pizza", "Pizza", icon = "🍕"),
+                CommunicationButton("food_soup", "Sopa", icon = "🍲")
             )
         ),
         CommunicationBoard(
@@ -143,7 +156,15 @@ object DefaultBoards {
                 CommunicationButton("bathroom", "Baño", icon = "🚽"),
                 CommunicationButton("help", "Ayuda", icon = "🆘"),
                 CommunicationButton("pain", "Dolor", icon = "🤕"),
-                CommunicationButton("water_need", "Agua", icon = "💧")
+                CommunicationButton("water_need", "Agua", icon = "💧"),
+                CommunicationButton("need_hungry", "Tengo hambre", speech = "tengo hambre", icon = "🍽️"),
+                CommunicationButton("need_thirsty", "Tengo sed", speech = "tengo sed", icon = "🥤"),
+                CommunicationButton("need_rest", "Descansar", speech = "descansar", icon = "🛏️"),
+                CommunicationButton("need_cold", "Tengo frío", speech = "tengo frío", icon = "🥶"),
+                CommunicationButton("need_hot", "Tengo calor", speech = "tengo calor", icon = "🥵"),
+                CommunicationButton("need_sick", "Estoy enfermo", speech = "estoy enfermo", icon = "🤒"),
+                CommunicationButton("need_break", "Necesito un descanso", speech = "necesito un descanso", icon = "⏸️"),
+                CommunicationButton("need_change", "Quiero cambiar", speech = "quiero cambiar", icon = "🔄")
             )
         ),
         CommunicationBoard(
@@ -152,10 +173,37 @@ object DefaultBoards {
                 CommunicationButton("please", "Por favor", icon = "🙏"),
                 CommunicationButton("thanks", "Gracias", icon = "❤️"),
                 CommunicationButton("yes", "Sí", icon = "👍"),
-                CommunicationButton("no", "No", icon = "👎")
+                CommunicationButton("no", "No", icon = "👎"),
+                CommunicationButton("phrase_hello", "Hola", icon = "👋"),
+                CommunicationButton("phrase_bye", "Adiós", icon = "👋"),
+                CommunicationButton("phrase_sorry", "Lo siento", icon = "🙏"),
+                CommunicationButton("phrase_your_turn", "Tu turno", icon = "🎯"),
+                CommunicationButton("phrase_i_dont_know", "No lo sé", icon = "🤔"),
+                CommunicationButton("phrase_please_stop", "Por favor, para", speech = "por favor, para", icon = "✋")
+            )
+        ),
+        CommunicationBoard(
+            id = "basics", title = "Palabras básicas", parentBoardId = "home",
+            buttons = listOf(
+                CommunicationButton("basic_now", "Ahora", icon = "⏱️"),
+                CommunicationButton("basic_later", "Después", icon = "➡️"),
+                CommunicationButton("basic_again", "Otra vez", icon = "🔁"),
+                CommunicationButton("basic_finished", "Terminado", icon = "✅"),
+                CommunicationButton("basic_wait", "Espera", icon = "✋"),
+                CommunicationButton("basic_look", "Mira", icon = "👀"),
+                CommunicationButton("basic_like", "Me gusta", icon = "👍"),
+                CommunicationButton("basic_dislike", "No me gusta", icon = "👎"),
+                CommunicationButton("basic_different", "Diferente", icon = "🔀"),
+                CommunicationButton("basic_big", "Grande", icon = "⬆️"),
+                CommunicationButton("basic_small", "Pequeño", icon = "⬇️"),
+                CommunicationButton("basic_inside", "Dentro", icon = "📥"),
+                CommunicationButton("basic_outside", "Fuera", icon = "📤"),
+                CommunicationButton("basic_up", "Arriba", icon = "⬆️"),
+                CommunicationButton("basic_down", "Abajo", icon = "⬇️"),
+                CommunicationButton("basic_why", "Porque", icon = "❓")
             )
         )
-    )
+    ) + VocabularyBoardFactory.boards()
 
     fun byId(id: String): CommunicationBoard =
         all.firstOrNull { it.id == id } ?: all.first()

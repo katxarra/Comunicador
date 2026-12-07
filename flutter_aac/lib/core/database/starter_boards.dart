@@ -96,7 +96,7 @@ const _coreWords = <StarterButton>[
   // Row 7 — category folders
   StarterButton('People', 'Personas', 'Pessoas', 'folder-people', 'folder',
       folder: 'people'),
-  StarterButton('Actions', 'Acciones', 'Ações', 'folder-actions', 'folder',
+  StarterButton('Verbs', 'Verbos', 'Verbos', 'folder-actions', 'folder',
       folder: 'actions'),
   StarterButton('Feelings', 'Sentimientos', 'Sentimentos', 'folder-feelings',
       'folder',
@@ -133,15 +133,39 @@ const _people = <StarterButton>[
   StarterButton('Friend', 'Amigo', 'Amigo', 'friend', 'noun'),
 ];
 
+/// High-frequency verbs, ordered the way Proloquo2Go groups its Verbs folder:
+/// manipulation first, then movement, daily living and social play. Keeping
+/// the position of a verb stable is what lets the user build motor memory, so
+/// new words are appended inside these rows instead of reshuffling the set.
 const _actions = <StarterButton>[
+  // Row 1 — manipulating objects
+  StarterButton('Open', 'Abrir', 'Abrir', 'open', 'verb'),
+  StarterButton('Close', 'Cerrar', 'Fechar', 'close', 'verb'),
+  StarterButton('Give', 'Dar', 'Dar', 'give', 'verb'),
+  StarterButton('Take', 'Tomar', 'Pegar', 'take', 'verb'),
+  StarterButton('Put', 'Poner', 'Pôr', 'put', 'verb'),
+  StarterButton('Listen', 'Escuchar', 'Escutar', 'listen', 'verb'),
+  // Row 2 — movement
   StarterButton('Run', 'Correr', 'Correr', 'run', 'verb'),
   StarterButton('Jump', 'Saltar', 'Pular', 'jump', 'verb'),
   StarterButton('Walk', 'Andar', 'Caminhar', 'walk', 'verb'),
-  StarterButton('Sleep', 'Dormir', 'Dormir', 'sleep', 'verb'),
+  StarterButton('Swim', 'Nadar', 'Nadar', 'swim', 'verb'),
+  StarterButton('Ride', 'Montar', 'Montar', 'ride', 'verb'),
+  StarterButton('Dance', 'Bailar', 'Dançar', 'dance', 'verb'),
+  // Row 3 — daily living and school
   StarterButton('Wash', 'Lavarse', 'Lavar-se', 'wash', 'verb'),
+  StarterButton('Sleep', 'Dormir', 'Dormir', 'sleep', 'verb'),
   StarterButton('Write', 'Escribir', 'Escrever', 'write', 'verb'),
   StarterButton('Draw', 'Dibujar', 'Desenhar', 'draw', 'verb'),
-  StarterButton('Swim', 'Nadar', 'Nadar', 'swim', 'verb'),
+  StarterButton('Cut', 'Cortar', 'Cortar', 'cut', 'verb'),
+  StarterButton('Talk', 'Hablar', 'Falar', 'talk', 'verb'),
+  // Row 4 — social play
+  StarterButton('Sing', 'Cantar', 'Cantar', 'sing', 'verb'),
+  StarterButton('Hug', 'Abrazar', 'Abraçar', 'hug', 'verb'),
+  StarterButton('Push', 'Empujar', 'Empurrar', 'push', 'verb'),
+  StarterButton('Pull', 'Tirar', 'Puxar', 'pull', 'verb'),
+  StarterButton('Throw', 'Lanzar', 'Jogar', 'throw', 'verb'),
+  StarterButton('Catch', 'Atrapar', 'Agarrar', 'catch', 'verb'),
 ];
 
 const _feelings = <StarterButton>[
@@ -233,11 +257,13 @@ const starterBoards = <StarterBoard>[
   ),
   StarterBoard(
     key: 'actions',
-    name: 'Actions',
-    nameEs: 'Acciones',
-    namePt: 'Ações',
-    columns: 4,
-    rows: 2,
+    // The Verbs folder is the largest starter folder, like the verb page of
+    // the reference app, so it uses a 6x4 grid (24 verbs) instead of 4x2.
+    name: 'Verbs',
+    nameEs: 'Verbos',
+    namePt: 'Verbos',
+    columns: 6,
+    rows: 4,
     buttons: _actions,
   ),
   StarterBoard(

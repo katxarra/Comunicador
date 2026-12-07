@@ -1,15 +1,53 @@
 package com.katxarra.comunicador
 
+import androidx.compose.ui.graphics.Color
+
+enum class FitzgeraldCategory(
+    val categoryName: String,
+    val borderHex: String,
+    val backgroundHex: String
+) {
+    PRONOUN("Pronombres / Personas", "#FBC02D", "#FFFDE7"),
+    VERB("Verbos / Acciones", "#388E3C", "#E8F5E9"),
+    NOUN("Nombres / Sustantivos", "#F57C00", "#FFF3E0"),
+    ADJECTIVE("Adjetivos / Descriptores", "#1976D2", "#E3F2FD"),
+    SOCIAL("Social / Expresiones", "#7B1FA2", "#F3E5F5"),
+    STRUCTURE("Estructura / Preguntas", "#616161", "#FAFAFA");
+
+    val borderColor: Color get() = Color(android.graphics.Color.parseColor(borderHex))
+    val backgroundColor: Color get() = Color(android.graphics.Color.parseColor(backgroundHex))
+}
+
 data class PictogramOption(
     val id: String,
     val label: String,
-    val category: String
+    val category: String,
+    val fitzgeraldCategory: FitzgeraldCategory = PictogramLibrary.resolveFitzgeraldCategory(category, label)
 )
 
 object PictogramLibrary {
-    // 500 conceptos AAC organizados por categorías.
+    fun resolveFitzgeraldCategory(category: String, label: String = ""): FitzgeraldCategory {
+        val cat = category.lowercase()
+        val lbl = label.lowercase()
+        return when {
+            cat.contains("persona") || cat == "familia" || lbl in listOf("yo", "tú", "él", "ella", "nosotros", "vosotros", "ellos", "mamá", "papá", "hermano", "hermana", "abuelo", "abuela", "hijo", "hija", "amigo", "profesor") -> FitzgeraldCategory.PRONOUN
+            cat.contains("accion") || cat.contains("verbo") || lbl in listOf("querer", "quiero", "tengo", "hacer", "ir", "comer", "beber", "necesito", "necesitar", "puedo", "ver", "parar", "dormir", "ayuda", "jugar", "correr", "caminar", "saltar", "sentarse", "levantarse", "esperar", "mirar", "escuchar", "hablar", "dar", "coger", "abrir", "cerrar", "limpiar", "lavar", "dibujar", "escribir", "leer") -> FitzgeraldCategory.VERB
+            cat.contains("comida") || cat == "fruta" || cat == "bebidas" || cat.contains("lugar") || cat == "casa" || cat == "colegio" || cat == "hogar" || cat == "compras" || cat == "viaje" || cat == "exterior" || cat == "ropa" || cat == "salud" -> FitzgeraldCategory.NOUN
+            cat.contains("emoc") || cat.contains("necesid") || cat.contains("adjetiv") || lbl in listOf("más", "menos", "grande", "pequeño", "caliente", "frío", "bueno", "malo", "feliz", "triste", "enfadado", "cansado", "dolor", "limpio", "sucio", "rápido") -> FitzgeraldCategory.ADJECTIVE
+            cat.contains("social") || cat.contains("personas_social") || lbl in listOf("sí", "no", "gracias", "por favor", "perdón", "hola", "adiós", "vale", "lo siento") -> FitzgeraldCategory.SOCIAL
+            cat.contains("pregunta") || cat.contains("estruct") || lbl in listOf("qué", "dónde", "quién", "cuándo", "por qué", "cómo") -> FitzgeraldCategory.STRUCTURE
+            else -> FitzgeraldCategory.NOUN
+        }
+    }
+
+    fun inferCategory(label: String, targetBoardId: String? = null): FitzgeraldCategory {
+        if (targetBoardId != null) return FitzgeraldCategory.STRUCTURE
+        return resolveFitzgeraldCategory("", label)
+    }
+
+    // 500 conceptos base AAC organizados por categorías; supplemental entries expand this catalog.
     // La representación visual se dibuja localmente para mantener la app offline.
-    val options = listOf(
+    private val baseOptions = listOf(
         PictogramOption("personas_1", "Yo", "personas"),
         PictogramOption("personas_2", "Tú", "personas"),
         PictogramOption("personas_3", "Él", "personas"),
@@ -511,4 +549,6 @@ object PictogramLibrary {
         PictogramOption("verbos2_499", "Entender", "verbos2"),
         PictogramOption("verbos2_500", "Aprender", "verbos2")
     )
+
+    val options: List<PictogramOption> = baseOptions + SupplementalVocabulary.options
 }

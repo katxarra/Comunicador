@@ -25,14 +25,17 @@ fun ButtonVisual(
     button: CommunicationButton,
     modifier: Modifier = Modifier
 ) {
+    val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
+        ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
+    val fitzgeraldCategory = option?.fitzgeraldCategory
+        ?: PictogramLibrary.inferCategory(button.label, button.targetBoardId)
+
     when (button.visualType) {
         VisualType.EMOJI -> Text(button.icon, modifier = modifier, fontSize = 42.sp)
         VisualType.PHOTO -> PhotoVisual(button.visualRef, button.icon, modifier)
         VisualType.PICTOGRAM -> {
-            val option = PictogramLibrary.options.firstOrNull { it.id == button.visualRef }
-                ?: PictogramLibrary.options.firstOrNull { it.label.equals(button.label, ignoreCase = true) }
             if (option != null) {
-                DrawPictogram(option.category, modifier)
+                DrawPictogram(option.category, fitzgeraldCategory, modifier)
             } else {
                 Text(button.icon, modifier = modifier, fontSize = 42.sp)
             }
@@ -41,22 +44,14 @@ fun ButtonVisual(
 }
 
 @Composable
-private fun DrawPictogram(category: String, modifier: Modifier) {
+private fun DrawPictogram(category: String, fitzgerald: FitzgeraldCategory, modifier: Modifier) {
     Canvas(modifier = modifier) {
         val s = minOf(size.width, size.height)
         val cx = size.width / 2f
         val cy = size.height / 2f
         val stroke = s * 0.055f
         val dark = Color.Black
-        val accent = when {
-            category.contains("comida") || category == "fruta" || category == "bebidas" -> Color(0xFFFFD54F)
-            category.contains("emoc") || category == "personas" || category == "familia" -> Color(0xFFFF80AB)
-            category.contains("lugar") || category == "casa" || category == "colegio" -> Color(0xFF81D4FA)
-            category.contains("naturaleza") -> Color(0xFF81C784)
-            category.contains("acciones") || category.contains("verbos") -> Color(0xFFE1BEE7)
-            category.contains("salud") || category.contains("neces") -> Color(0xFFFFCC80)
-            else -> Color(0xFFB3E5FC)
-        }
+        val accent = fitzgerald.backgroundColor
 
         drawCircle(accent, s * 0.38f, Offset(cx, cy))
         when {

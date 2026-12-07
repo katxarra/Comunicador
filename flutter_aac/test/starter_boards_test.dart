@@ -29,6 +29,39 @@ void main() {
     }
   });
 
+  test('the Verbs folder offers a broad, proloquo-style verb vocabulary', () {
+    final verbs = starterBoards.firstWhere((board) => board.key == 'actions');
+    expect(verbs.columns, 6);
+    expect(verbs.rows, 4);
+    expect(verbs.buttons.length, 24);
+    expect(
+      verbs.buttons.every((button) => button.type == 'verb'),
+      isTrue,
+      reason: 'the Verbs folder must not mix in other word types',
+    );
+    final labels = verbs.buttons.map((button) => button.en).toSet();
+    for (final word in <String>[
+      'Open',
+      'Close',
+      'Give',
+      'Take',
+      'Put',
+      'Listen',
+      'Ride',
+      'Dance',
+      'Cut',
+      'Talk',
+      'Sing',
+      'Hug',
+      'Push',
+      'Pull',
+      'Throw',
+      'Catch',
+    ]) {
+      expect(labels, contains(word));
+    }
+  });
+
   test('exactly one starter board is the home board', () {
     expect(starterBoards.where((board) => board.isHome).length, 1);
   });

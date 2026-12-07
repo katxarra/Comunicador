@@ -2,6 +2,40 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-11-26 — A fuller Verbs folder
+
+### Changed
+- The Actions folder is now **Verbs** in English, **Verbos** in Spanish and
+  **Verbos** in Portuguese, which matches how Proloquo2Go names its verb page.
+  The database key stays `actions`, so existing folders keep working.
+- The folder grew from 8 to 24 high-frequency verbs on a 6x4 grid: open,
+  close, give, take, put, listen, run, jump, walk, swim, ride, dance, wash,
+  sleep, write, draw, cut, talk, sing, hug, push, pull, throw and catch.
+- The original eight starter verbs keep their relative order inside the new
+  rows, so the position a child has already learned does not move.
+- The home board's folder tile now reads Verbs / Verbos / Verbos instead of
+  Actions / Acciones / Ações.
+- `tool/pictograms.json` carries Spanish and English search terms for the
+  sixteen new verbs, so `tool/fetch_pictograms.ps1` can bundle their ARASAAC
+  symbols. Until that script runs, the new tiles use Material fallback icons
+  added to `lib/core/widgets/pictogram_view.dart`.
+- `test/starter_boards_test.dart` now pins the Verbs folder geometry and its
+  vocabulary so the grid cannot drift from a full 6x4 set.
+
+### Notes
+- Boards already stored on a tablet are not rewritten by this change. Use
+  Settings → Restore starter boards (caregiver PIN required) to load the
+  expanded Verbs folder on an existing install.
+- This is a vocabulary change only; it has not been reviewed by a
+  speech-language therapist. Check the verb selection and grid positions with
+  the intended user before relying on them.
+
+## 2026-11-26 — Undo accidental message clearing
+
+- Clear and long-press clear now preserve the composed words behind an Undo action.
+- The Undo message is translated in Spanish and Portuguese.
+- Backup import still clears the phrase without showing an unrelated undo prompt.
+
 ## 2026-11-25 — Portuguese and a three-language vocabulary
 
 ### Changed

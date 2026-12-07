@@ -10,7 +10,7 @@ class BoardStore(context: Context) {
 
     fun load(): List<CommunicationBoard> {
         val raw = prefs.getString(key, null) ?: return DefaultBoards.all
-        return runCatching {
+        val savedBoards = runCatching {
             val array = JSONArray(raw)
             buildList {
                 for (i in 0 until array.length()) {
@@ -39,6 +39,19 @@ class BoardStore(context: Context) {
                 }
             }
         }.getOrElse { DefaultBoards.all }
+        return mergeDefaultVocabulary(savedBoards)
+    }
+
+    private fun mergeDefaultVocabulary(savedBoards: List<CommunicationBoard>): List<CommunicationBoard> {
+        val savedById = savedBoards.associateBy { it.id }
+        val defaultsById = DefaultBoards.all.associateBy { it.id }
+        val mergedSaved = savedBoards.map { saved ->
+            val default = defaultsById[saved.id] ?: return@map saved
+            val savedButtonIds = saved.buttons.mapTo(mutableSetOf()) { it.id }
+            saved.copy(buttons = saved.buttons + default.buttons.filter { it.id !in savedButtonIds })
+        }
+        val existingBoardIds = savedById.keys
+        return mergedSaved + DefaultBoards.all.filter { it.id !in existingBoardIds }
     }
 
     fun save(boards: List<CommunicationBoard>) {

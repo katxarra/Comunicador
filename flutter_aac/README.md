@@ -5,7 +5,7 @@ Trilingual English/Spanish/Portuguese AAC communicator for Android tablets. App 
 ## Implemented
 - Riverpod state providers and feature-first project structure.
 - Local SQLite schema (version 4) with stable button slots and a unique board/position constraint.
-- First-run seed: a 56-button 7x8 Core Words board (pronouns, verbs, descriptors, questions, social words, little words, a folder row and a quick-words row) plus eight 4x2 category boards of eight items each.
+- First-run seed: a 56-button 7x8 Core Words board (pronouns, verbs, descriptors, questions, social words, little words, a folder row and a quick-words row) plus seven 4x2 category boards of eight items each and a 24-verb **Verbs** board on a 6x4 grid.
 - Reference-style chrome: a white message window with a delete-last-word button, a black navigation bar showing the current board in a white pill, and a black bottom toolbar with Speak, Type, History, Clear, Edit and Settings.
 - Speak doubles as Stop, and tapping a word interrupts the sentence that is being spoken.
 - Adjustable voice speed (20–80 %) with an offline test button; the setting is stored locally.

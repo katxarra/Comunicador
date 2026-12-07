@@ -130,9 +130,29 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     _scrollPhraseToEnd();
   }
 
-  void _clearPhrase() {
+  void _clearPhrase({bool offerUndo = true}) {
+    if (_phrase.isEmpty) return;
+    final clearedPhrase = List<AacButton>.of(_phrase);
     unawaited(_stopSpeaking());
     setState(_phrase.clear);
+    if (!offerUndo) return;
+
+    final language = ref.read(languageProvider);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(tr(language, 'Message cleared')),
+          action: SnackBarAction(
+            label: tr(language, 'Undo'),
+            onPressed: () {
+              if (!mounted) return;
+              setState(() => _phrase.addAll(clearedPhrase));
+              _scrollPhraseToEnd();
+            },
+          ),
+        ),
+      );
   }
 
   Future<void> _tapButton(AacButton button) async {
@@ -950,7 +970,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
                 try {
                   final restored = await BackupService.importBackup();
                   if (restored && mounted) {
-                    _clearPhrase();
+                    _clearPhrase(offerUndo: false);
                     _currentBoardId = await AppDatabase.instance.homeBoardId();
                     ref.invalidate(boardsProvider);
                     ref.invalidate(buttonsProvider(_currentBoardId!));
