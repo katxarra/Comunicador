@@ -126,6 +126,104 @@ class SettingsScreen extends ConsumerWidget {
     return result;
   }
 
+  /// Lets the caregiver pin one of the tablet's installed voices, or go back to
+  /// automatic selection. The list comes from the platform, so it shows exactly
+  /// what this device can speak with.
+  Future<void> _chooseVoice(
+    BuildContext context,
+    WidgetRef ref,
+    String language,
+  ) async {
+    final voices = await SpeechService.instance.voicesFor(language);
+    if (!context.mounted) return;
+    if (voices.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              language,
+              'No installed voices found. Download voice data in Android '
+              'Settings, then reopen the communicator.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final selected = await showDialog<TtsVoice?>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(tr(language, 'Voice')),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Row(
+              children: [
+                Icon(
+                  SpeechService.instance.pinnedVoice == null
+                      ? Icons.check_circle
+                      : Icons.circle_outlined,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    tr(language, 'Automatic (best installed offline voice)'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          for (final voice in voices)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, voice),
+              child: Row(
+                children: [
+                  Icon(
+                    SpeechService.instance.pinnedVoice?.name == voice.name
+                        ? Icons.check_circle
+                        : Icons.circle_outlined,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      voice.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (voice.isNetwork)
+                    Text(
+                      tr(language, 'online'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (selected == null) {
+      // A null result means either "Automatic" was tapped or the dialog was
+      // dismissed; Automatic is the safer of the two, and the subtitle shows it.
+      await SpeechService.instance.selectVoice(null);
+      ref.read(pinnedVoiceProvider.notifier).state = null;
+      await AppDatabase.instance.saveSetting('tts_voice_name', '');
+      await AppDatabase.instance.saveSetting('tts_voice_locale', '');
+    } else {
+      await SpeechService.instance.selectVoice(selected);
+      ref.read(pinnedVoiceProvider.notifier).state = selected;
+      await AppDatabase.instance.saveSetting('tts_voice_name', selected.name);
+      await AppDatabase.instance.saveSetting(
+        'tts_voice_locale',
+        selected.locale,
+      );
+    }
+  }
+
   /// Level changes are a caregiver decision, so the PIN is required when one is
   /// set: raising the level makes new words reachable, and lowering it hides
   /// words the learner already knows. Neither happens silently.
@@ -192,6 +290,8 @@ class SettingsScreen extends ConsumerWidget {
     final holdDelay = ref.watch(holdDelayProvider);
     final speechRate = ref.watch(speechRateProvider);
     final speechVolume = ref.watch(speechVolumeProvider);
+    final speechPitch = ref.watch(speechPitchProvider);
+    final pinnedVoice = ref.watch(pinnedVoiceProvider);
     final level = ref.watch(vocabLevelProvider);
     return Scaffold(
       appBar: AppBar(title: Text(tr(language, 'Touch & display settings'))),
@@ -389,6 +489,54 @@ class SettingsScreen extends ConsumerWidget {
               unawaited(
                 AppDatabase.instance.saveSetting(
                   'speech_volume',
+                  rounded.toStringAsFixed(2),
+                ),
+              );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: Text(tr(language, 'Voice')),
+            subtitle: Text(
+              pinnedVoice == null
+                  ? tr(language, 'Automatic (best installed offline voice)')
+                  : pinnedVoice.label,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _chooseVoice(context, ref, language),
+          ),
+          ListTile(
+            leading: const Icon(Icons.graphic_eq),
+            title: Text(
+              trArgs(language, 'Voice pitch: {percent}%', {
+                'percent': '${(speechPitch * 100).round()}',
+              }),
+            ),
+            subtitle: Text(
+              tr(
+                language,
+                'Lower is deeper, higher is lighter. Useful when the voice '
+                'should sound closer to the person using the board.',
+              ),
+            ),
+          ),
+          Slider(
+            min: 0.6,
+            max: 1.6,
+            divisions: 20,
+            value: speechPitch,
+            label: '${(speechPitch * 100).round()}%',
+            onChanged: (value) {
+              final rounded = (value * 100).round() / 100;
+              ref.read(speechPitchProvider.notifier).state = rounded;
+              unawaited(SpeechService.instance.setPitch(rounded));
+            },
+            onChangeEnd: (value) {
+              final rounded = (value * 100).round() / 100;
+              unawaited(
+                AppDatabase.instance.saveSetting(
+                  'speech_pitch',
                   rounded.toStringAsFixed(2),
                 ),
               );

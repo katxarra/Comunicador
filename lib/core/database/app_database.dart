@@ -221,6 +221,7 @@ class AppDatabase {
       'hold_delay_ms': '0',
       'speech_rate': '0.45',
       'speech_volume': '1.00',
+      'speech_pitch': '1.00',
       'show_labels': '1',
       'vocab_level': '1',
     };
@@ -248,6 +249,9 @@ class AppDatabase {
       'hold_delay_ms',
       'speech_rate',
       'speech_volume',
+      'speech_pitch',
+      'tts_voice_name',
+      'tts_voice_locale',
       'saved_phrases',
       'show_labels',
       'vocab_level',

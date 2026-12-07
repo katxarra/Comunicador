@@ -2,6 +2,34 @@
 
 This file records the implementation state so work can resume without relying on chat history.
 
+## 2026-12-07 — More symbols, a real voice picker and pitch
+
+### Added
+- **26 more ARASAAC symbols** (160 total, `Downloaded: 26 / missing: 0`):
+  finished, hungry, thirsty, hurt, hello, goodbye, up, down, out, off, sleepy,
+  warm, new, old, shoes, coat, teddy, ball, music, phone, train, plane, dog,
+  cat, bird, fish. They are available to caregiver-created buttons and render
+  through the same 384 px / 98 % fill pipeline as everything else.
+- **Voice picker.** Settings → Voice lists the voices actually installed on this
+  tablet for the current language (offline first, closest locale first, online
+  ones labelled) and lets the caregiver pin one or return to automatic. The
+  choice persists as `tts_voice_name` / `tts_voice_locale` and is re-applied at
+  start-up; a pinned voice is never silently replaced by the auto-selection.
+- **Voice pitch.** `SpeechService.setPitch` plus a 60–160 % slider, persisted as
+  `speech_pitch`. Pitch matters for AAC because the voice is meant to sound like
+  the person using the board, not like a narrator.
+- `pinnedVoiceProvider` keeps the Settings subtitle reactive instead of relying
+  on a manual rebuild, and the new strings are translated into Spanish and
+  Portuguese.
+
+### Notes
+- `flutter analyze` clean, **52/52 tests pass**, `flutter build apk --debug`
+  exit 0; installed on the emulator and Settings verified by screenshot.
+- The emulator on this machine is unstable with host GPU acceleration and dies
+  after a while; running it with `-gpu swiftshader_indirect` is what keeps it
+  alive.
+
+
 ## 2026-12-07 — Paler board, light chrome and progressive vocabulary levels
 
 ### Changed — board surface

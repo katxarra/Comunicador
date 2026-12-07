@@ -89,6 +89,23 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final clampedVolume = volume.clamp(0.2, 1.0).toDouble();
     ref.read(speechVolumeProvider.notifier).state = clampedVolume;
     unawaited(SpeechService.instance.setVolume(clampedVolume));
+    final pitch = double.tryParse(saved['speech_pitch'] ?? '') ?? 1.0;
+    final clampedPitch = pitch.clamp(0.6, 1.6).toDouble();
+    ref.read(speechPitchProvider.notifier).state = clampedPitch;
+    unawaited(SpeechService.instance.setPitch(clampedPitch));
+    // A voice pinned on this tablet overrides the automatic choice.
+    final voiceName = saved['tts_voice_name'];
+    final voiceLocale = saved['tts_voice_locale'];
+    if (voiceName != null && voiceName.isNotEmpty && voiceLocale != null) {
+      final pinned = TtsVoice(
+        name: voiceName,
+        locale: voiceLocale,
+        isNetwork: false,
+        quality: 'unknown',
+      );
+      ref.read(pinnedVoiceProvider.notifier).state = pinned;
+      unawaited(SpeechService.instance.selectVoice(pinned));
+    }
   }
 
   Future<void> _loadHistory() async {

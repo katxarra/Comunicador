@@ -7,6 +7,28 @@ class _PhraseRange {
   final int index;
 }
 
+/// One installed Android voice, as offered to the caregiver.
+class TtsVoice {
+  const TtsVoice({
+    required this.name,
+    required this.locale,
+    required this.isNetwork,
+    required this.quality,
+  });
+
+  final String name;
+  final String locale;
+  final bool isNetwork;
+  final String quality;
+
+  String get label => '$name ($locale)';
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'locale': locale,
+      };
+}
+
 class SpeechService {
   SpeechService._();
   static final instance = SpeechService._();
@@ -17,6 +39,11 @@ class SpeechService {
   String? _preparedLocale;
   double _rate = 0.45;
   double _volume = 1.0;
+  double _pitch = 1.0;
+
+  /// Voice the caregiver pinned in Settings, if any. `null` means "let the app
+  /// pick the best installed offline voice for the language".
+  TtsVoice? _pinnedVoice;
 
   /// Incremented for every utterance that starts or is cancelled.
   ///
@@ -32,6 +59,13 @@ class SpeechService {
   /// Output volume, 0.2 (quiet room) to 1.0 (noisy classroom).
   double get volume => _volume;
 
+  /// Voice pitch, 0.6 (deeper) to 1.6 (lighter). Many caregivers tune this so the
+  /// voice sounds closer to the person using the board.
+  double get pitch => _pitch;
+
+  /// The pinned voice, or null when the app chooses automatically.
+  TtsVoice? get pinnedVoice => _pinnedVoice;
+
   /// Engine setup that speech cannot work without.
   ///
   /// Nothing optional belongs here: an optional call that throws would leave
@@ -42,7 +76,7 @@ class SpeechService {
   Future<void> _init() async {
     if (_initialized) return;
     await _tts.setSpeechRate(_rate);
-    await _tts.setPitch(1.0);
+    await _tts.setPitch(_pitch);
     await _tts.setVolume(_volume);
     await _tts.awaitSpeakCompletion(true);
     _initialized = true;
@@ -80,6 +114,73 @@ class SpeechService {
     await _tts.setVolume(_volume);
   }
 
+  /// Changes the voice pitch of every later utterance.
+  Future<void> setPitch(double pitch) async {
+    _pitch = pitch.clamp(0.6, 1.6).toDouble();
+    await _init();
+    await _tts.setPitch(_pitch);
+  }
+
+  /// Installed voices for [language], offline ones first and the closest locale
+  /// first, so the list reads like a shortlist rather than a dump.
+  Future<List<TtsVoice>> voicesFor(String language) async {
+    await _init();
+    final preferences = _localePreferences[language] ?? const ['en-US'];
+    final languageCode = preferences
+        .first
+        .split('-')
+        .first
+        .toLowerCase();
+    final dynamic raw = await _tts.getVoices;
+    if (raw is! List) return const <TtsVoice>[];
+
+    final voices = raw
+        .whereType<Map>()
+        .map(
+          (voice) => TtsVoice(
+            name: voice['name']?.toString() ?? '',
+            locale: (voice['locale']?.toString() ?? '').replaceAll('_', '-'),
+            isNetwork: voice['network_required'] == true,
+            quality: voice['quality']?.toString() ?? 'unknown',
+          ),
+        )
+        .where(
+          (voice) =>
+              voice.name.isNotEmpty &&
+              voice.locale.toLowerCase().startsWith('$languageCode-'),
+        )
+        .toList();
+
+    voices.sort((a, b) {
+      if (a.isNetwork != b.isNetwork) return a.isNetwork ? 1 : -1;
+      final rankA = preferences.indexWhere(
+        (preference) =>
+            preference.toLowerCase() == a.locale.toLowerCase(),
+      );
+      final rankB = preferences.indexWhere(
+        (preference) =>
+            preference.toLowerCase() == b.locale.toLowerCase(),
+      );
+      final normalisedA = rankA < 0 ? preferences.length : rankA;
+      final normalisedB = rankB < 0 ? preferences.length : rankB;
+      if (normalisedA != normalisedB) {
+        return normalisedA.compareTo(normalisedB);
+      }
+      return a.name.compareTo(b.name);
+    });
+    return voices;
+  }
+
+  /// Pins an installed voice. Passing null returns to automatic selection.
+  Future<void> selectVoice(TtsVoice? voice) async {
+    await _init();
+    _pinnedVoice = voice;
+    _preparedLocale = null;
+    if (voice == null) return;
+    await _tts.setVoice({'name': voice.name, 'locale': voice.locale});
+    _preparedLocale = voice.locale;
+  }
+
   /// Speaks a short sample so the caregiver can judge the speed and confirm
   /// that the offline voice for the selected language is installed.
   Future<void> speakTest(String language) async {
@@ -111,6 +212,16 @@ class SpeechService {
 
   Future<void> _prepareOfflineVoice(String language) async {
     await _init();
+    // A pinned voice wins over the automatic choice: the caregiver picked it on
+    // this tablet, so it must not be silently replaced by a "better" one.
+    final pinned = _pinnedVoice;
+    if (pinned != null) {
+      if (_preparedLocale != pinned.locale) {
+        await _tts.setVoice({'name': pinned.name, 'locale': pinned.locale});
+        _preparedLocale = pinned.locale;
+      }
+      return;
+    }
     final preferences = _localePreferences[language] ?? const ['en-US'];
     final requestedLocale = preferences.first;
     if (_preparedLocale == requestedLocale) return;

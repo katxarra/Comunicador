@@ -50,6 +50,17 @@ const Map<String, String> _es = <String, String>{
   'No saved phrases yet.': 'Todavía no hay frases guardadas.',
   'Remove saved phrase': 'Quitar frase guardada',
   'Voice volume: {percent}%': 'Volumen de la voz: {percent} %',
+  'Voice': 'Voz',
+  'Voice pitch: {percent}%': 'Tono de la voz: {percent} %',
+  'Automatic (best installed offline voice)':
+      'Automática (la mejor voz sin conexión instalada)',
+  'Lower is deeper, higher is lighter. Useful when the voice should sound closer to the person using the board.':
+      'Más bajo es más grave, más alto es más agudo. Útil cuando la voz debe '
+          'parecerse más a la persona que usa el tablero.',
+  'online': 'en línea',
+  'No installed voices found. Download voice data in Android Settings, then reopen the communicator.':
+      'No hay voces instaladas. Descarga los datos de voz en los ajustes de '
+          'Android y vuelve a abrir el comunicador.',
   'How loud the voice is on this tablet. Android media volume still applies on top of this.':
       'Cómo de fuerte suena la voz en este tablet. El volumen multimedia de '
           'Android se sigue aplicando por encima.',
@@ -241,6 +252,17 @@ const Map<String, String> _pt = <String, String>{
   'No saved phrases yet.': 'Ainda não há frases salvas.',
   'Remove saved phrase': 'Remover frase salva',
   'Voice volume: {percent}%': 'Volume da voz: {percent} %',
+  'Voice': 'Voz',
+  'Voice pitch: {percent}%': 'Tom da voz: {percent} %',
+  'Automatic (best installed offline voice)':
+      'Automática (a melhor voz offline instalada)',
+  'Lower is deeper, higher is lighter. Useful when the voice should sound closer to the person using the board.':
+      'Mais baixo é mais grave, mais alto é mais agudo. Útil quando a voz deve '
+          'soar mais parecida com a pessoa que usa a prancha.',
+  'online': 'online',
+  'No installed voices found. Download voice data in Android Settings, then reopen the communicator.':
+      'Nenhuma voz instalada. Baixe os dados de voz nas configurações do Android '
+          'e abra o comunicador novamente.',
   'How loud the voice is on this tablet. Android media volume still applies on top of this.':
       'O quão alto a voz soa neste tablet. O volume de mídia do Android ainda '
           'se aplica por cima.',

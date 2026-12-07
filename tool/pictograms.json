@@ -155,5 +155,33 @@
     "again": ["otra vez", "again"],
     "here": ["aquí", "here"],
     "there": ["allí", "there"]
+  },
+  "extra": {
+    "finished": ["terminado", "finished"],
+    "hungry": ["hambre", "hungry"],
+    "thirsty": ["sed", "thirsty"],
+    "hurt": ["dolor", "pain"],
+    "hello": ["hola", "hello"],
+    "goodbye": ["adiós", "goodbye"],
+    "up": ["arriba", "up"],
+    "down": ["abajo", "down"],
+    "out": ["fuera", "outside"],
+    "off": ["apagar", "turn off"],
+    "sleepy": ["sueño", "sleepy"],
+    "warm": ["caliente", "warm"],
+    "new": ["nuevo", "new"],
+    "old": ["viejo", "old"],
+    "shoes": ["zapatos", "shoes"],
+    "coat": ["abrigo", "coat"],
+    "teddy": ["peluche", "teddy bear"],
+    "ball": ["pelota", "ball"],
+    "music": ["música", "music"],
+    "phone": ["teléfono", "phone"],
+    "train": ["tren", "train"],
+    "plane": ["avión", "plane"],
+    "dog": ["perro", "dog"],
+    "cat": ["gato", "cat"],
+    "bird": ["pájaro", "bird"],
+    "fish": ["pez", "fish"]
   }
 }
