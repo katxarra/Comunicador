@@ -22,3 +22,6 @@ android/app/*.iml
 
 # Local screenshots (adb captures used for review)
 shots/
+
+# Machine-specific IDE settings (absolute SDK paths)
+.vscode/settings.json
