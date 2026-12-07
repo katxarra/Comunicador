@@ -220,6 +220,7 @@ class AppDatabase {
       'tap_on_release': '0',
       'hold_delay_ms': '0',
       'speech_rate': '0.45',
+      'speech_volume': '1.00',
       'show_labels': '1',
       'vocab_level': '1',
     };
@@ -246,6 +247,8 @@ class AppDatabase {
       'tap_on_release',
       'hold_delay_ms',
       'speech_rate',
+      'speech_volume',
+      'saved_phrases',
       'show_labels',
       'vocab_level',
       'phrase_history',

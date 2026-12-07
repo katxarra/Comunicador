@@ -191,6 +191,7 @@ class SettingsScreen extends ConsumerWidget {
     final language = ref.watch(languageProvider);
     final holdDelay = ref.watch(holdDelayProvider);
     final speechRate = ref.watch(speechRateProvider);
+    final speechVolume = ref.watch(speechVolumeProvider);
     final level = ref.watch(vocabLevelProvider);
     return Scaffold(
       appBar: AppBar(title: Text(tr(language, 'Touch & display settings'))),
@@ -351,6 +352,43 @@ class SettingsScreen extends ConsumerWidget {
               unawaited(
                 AppDatabase.instance.saveSetting(
                   'speech_rate',
+                  rounded.toStringAsFixed(2),
+                ),
+              );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.volume_up_outlined),
+            title: Text(
+              trArgs(language, 'Voice volume: {percent}%', {
+                'percent': '${(speechVolume * 100).round()}',
+              }),
+            ),
+            subtitle: Text(
+              tr(
+                language,
+                'How loud the voice is on this tablet. Android media volume '
+                'still applies on top of this.',
+              ),
+            ),
+          ),
+          Slider(
+            min: 0.2,
+            max: 1,
+            divisions: 16,
+            value: speechVolume,
+            label: '${(speechVolume * 100).round()}%',
+            onChanged: (value) {
+              final rounded = (value * 100).round() / 100;
+              ref.read(speechVolumeProvider.notifier).state = rounded;
+              unawaited(SpeechService.instance.setVolume(rounded));
+            },
+            onChangeEnd: (value) {
+              final rounded = (value * 100).round() / 100;
+              unawaited(
+                AppDatabase.instance.saveSetting(
+                  'speech_volume',
                   rounded.toStringAsFixed(2),
                 ),
               );

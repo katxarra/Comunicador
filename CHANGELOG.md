@@ -145,7 +145,31 @@ This file records the implementation state so work can resume without relying on
 - Verified after the swap: `flutter analyze` clean, **49/49 tests pass**,
   `flutter build apk --debug` exit 0.
 
-## 2026-11-26 — A fuller Verbs folder
+## 2026-12-07 — Saved phrases and voice volume
+
+### Added
+- **Saved phrases.** The phrase sheet now has a "Saved phrases" section above the
+  recency list: the current sentence can be kept with one tap, recalled into the
+  sentence bar by tapping it, and removed individually. Saving the same sentence
+  twice moves the existing entry to the top instead of duplicating it (compared
+  case-insensitively on the English text). Stored as JSON in `app_settings` so
+  the phrases travel inside backup archives; capped at 40.
+- **Voice volume.** `SpeechService.setVolume` plus a Settings slider (20–100 %),
+  persisted as `speech_volume`. Speed alone is not enough for AAC: the same board
+  is used in a quiet bedroom and a noisy classroom. The subtitle states that
+  Android media volume still applies on top.
+- Both settings are allow-listed in `saveSetting`, have defaults in
+  `_createSettings`, and are translated into Spanish and Portuguese.
+- `test/saved_phrases_test.dart` pins the JSON round trip the store relies on,
+  the duplicate-collapsing key and the empty-phrase case.
+
+### Notes
+- `flutter analyze` clean, **52/52 tests pass**, `flutter build apk --debug`
+  exit 0, installed and launched on the emulator.
+- Saved phrases reuse `PhraseHistoryEntry`, so a phrase written by one feature
+  can be read by the other and the backup format does not grow a second codec.
+
+
 
 ### Changed
 - The Actions folder is now **Verbs** in English, **Verbos** in Spanish and

@@ -20,6 +20,7 @@ import '../../caregiver/services/image_storage.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../providers/communication_providers.dart';
 import '../services/phrase_history.dart';
+import '../services/saved_phrases.dart';
 import '../services/speech_service.dart';
 import 'aac_chrome.dart';
 import 'sentence_bar.dart';
@@ -41,6 +42,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
   final Set<int> _activePointers = <int>{};
   final ScrollController _phraseScroll = ScrollController();
   List<PhraseHistoryEntry> _history = const <PhraseHistoryEntry>[];
+  List<PhraseHistoryEntry> _saved = const <PhraseHistoryEntry>[];
   DateTime? _lastActivation;
   bool _holdTriggered = false;
 
@@ -49,6 +51,7 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     super.initState();
     unawaited(_loadPersistedSettings());
     unawaited(_loadHistory());
+    unawaited(_loadSaved());
   }
 
   @override
@@ -82,12 +85,22 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
     final clampedRate = rate.clamp(0.2, 0.8).toDouble();
     ref.read(speechRateProvider.notifier).state = clampedRate;
     unawaited(SpeechService.instance.setRate(clampedRate));
+    final volume = double.tryParse(saved['speech_volume'] ?? '') ?? 1.0;
+    final clampedVolume = volume.clamp(0.2, 1.0).toDouble();
+    ref.read(speechVolumeProvider.notifier).state = clampedVolume;
+    unawaited(SpeechService.instance.setVolume(clampedVolume));
   }
 
   Future<void> _loadHistory() async {
     final entries = await PhraseHistory.instance.load();
     if (!mounted) return;
     setState(() => _history = entries);
+  }
+
+  Future<void> _loadSaved() async {
+    final entries = await SavedPhrases.instance.load();
+    if (!mounted) return;
+    setState(() => _saved = entries);
   }
 
   void _activateWithDebounce(VoidCallback action, int delayMs) {
@@ -276,6 +289,77 @@ class _CommunicationScreenState extends ConsumerState<CommunicationScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Saved phrases are kept on purpose, so they sit above the
+                // recency list and never expire.
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr(language, 'Saved phrases'),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (_phrase.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () async {
+                          final updated = await SavedPhrases.instance.save(
+                            _phrase,
+                          );
+                          if (!mounted) return;
+                          setState(() => _saved = updated);
+                          setSheetState(() {});
+                        },
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                        label: Text(tr(language, 'Save sentence')),
+                      ),
+                  ],
+                ),
+                if (_saved.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(tr(language, 'No saved phrases yet.')),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 220),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _saved.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final entry = _saved[index];
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.bookmark_outline),
+                          title: Text(entry.text(language)),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            tooltip: tr(language, 'Remove saved phrase'),
+                            onPressed: () async {
+                              final updated = await SavedPhrases.instance
+                                  .removeAt(index);
+                              if (!mounted) return;
+                              setState(() => _saved = updated);
+                              setSheetState(() {});
+                            },
+                          ),
+                          onTap: () {
+                            setState(() {
+                              _phrase
+                                ..clear()
+                                ..addAll(entry.words);
+                            });
+                            Navigator.pop(sheetContext);
+                            _scrollPhraseToEnd();
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                const Divider(height: 28),
                 Row(
                   children: [
                     Expanded(

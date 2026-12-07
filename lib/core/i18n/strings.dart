@@ -45,6 +45,14 @@ const Map<String, String> _es = <String, String>{
   'Remove {word}': 'Quitar {word}',
   'Delete last word': 'Borrar la última palabra',
   'Clear sentence': 'Borrar la frase',
+  'Saved phrases': 'Frases guardadas',
+  'Save sentence': 'Guardar frase',
+  'No saved phrases yet.': 'Todavía no hay frases guardadas.',
+  'Remove saved phrase': 'Quitar frase guardada',
+  'Voice volume: {percent}%': 'Volumen de la voz: {percent} %',
+  'How loud the voice is on this tablet. Android media volume still applies on top of this.':
+      'Cómo de fuerte suena la voz en este tablet. El volumen multimedia de '
+          'Android se sigue aplicando por encima.',
   'Vocabulary level': 'Nivel de vocabulario',
   'Level {n}': 'Nivel {n}',
   'Vocabulary level set to {n}': 'Nivel de vocabulario: {n}',
@@ -228,6 +236,14 @@ const Map<String, String> _pt = <String, String>{
   'Remove {word}': 'Remover {word}',
   'Delete last word': 'Apagar a última palavra',
   'Clear sentence': 'Apagar a frase',
+  'Saved phrases': 'Frases salvas',
+  'Save sentence': 'Salvar frase',
+  'No saved phrases yet.': 'Ainda não há frases salvas.',
+  'Remove saved phrase': 'Remover frase salva',
+  'Voice volume: {percent}%': 'Volume da voz: {percent} %',
+  'How loud the voice is on this tablet. Android media volume still applies on top of this.':
+      'O quão alto a voz soa neste tablet. O volume de mídia do Android ainda '
+          'se aplica por cima.',
   'Vocabulary level': 'Nível de vocabulário',
   'Level {n}': 'Nível {n}',
   'Vocabulary level set to {n}': 'Nível de vocabulário: {n}',

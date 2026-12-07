@@ -16,6 +16,7 @@ class SpeechService {
   bool _warmedUp = false;
   String? _preparedLocale;
   double _rate = 0.45;
+  double _volume = 1.0;
 
   /// Incremented for every utterance that starts or is cancelled.
   ///
@@ -28,6 +29,9 @@ class SpeechService {
   /// and sounds slightly slower than Android's normal rate.
   double get rate => _rate;
 
+  /// Output volume, 0.2 (quiet room) to 1.0 (noisy classroom).
+  double get volume => _volume;
+
   /// Engine setup that speech cannot work without.
   ///
   /// Nothing optional belongs here: an optional call that throws would leave
@@ -39,7 +43,7 @@ class SpeechService {
     if (_initialized) return;
     await _tts.setSpeechRate(_rate);
     await _tts.setPitch(1.0);
-    await _tts.setVolume(1.0);
+    await _tts.setVolume(_volume);
     await _tts.awaitSpeakCompletion(true);
     _initialized = true;
   }
@@ -66,6 +70,14 @@ class SpeechService {
     _rate = rate.clamp(0.2, 0.8).toDouble();
     await _init();
     await _tts.setSpeechRate(_rate);
+  }
+
+  /// Changes the output volume of every later utterance. A quiet-room value is
+  /// as important for AAC as speed: the board is used in classrooms and at home.
+  Future<void> setVolume(double volume) async {
+    _volume = volume.clamp(0.2, 1.0).toDouble();
+    await _init();
+    await _tts.setVolume(_volume);
   }
 
   /// Speaks a short sample so the caregiver can judge the speed and confirm

@@ -11,6 +11,9 @@ final tapOnReleaseProvider = StateProvider<bool>((ref) => false);
 final holdDelayProvider = StateProvider<int>((ref) => 0);
 final speechRateProvider = StateProvider<double>((ref) => 0.45);
 
+/// Voice output volume, 0.2 to 1.0. Persisted as `speech_volume`.
+final speechVolumeProvider = StateProvider<double>((ref) => 1.0);
+
 /// Whether tiles print their word under the symbol.
 ///
 /// Symbol-only boards are the densest layout and the closest to the reference
