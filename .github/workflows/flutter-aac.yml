@@ -7,11 +7,23 @@ concurrency:
 on:
   push:
     paths:
-      - "flutter_aac/**"
+      - "lib/**"
+      - "test/**"
+      - "tool/**"
+      - "assets/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
       - ".github/workflows/flutter-aac.yml"
   pull_request:
     paths:
-      - "flutter_aac/**"
+      - "lib/**"
+      - "test/**"
+      - "tool/**"
+      - "assets/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
       - ".github/workflows/flutter-aac.yml"
   workflow_dispatch:
 
@@ -21,9 +33,6 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: flutter_aac
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -100,6 +109,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: offline-aac-debug-apk
-          path: flutter_aac/build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7

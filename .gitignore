@@ -8,3 +8,17 @@ local.properties
 captures
 .externalNativeBuild
 .cxx
+
+# Flutter / Dart
+.dart_tool/
+.pub/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+android/.gradle/
+android/key.properties
+android/app/*.iml
+
+# Local screenshots (adb captures used for review)
+shots/
