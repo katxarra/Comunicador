@@ -129,6 +129,7 @@ object GrammarEngine {
                 "er" -> listOf("o", "es", "e", "emos", "\u00e9is", "en")
                 else -> listOf("o", "es", "e", "imos", "\u00eds", "en")
             }
+            else -> return null
         }
         return forms.map { stem + it }
     }

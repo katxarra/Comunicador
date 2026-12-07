@@ -5,11 +5,11 @@ package com.katxarra.comunicador
  * the button id and icon. Neutral profiles keep the authored wording.
  */
 fun CommunicationButton.withProfileGender(
-    gender: GrammaticalGender,
+    gender: UserGender,
     language: String
 ): CommunicationButton {
-    if (gender == GrammaticalGender.NEUTRAL) return this
-    val feminine = gender == GrammaticalGender.FEMININE
+    if (gender == UserGender.NEUTRAL) return this
+    val feminine = gender == UserGender.FEMALE
     val forms = when (language) {
         "pt" -> mapOf(
             "happy" to ("feliz" to "feliz"),
